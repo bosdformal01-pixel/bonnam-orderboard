@@ -56,6 +56,17 @@ button{cursor:pointer}
 .conn{max-width:1280px;margin:0 auto 12px;padding:10px 14px;border-radius:8px;background:var(--late-soft)}
 .conn.netwarn{font-weight:700;border:2px solid var(--late)}
 .conn.netwarn .s{font-weight:400;font-size:.9rem}
+/* 전표 줄 · 한 과 3장 확인 창 (2026-11-30) */
+.pqwarn{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:58;width:min(380px,calc(100vw - 32px));background:var(--paper);border:2px solid var(--late);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);padding:12px 14px}
+.pqwarn .t{font-weight:700;color:var(--late);font-size:1.05rem}
+.pqwarn .s{color:var(--muted);font-size:.9rem;margin-top:2px}
+.pqwarn .pqlist{margin:8px 0;padding-left:18px;font-size:.9rem;max-height:30vh;overflow:auto}
+.pqwarn .pqlist li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pqwarn .pqlist li:last-child{font-weight:700}
+.pqwarn .row{display:flex;gap:8px;align-items:stretch}
+.pqwarn .submit{flex:1;width:auto;font-size:1rem;padding:10px}
+.pqwarn .submit.sure{background:var(--late);color:var(--on-accent)}
+.pqbadge{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:57;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100vw - 32px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100% - 32px)}
 main{max-width:1280px;margin:0 auto}
 
@@ -810,6 +821,8 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
   </div>
 </div>
 
+<div class="pqwarn" id="pqWarn" role="alertdialog" aria-live="assertive" hidden></div>
+<div class="pqbadge" id="pqBadge" role="status" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div id="slip" aria-hidden="true"></div>
 
@@ -2526,7 +2539,7 @@ function slipNode(o){
 // So the slip goes straight to the SEWOO receipt printer on COM4 (9600, same port the 배민/요기요 programs use),
 // as plain printer commands (ESC/POS) with Korean in EUC-KR, the way those programs do it.
 const SER={baud:9600};
-let serPort=null, serBlocked=false, serBusy=false, serBusyAt=0;
+let serPort=null, serBlocked=false;
 const serAvail=()=>!!(navigator.serial)&&!serBlocked;
 function serLabel(){
   const b=$("serBtn"); if(!b)return;
@@ -2659,41 +2672,98 @@ const SER_MSG={
   noanswer:"영수증 프린터가 대답이 없어요. 프린터 전원·종이·뚜껑을 보고, 프린터를 껐다 켠 뒤 다시 눌러 주세요."
 };
 function markPrinted(o){ if(col)write(o.id,ref=>ref.update({printedAt:Date.now()})); }
-// 버튼이 '뽑는 중'에 묶이지 않게: 오래(25초) 끝나지 않으면 다음 누름에 풀어 줘요.
-function serBusyCheck(){
-  if(!serBusy)return false;
-  if(Date.now()-serBusyAt>25000){serBusy=false; relayCancelBoard(); toast("프린터가 오래 대답이 없어서 멈춘 걸 풀었어요. 한 번 더 눌러 주세요."); return true;}
-  toast("전표를 뽑는 중이에요. 잠깐만요."); return true;
+/* ---------- 전표 줄 (2026-11-30 선정님 요청) ----------
+   예전엔 전표를 뽑는 중에 다른 전표를 누르면 "뽑는 중이에요"만 잠깐 뜨고 그 누름이 없어졌어요.
+   이제 누른 차례대로 줄을 세워 한 장씩 뽑아요. 같은 주문이 이미 줄에 있으면(두 번 누름) 또 넣지 않아요.
+   한 과 전표를 3분 안에 3장째 뽑으려 하면 잘못 누른 건지 몰라서, 그 전표만 세워 두고 작은 확인 창을 띄워요.
+   '확인했어요, 뽑기'를 두 번 눌러야 줄에 들어가요. 다른 전표는 그동안에도 계속 나와요. */
+const PQ_WIN=3*60*1000, PQ_MAX=2; // 3분 안에 그 과 전표를 이미 2장 넣었으면 3장째부터 확인
+const PQ_SEND=60000; // 한 장 보내기가 이만큼 넘게 안 끝나면 다음 전표로 넘어가요 (줄이 멈추지 않게)
+const pq={jobs:[],run:false,log:[],held:[],sure:false};
+function pqAdd(job){
+  pq.jobs.push(job); const ahead=pq.jobs.length-1;
+  if(ahead>0)toast(job.what+" 줄에 넣었어요. 앞의 "+ahead+"장 다음에 나와요.");
+  pqShow(); pqPump();
 }
-async function printSlip(o){
-  return printOut(()=>slipBytes(o),()=>slipNode(o),()=>markPrinted(o),"전표를");
-}
-// 영수증 프린터로 보내기 (전표·외상 잔액 영수증이 같이 써요): COM4 로 바로, 막힌 화면이면 일반 인쇄 창
-async function printOut(mkBytes,mkNode,onOk,what){ // what: "전표를" 처럼 조사까지
-  if(serBusyCheck())return;
-  serBusy=true; serBusyAt=Date.now(); const my=serBusyAt;
+async function pqPump(){
+  if(pq.run)return; pq.run=true;
   try{
-    if(serAvail()){
-      if(!serPort)await serKnown();
-      if(!serPort&&!serBlocked)await serChoose();
-      if(serPort&&!serBlocked){
-        toast(what+" 프린터로 보내는 중이에요.");
-        const r=await serSend(mkBytes());
-        if(r==="ok"){if(onOk)onOk();toast(what+" 보냈어요.");return;}
-        if(SER_MSG[r]){toast(SER_MSG[r]);return;}
-      }
-      if(!serBlocked&&!serPort)return; // 목록에서 안 고름
+    while(pq.jobs.length){
+      const j=pq.jobs[0]; j.started=true; pqShow(); let ok=false;
+      try{ok=await j.go();}catch(e){console.warn("[전표] 줄에서 실패:",e); toast(j.what+" 못 뽑았어요. 다시 눌러 주세요.");}
+      if(!ok&&j.onFail)j.onFail();
+      pq.jobs.shift(); pqShow();
     }
-    // 프린터 칸 연결이 막힌 화면이면 일반 인쇄 창을 시도
-    const box=$("slip"); box.replaceChildren(mkNode());
-    let opened=false; const on=()=>{opened=true;}; window.addEventListener("beforeprint",on);
-    document.body.classList.add("printing");
-    try{window.print();}catch(e){}
-    window.removeEventListener("beforeprint",on);
-    setTimeout(()=>document.body.classList.remove("printing"),300);
-    if(opened){if(onOk)onOk();return;}
-    toast("이 화면에서는 프린터 연결도 인쇄도 막혀 있어요. 알려주시면 다른 방법으로 바꿀게요.");
-  } finally { if(serBusyAt===my)serBusy=false; }
+  } finally {pq.run=false; pqShow();}
+}
+function pqShow(){
+  const b=$("pqBadge"); if(!b)return; const n=pq.jobs.length, h=pq.held.length;
+  b.hidden=!n&&!h;
+  b.textContent=[n?"🖨 전표 뽑는 중"+(n>1?" · 뒤에 "+(n-1)+"장 기다려요":""):"",h?"⚠️ 확인 기다리는 전표 "+h+"장":""].filter(Boolean).join(" · ");
+}
+// 보내기: 프린터 칸 고르기(사람이 고르는 동안)는 기다리고, 보내는 동안만 시간 제한
+const pqSend=mk=>withTO(serSend(mk()),PQ_SEND,"queue").catch(e=>{relayCancelBoard(); serFail(e); return "noanswer";});
+const pqKey=o=>o&&o.dept&&!isGuest(o)&&!o.src&&!o.example?ledKey({org:o.org,name:o.dept}):"";
+const pqCur=o=>orders.find(x=>x.id===o.id)||o; // 줄에서 기다리는 동안 고친 주문이면 고친 대로 뽑아요
+function printSlip(o){
+  const id="slip:"+o.id, k=pqKey(o), what=(o.dept&&!isGuest(o)?o.dept+" ":"")+"전표를";
+  if(pq.jobs.some(j=>j.id===id)){toast(what+" 벌써 뽑는 줄에 있어요. 차례가 되면 나와요.");return;}
+  if(pq.held.some(h=>h.job.id===id)){toast(what+" 확인 창에서 기다리고 있어요.");pqWarn();return;}
+  const job={id,what,go:()=>{const c=pqCur(o); return printOutNow(()=>slipBytes(c),()=>slipNode(c),()=>markPrinted(c),what);}};
+  if(k){
+    const now=Date.now(); pq.log=pq.log.filter(l=>now-l.at<PQ_WIN);
+    const recent=pq.log.filter(l=>l.k===k);
+    if(recent.length>=PQ_MAX){pq.held.push({k,o,job,recent:recent.slice(),at:now}); pqShow(); pqWarn(); try{playChime();}catch(e){} return;}
+    pqLogAdd(k,o,job);
+  }
+  pqAdd(job);
+}
+function pqLogAdd(k,o,job){const l={k,at:Date.now(),id:o.id}; pq.log.push(l); job.onFail=()=>{pq.log=pq.log.filter(x=>x!==l);};} // 못 뽑은 건 안 세요
+function pqWarn(){
+  const box=$("pqWarn"), h=pq.held[0]; pq.sure=false;
+  if(!h){box.hidden=true; box.replaceChildren(); pqShow(); return;}
+  const line=(o,t)=>el("li","",t+" · "+(o.no?o.no+"번 ":"")+itemsText(o));
+  const ul=el("ul","pqlist");
+  h.recent.forEach(l=>{const o=orders.find(x=>x.id===l.id); ul.append(line(o||{items:[]},hm(l.at)+" 뽑음"));});
+  ul.append(line(pqCur(h.o),"지금 누름"));
+  const go=el("button","submit","확인했어요, 뽑기"); go.type="button"; go.id="pqGo";
+  go.onclick=()=>{
+    if(!pq.sure){pq.sure=true; go.textContent="정말 뽑을까요? 한 번 더 누르기"; go.classList.add("sure"); return;}
+    pq.held.shift(); pqLogAdd(h.k,h.o,h.job); pqAdd(h.job); toast(h.job.what+" 확인하고 줄에 넣었어요."); pqWarn();
+  };
+  const no=el("button","linkbtn","안 뽑기"); no.type="button"; no.id="pqNo";
+  no.onclick=()=>{pq.held.shift(); toast(h.job.what+" 안 뽑았어요."); pqWarn();};
+  const row=el("div","row"); row.append(go,no);
+  box.replaceChildren(el("div","t","⚠️ "+h.o.dept+" 전표, 3분 안에 "+(h.recent.length+1)+"장째예요"),
+    el("div","s","같은 주문을 또 누른 건 아닌지 봐 주세요. 확인하기 전엔 이 전표는 안 나와요."),ul,row);
+  if(pq.held.length>1)box.append(el("div","s","확인 기다리는 전표가 "+(pq.held.length-1)+"장 더 있어요."));
+  box.hidden=false; pqShow();
+}
+// 영수증 프린터로 보내기 (전표·외상 잔액 영수증이 같이 써요): 줄에 넣어 차례로
+function printOut(mkBytes,mkNode,onOk,what){pqAdd({what,go:()=>printOutNow(mkBytes,mkNode,onOk,what)});}
+// 한 장 뽑기: COM4 로 바로, 막힌 화면이면 일반 인쇄 창. 뽑았으면 true
+async function printOutNow(mkBytes,mkNode,onOk,what){ // what: "전표를" 처럼 조사까지
+  if(serAvail()){
+    if(!serPort)await serKnown();
+    if(!serPort&&!serBlocked)await serChoose();
+    if(serPort&&!serBlocked){
+      toast(what+" 프린터로 보내는 중이에요.");
+      const r=await pqSend(mkBytes);
+      if(r==="ok"){if(onOk)onOk();toast(what+" 보냈어요.");return true;}
+      if(SER_MSG[r]){toast(what+" 못 뽑았어요. "+SER_MSG[r]);return false;}
+    }
+    if(!serBlocked&&!serPort)return false; // 목록에서 안 고름
+  }
+  // 프린터 칸 연결이 막힌 화면이면 일반 인쇄 창을 시도
+  const box=$("slip"); box.replaceChildren(mkNode());
+  let opened=false; const on=()=>{opened=true;}; window.addEventListener("beforeprint",on);
+  document.body.classList.add("printing");
+  try{window.print();}catch(e){}
+  window.removeEventListener("beforeprint",on);
+  setTimeout(()=>document.body.classList.remove("printing"),300);
+  if(opened){if(onOk)onOk();return true;}
+  toast("이 화면에서는 프린터 연결도 인쇄도 막혀 있어요. 알려주시면 다른 방법으로 바꿀게요.");
+  return false;
 }
 /* ---------- 🛵 배달앱 전표 받기 (2026-10-22 선정님 요청) ----------
    배민·요기요·쿠팡이츠 프로그램은 전표를 가상 포트 COM10 으로 보내요 (com0com 으로 COM10↔COM11 이 이어져 있고,
@@ -3518,18 +3588,18 @@ function shopBytes(){
   raw(0x1b,0x64,4, 0x1d,0x56,0x42,0x00);
   return new Uint8Array(out);
 }
-$("shopPrint").onclick=async()=>{
-  if(serBusyCheck())return;
+$("shopPrint").onclick=()=>{
   if(!serAvail()){toast("이 기기에서는 영수증 프린터에 연결할 수 없어요. 카운터 컴퓨터 크롬에서 눌러 주세요.");return;}
-  serBusy=true; serBusyAt=Date.now(); const my=serBusyAt;
-  try{
+  if(pq.jobs.some(j=>j.id==="shop")){toast("장보기 전표가 벌써 뽑는 줄에 있어요.");return;}
+  pqAdd({id:"shop",what:"장보기 전표를",go:async()=>{
     if(!serPort)await serKnown();
     if(!serPort)await serChoose();
-    if(!serPort||serBlocked)return;
+    if(!serPort||serBlocked)return false;
     toast("장보기 전표를 프린터로 보내는 중이에요.");
-    const r=await serSend(shopBytes());
+    const r=await pqSend(shopBytes);
     toast(r==="ok"?"장보기 전표를 뽑았어요.":SER_MSG[r]||"프린터에 보내지 못했어요.");
-  } finally { if(serBusyAt===my)serBusy=false; }
+    return r==="ok";
+  }});
 };
 
 /* ---------- 과별 외상 잔액 (선정님 요청 2026-11-03) ----------
