@@ -109,6 +109,51 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         return {head:head&&head.textContent,r1,keep,r2,none,note,r3:r3.length};
       });
       ok(mk.head==="만드는 중 3건"&&mk.r1.length===1&&/총무과/.test(mk.r1[0])&&mk.keep&&mk.r2.length===1&&/안전총괄과/.test(mk.r2[0])&&mk.none===0&&!mk.note&&mk.r3===3,"만드는 중: 배달지 찾기 (초성·층, 다시 그려도 칸 유지) ("+JSON.stringify(mk)+")");
+      // 지난 날 주문 고치기 (2026-12-01): 마감 요약 '어제'에서 고치기 → 빠뜨린 메뉴 넣고 저장, 날짜·완료는 그대로, 그날 요약으로 돌아옴
+      const pe=await pg.evaluate(async()=>{
+        const wait=ms=>new Promise(r=>setTimeout(r,ms)), ups=[], y=daysAgo(1);
+        col={add:async()=>({id:"x"}),doc:id=>({update:async u=>{ups.push([id,u]);}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        orders=[]; resetForm();
+        const old={id:"y1",day:y,createdAt:Date.now()-86400000,no:5,org:"동구청",dept:"총무과",floor:"3층",kind:"포장",items:[{name:"햄에그샌드위치",qty:1,unit:7000,st:"sandwich",opts:[],note:""}],total:7000,fee:0,done:{salad:false,sandwich:true},out:true,outAt:Date.now()-86000000};
+        $("sumOverlay").hidden=false; setSumDay(y); sumOrders=[old]; sumLoading=false; renderSummary();
+        const btn=[...document.querySelectorAll("#sumRows .sumedit")][0]; if(!btn)return {nobtn:1};
+        btn.click(); const who=$("editWho").textContent, closed=$("sumOverlay").hidden, title=$("fTitle").textContent;
+        draft.items.push({name:"치킨텐더샌드위치",qty:1,unit:8000,st:"sandwich",opts:[],note:""}); renderPicked();
+        $("orderForm").requestSubmit(); for(let i=0;i<30&&!ups.length;i++)await wait(100); await wait(100);
+        const u=ups[0]&&ups[0][1]||{};
+        return {who,closed,title,id:ups[0]&&ups[0][0],day:"day" in u,created:"createdAt" in u,total:u.total,names:(u.items||[]).map(i=>i.name),done:u.done,out:"out" in u,back:!$("sumOverlay").hidden&&sumDay===y,editing,toast:$("toast").textContent};
+      });
+      ok(pe.closed&&/주문 고치기/.test(pe.title)&&/총무과/.test(pe.who)&&/월 .*일 주문/.test(pe.who)&&pe.id==="y1"&&!pe.day&&!pe.created&&pe.total===15000&&pe.names.join()==="햄에그샌드위치,치킨텐더샌드위치"&&pe.done&&pe.done.sandwich===true&&!pe.out&&pe.back&&pe.editing===null,
+        "지난 날 주문 고치기: 마감 요약에서 고치기 → 메뉴 더해 저장, 날짜·완료 그대로, 그날 요약으로 ("+JSON.stringify(pe)+")");
+      // 전표 줄 (2026-11-30): 뽑는 중에 누른 전표도 차례대로, 같은 주문 두 번 누름은 한 장, 한 과 3분 안에 3장째는 확인 창
+      const pq2=await pg.evaluate(async()=>{
+        const wait=ms=>new Promise(r=>setTimeout(r,ms)), out=[];
+        col={add:async()=>({id:"x"}),doc:()=>({update:async()=>{}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        serPort={fake:1}; serBlocked=false; relay.on=false;
+        serSend=async b=>{const t=escText(b); out.push((t.match(/시험과\d|안전총괄과/)||["?"])[0]+"#"+(t.match(/메뉴번호(\d+)/)||[0,"?"])[1]); await wait(150); return "ok";};
+        const mkO=(id,dept,n)=>({id,day:today(),createdAt:Date.now(),no:n,org:"동구청",dept,kind:"배달",items:[{name:"메뉴번호"+n,qty:1,unit:5000,st:"sandwich",opts:[]}],total:5000,fee:0,done:{}});
+        orders=[mkO("q1","시험과1",1),mkO("q2","시험과2",2),mkO("q3","시험과3",3),mkO("a1","안전총괄과",11),mkO("a2","안전총괄과",12),mkO("a3","안전총괄과",13),mkO("a4","안전총괄과",14)];
+        pq.log=[]; pq.held=[];
+        const O=id=>orders.find(o=>o.id===id);
+        // 1) 뽑는 중에 잇달아 누르기 + 같은 주문 두 번
+        printSlip(O("q1")); printSlip(O("q1")); printSlip(O("q2")); printSlip(O("q3")); const badge=$("pqBadge").textContent;
+        for(let i=0;i<40&&pq.jobs.length;i++)await wait(100);
+        const seq=out.slice();
+        // 2) 안전총괄과 4장: 2장은 바로, 3장째는 멈추고 확인 창
+        out.length=0; printSlip(O("a1")); printSlip(O("a2")); printSlip(O("a3"));
+        for(let i=0;i<40&&pq.jobs.length;i++)await wait(100);
+        const held=pq.held.length, shown=!$("pqWarn").hidden, title=$("pqWarn").textContent, before=out.slice();
+        $("pqGo").click(); await wait(400); const afterOne=out.slice();      // 한 번 눌러선 안 나와요
+        $("pqGo").click(); for(let i=0;i<40&&(pq.jobs.length||out.length<3);i++)await wait(100);
+        const afterTwo=out.slice(), closed=$("pqWarn").hidden;
+        // 3) 4장째도 확인 창 → '안 뽑기'면 안 나와요
+        printSlip(O("a4")); const held4=pq.held.length; $("pqNo").click(); await wait(300);
+        return {badge,seq,held,shown,title,before,afterOne,afterTwo,closed,held4,final:out.slice(),left:pq.held.length,bh:$("pqBadge").hidden};
+      });
+      ok(pq2.seq.join()==="시험과1#1,시험과2#2,시험과3#3"&&/뒤에 2장/.test(pq2.badge),"전표 줄: 뽑는 중에 누른 전표도 순서대로 나오고, 같은 주문 두 번 누름은 한 장 ("+JSON.stringify(pq2.seq)+" / "+pq2.badge+")");
+      ok(pq2.held===1&&pq2.shown&&/안전총괄과.*3장째/.test(pq2.title)&&pq2.before.join()==="안전총괄과#11,안전총괄과#12"&&pq2.afterOne.length===2&&pq2.afterTwo.join()==="안전총괄과#11,안전총괄과#12,안전총괄과#13"&&pq2.closed,
+        "전표 줄: 한 과 3분 안에 3장째는 확인 창, 두 번 눌러야 나옴 ("+JSON.stringify(pq2)+")");
+      ok(pq2.held4===1&&pq2.final.length===3&&pq2.left===0&&pq2.bh,"전표 줄: 4장째도 확인 창, '안 뽑기'면 안 나옴");
     }
     await pg.close();
   }
