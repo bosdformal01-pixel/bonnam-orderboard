@@ -109,6 +109,22 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         return {head:head&&head.textContent,r1,keep,r2,none,note,r3:r3.length};
       });
       ok(mk.head==="만드는 중 3건"&&mk.r1.length===1&&/총무과/.test(mk.r1[0])&&mk.keep&&mk.r2.length===1&&/안전총괄과/.test(mk.r2[0])&&mk.none===0&&!mk.note&&mk.r3===3,"만드는 중: 배달지 찾기 (초성·층, 다시 그려도 칸 유지) ("+JSON.stringify(mk)+")");
+      // 지난 날 주문 고치기 (2026-12-01): 마감 요약 '어제'에서 고치기 → 빠뜨린 메뉴 넣고 저장, 날짜·완료는 그대로, 그날 요약으로 돌아옴
+      const pe=await pg.evaluate(async()=>{
+        const wait=ms=>new Promise(r=>setTimeout(r,ms)), ups=[], y=daysAgo(1);
+        col={add:async()=>({id:"x"}),doc:id=>({update:async u=>{ups.push([id,u]);}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        orders=[]; resetForm();
+        const old={id:"y1",day:y,createdAt:Date.now()-86400000,no:5,org:"동구청",dept:"총무과",floor:"3층",kind:"포장",items:[{name:"햄에그샌드위치",qty:1,unit:7000,st:"sandwich",opts:[],note:""}],total:7000,fee:0,done:{salad:false,sandwich:true},out:true,outAt:Date.now()-86000000};
+        $("sumOverlay").hidden=false; setSumDay(y); sumOrders=[old]; sumLoading=false; renderSummary();
+        const btn=[...document.querySelectorAll("#sumRows .sumedit")][0]; if(!btn)return {nobtn:1};
+        btn.click(); const who=$("editWho").textContent, closed=$("sumOverlay").hidden, title=$("fTitle").textContent;
+        draft.items.push({name:"치킨텐더샌드위치",qty:1,unit:8000,st:"sandwich",opts:[],note:""}); renderPicked();
+        $("orderForm").requestSubmit(); for(let i=0;i<30&&!ups.length;i++)await wait(100); await wait(100);
+        const u=ups[0]&&ups[0][1]||{};
+        return {who,closed,title,id:ups[0]&&ups[0][0],day:"day" in u,created:"createdAt" in u,total:u.total,names:(u.items||[]).map(i=>i.name),done:u.done,out:"out" in u,back:!$("sumOverlay").hidden&&sumDay===y,editing,toast:$("toast").textContent};
+      });
+      ok(pe.closed&&/주문 고치기/.test(pe.title)&&/총무과/.test(pe.who)&&/월 .*일 주문/.test(pe.who)&&pe.id==="y1"&&!pe.day&&!pe.created&&pe.total===15000&&pe.names.join()==="햄에그샌드위치,치킨텐더샌드위치"&&pe.done&&pe.done.sandwich===true&&!pe.out&&pe.back&&pe.editing===null,
+        "지난 날 주문 고치기: 마감 요약에서 고치기 → 메뉴 더해 저장, 날짜·완료 그대로, 그날 요약으로 ("+JSON.stringify(pe)+")");
       // 전표 줄 (2026-11-30): 뽑는 중에 누른 전표도 차례대로, 같은 주문 두 번 누름은 한 장, 한 과 3분 안에 3장째는 확인 창
       const pq2=await pg.evaluate(async()=>{
         const wait=ms=>new Promise(r=>setTimeout(r,ms)), out=[];

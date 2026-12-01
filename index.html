@@ -166,6 +166,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .sumrows{display:grid;gap:6px}
 .sumrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px}
 .sumrow.logged{opacity:.55}
+.sumrow .sact{grid-column:2/4;display:flex;gap:8px}
 .sumrow .tm{font-weight:700;font-variant-numeric:tabular-nums}
 .sumrow .dp{font-weight:700;overflow-wrap:anywhere}
 .sumrow .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
@@ -1642,16 +1643,17 @@ $("orderForm").addEventListener("submit",async e=>{
   const ph=draft.kind==="배달"||body.guest?phoneFull($("phone4").value).slice(0,40):"", phd=ph.replace(/\D/g,"");
   body.phone4=phd.slice(-4); body.phone=phd.length>4?ph:"";
   if(editing){
-    const cur=orders.find(o=>o.id===editing);
+    const cur=edCur();
     if(!cur){msg.className="msg err";msg.textContent="이 주문은 이미 지워졌어요.";btn.disabled=false;return;}
-    const done={}, prevDone=cur.done||{};
-    ["salad","sandwich"].forEach(st=>{done[st]=sigFor(cur.items,st)===sigFor(items,st)?!!prevDone[st]:false;});
+    const done={}, prevDone=cur.done||{}, past=(cur.day||today())<today();
+    // 지난 날 주문은 이미 나간 주문이라 만들기·포장 완료는 그대로 둬요 (태블릿에 다시 뜨지 않게)
+    ["salad","sandwich"].forEach(st=>{done[st]=past||sigFor(cur.items,st)===sigFor(items,st)?!!prevDone[st]:false;});
     const upd={org:body.org,dept:body.dept,floor:body.floor,guest:body.guest,due:body.due,kind:body.kind,via:body.via,card:body.card,memo:body.memo,items,total:body.total,fee:body.fee,phone4:body.phone4,phone:body.phone,editedAt:Date.now(),done};
-    if(!done.salad&&prevDone.salad||!done.sandwich&&prevDone.sandwich)upd.out=false;
+    if(!past&&(!done.salad&&prevDone.salad||!done.sandwich&&prevDone.sandwich))upd.out=false;
     try{
       await fsw(col.doc(editing).update(upd));
       saveRecent(draft.dept); const back=stopEdit(); msg.textContent="";
-      toast("고친 내용을 저장했어요. 태블릿에도 바뀌었어요."+(back?" 받던 새 주문은 다시 불러왔어요.":""));
+      toast((past?dayMD(cur.day)+" 주문을 고쳐 저장했어요.":"고친 내용을 저장했어요. 태블릿에도 바뀌었어요.")+(back?" 받던 새 주문은 다시 불러왔어요.":""));
     }catch(err){msg.className="msg err";msg.textContent="저장하지 못했어요. 다시 눌러 주세요.";}
     finally{btn.disabled=false;}
     return;
@@ -1673,7 +1675,18 @@ $("orderForm").addEventListener("submit",async e=>{
 const packItems=()=>draft.items.map(i=>({name:i.name,qty:i.qty,st:i.st,unit:i.unit||0,opts:(i.opts||[]).map(o=>{const c={g:o.g,v:o.v};["p","p0","st","k","pl","gid"].forEach(k=>{if(o[k]!=null)c[k]=o[k];});return c;}),note:i.note||""}));
 
 /* ---------- 주문 고치기 ---------- */
-let editing=null;
+let editing=null, editCur=null, editBack=null;
+// 고치는 주문: 오늘 주문이면 orders 에서, 마감 요약에서 고른 지난 날 주문이면 고를 때 받아 둔 것 (2026-12-01)
+const edCur=()=>orders.find(o=>o.id===editing)||(editCur&&editCur.id===editing?editCur:null);
+const dayMD=d=>{const [,m,dd]=(d||"").split("-").map(Number); return m+"월 "+dd+"일";};
+// 마감 요약에서 '고치기': 지난 날 주문도 고칠 수 있어요 (빠뜨린 메뉴 넣기 등). 저장하거나 그만두면 그날 요약으로 돌아가요.
+function sumEdit(o){
+  if(typeof resMode!=="undefined"&&resMode){toast("예약 주문 창을 먼저 닫아 주세요.");return;}
+  const past=(o.day||today())<today();
+  if(!past&&o.reserved){closeSummary(); openRes(o); return;}
+  closeSummary(); startEdit(o); editBack=past?o.day:null;
+  if(past&&!isGuest(o)&&!noBook(o)&&o.day<ledCpDay())toast(dayMD(o.day)+" 주문은 외상 잔액 계산 기준일 전이라, 고쳐도 주문판 외상 잔액은 안 바뀌어요. 종이 장부에 고쳐 적어 주세요.");
+}
 const MENU_IDX={}; MENU.forEach(c=>c.items.forEach(([n,price,groups,ist])=>{MENU_IDX[n]={base:price,st:ist||c.st,groups,half:c.cat==="세트 (반반)"};}));
 // 속을 고르면 이름이 바뀌는 메뉴(달콤 에그·달콤 단호박·달콤 감자)도 원래 메뉴처럼 찾을 수 있게 (메뉴 칸에는 안 나와요)
 Object.entries(MENU_IDX).forEach(([n,m])=>m.groups.forEach(g=>{const gg=G[g]; if(gg&&gg.inName)gg.o.forEach(o=>{MENU_IDX[gg.inName+o[0]]=m;});}));
@@ -1700,17 +1713,19 @@ let stash=null;
 function startEdit(o){
   if(mode!=="counter"){location.hash="#counter";}
   if(!editing)stashDraft();
-  editing=o.id;
+  editing=o.id; editCur=o; editBack=null;
   pickDept(isGuest(o)?GUEST:o.floor!==undefined?{org:o.org||"기타",name:o.dept||"",floor:o.floor,custom:(o.org||"기타")==="기타"}:{org:o.org||"기타",name:o.dept||""});
   $("due").value=o.due||""; dueAuto=false; renderDueChips(); setKind(o.kind||"포장"); setVia(o.via); setCard(o.card); $("phone4").value=o.phone||o.phone4||""; $("memo").value=o.memo||"";
   draft.items=[]; (o.items||[]).map(rebuildItem).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
-  $("editWho").textContent=[o.due,o.dept].filter(Boolean).join(" "); $("editBar").hidden=false;
+  $("editWho").textContent=[(o.day||today())<today()?dayMD(o.day)+" 주문":"",o.due,o.dept].filter(Boolean).join(" "); $("editBar").hidden=false;
   $("fTitle").textContent="주문 고치기"; $("submitBtn").textContent="고친 내용 저장"; $("formMsg").textContent="";
   $("formPanel").scrollIntoView({behavior:"smooth",block:"start"}); renderCounter();
 }
 function stopEdit(){
-  editing=null; $("editBar").hidden=true; $("fTitle").textContent="새 주문 받기"; $("submitBtn").textContent="주문 넣기"; resetForm();
-  const back=restoreStash(); renderCounter(); return back;
+  editing=null; editCur=null; $("editBar").hidden=true; $("fTitle").textContent="새 주문 받기"; $("submitBtn").textContent="주문 넣기"; resetForm();
+  const back=restoreStash(); renderCounter();
+  const d=editBack; editBack=null; if(d){ledWant(); $("sumOverlay").hidden=false; setSumDay(d);} // 마감 요약에서 고쳤으면 그날 요약으로
+  return back;
 }
 function stashDraft(){
   if(draft.dept||draft.items.length||(!dueAuto&&$("due").value)||$("memo").value.trim())
@@ -2303,7 +2318,9 @@ function renderSummary(){
     lg.onclick=()=>write(o.id,ref=>ref.update({logged:!o.logged}));}
     const sg=el("div","sg"); sg.append(el("b",null,signText(o))); if(o.memo)sg.append(" · 메모: "+o.memo);
     const tm=(o.reserved?"📅 예약 ("+shortDay(o.resAt||o.createdAt)+" 접수) "+(o.due||"")+" 까지":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+(o.out?" · 완료 "+(o.outAt?hm(o.outAt):"--:--"):"");
-    r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)));
+    const ed=el("button","linkbtn sumedit","고치기"); ed.type="button"; ed.disabled=busy.has(o.id)||editing===o.id; ed.onclick=()=>sumEdit(o);
+    const ac=el("div","sact"); ac.append(ed);
+    r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)), ac);
     const lb=ledRowBal(o); if(lb){r.classList.add("hasled"); const b=el("div","led"); b.append(el("div","k","원래 잔액"),el("div","o",ledSigned(lb.before)),el("div","k","바뀐 잔액"),el("div","n "+ledClsA(lb.a,lb.after),ledSigned(lb.after))); r.append(b);}
     return r;};
   let parts;
@@ -3734,7 +3751,7 @@ function ledForm(){
   const c=ledCalc(a); if(!c){box.textContent="📒 외상 잔액 불러오는 중…";return;}
   const food=draft.items.reduce((s,i)=>s+(i.unit||0)*i.qty,0), tot=food+feeFor(draft.kind,food);
   let delta=draft.card||resMode?0:tot;
-  if(editing){const cur=orders.find(o=>o.id===editing); if(cur&&ledIn(a,cur)&&(cur.day||"")<=today())delta-=cur.total||0;}
+  if(editing){const cur=edCur(); if(cur&&ledIn(a,cur)&&(cur.day||"")<=today())delta-=cur.total||0;}
   box.append(ledPost(a)?"📒 쌓인 외상 ":"📒 외상 잔액 ",el("span",ledClsA(a,c.bal),ledSigned(c.bal)));
   if(draft.card)box.append(el("span","s"," · 💳 카드라 잔액에서 안 빠져요"));
   else if(delta){box.append(" → "+(editing?"고치면 ":"이 주문 넣으면 "),el("span",ledClsA(a,c.bal+ledSg(a)*delta),ledSigned(c.bal+ledSg(a)*delta)));}
