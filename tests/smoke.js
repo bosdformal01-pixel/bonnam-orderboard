@@ -125,6 +125,19 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
       });
       ok(pe.closed&&/주문 고치기/.test(pe.title)&&/총무과/.test(pe.who)&&/월 .*일 주문/.test(pe.who)&&pe.id==="y1"&&!pe.day&&!pe.created&&pe.total===15000&&pe.names.join()==="햄에그샌드위치,치킨텐더샌드위치"&&pe.done&&pe.done.sandwich===true&&!pe.out&&pe.back&&pe.editing===null,
         "지난 날 주문 고치기: 마감 요약에서 고치기 → 메뉴 더해 저장, 날짜·완료 그대로, 그날 요약으로 ("+JSON.stringify(pe)+")");
+      // 예약 목록에서 전표 뽑기 (2026-12-03): 🖨 전표 버튼, 오늘 아닌 예약은 전표에 날짜도
+      const rp=await pg.evaluate(async()=>{
+        const wait=ms=>new Promise(r=>setTimeout(r,ms)), out=[], d=daysAgo(-3);
+        col={add:async()=>({id:"x"}),doc:()=>({update:async()=>{}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        serPort={fake:1}; serBlocked=false; relay.on=false; const keep=serSend; serSend=async b=>{out.push(escText(b)); return "ok";};
+        const o={id:"r1",day:d,reserved:true,resAt:Date.now(),createdAt:Date.now(),no:0,org:"",dept:"미포교회",kind:"배달",due:"10:00",items:[{name:"햄에그샌드위치",qty:20,unit:7000,st:"sandwich",opts:[]}],total:140000,fee:0,done:{}};
+        const keepAll=resAll; resAll=()=>[o]; $("resListOverlay").hidden=false; renderResList();
+        const b=[...document.querySelectorAll("#resListBody button")].find(x=>/전표/.test(x.textContent));
+        if(b)b.click(); for(let i=0;i<20&&!out.length;i++)await wait(100);
+        resAll=keepAll; $("resListOverlay").hidden=true; serSend=keep;
+        return {btn:!!b,printed:out.length,date:out[0]&&out[0].includes(dayMD(d)+" 10:00 까지"),dept:out[0]&&out[0].includes("미포교회")};
+      });
+      ok(rp.btn&&rp.printed===1&&rp.date&&rp.dept,"예약 목록: 🖨 전표 버튼으로 뽑고, 전표에 예약 날짜 ("+JSON.stringify(rp)+")");
       // 전표 줄 (2026-11-30): 뽑는 중에 누른 전표도 차례대로, 같은 주문 두 번 누름은 한 장, 한 과 3분 안에 3장째는 확인 창
       const pq2=await pg.evaluate(async()=>{
         const wait=ms=>new Promise(r=>setTimeout(r,ms)), out=[];

@@ -1878,7 +1878,10 @@ function renderResList(){
     const del=el("button","linkbtn danger",resConfirm===o.id?"정말 취소할까요? 한 번 더":"예약 취소"); del.type="button"; del.disabled=busy.has(o.id);
     del.onclick=()=>{ if(resConfirm!==o.id){resConfirm=o.id;renderResList();setTimeout(()=>{if(resConfirm===o.id){resConfirm=null;renderResList();}},4000);return;}
       resConfirm=null; write(o.id,ref=>ref.delete()).then(()=>toast("예약을 취소했어요.")); };
-    act.append(ed,del); r.append(act); parts.push(r);
+    // 🖨 전표: 예약 주문도 미리 전표를 뽑을 수 있어요 (2026-12-03 선정님 요청). 전표 줄로 차례대로 나와요.
+    const sb=el("button","linkbtn",o.printedAt?"🖨 전표 다시":"🖨 전표"); sb.type="button"; sb.onclick=()=>printSlip(o);
+    const pt=slipTag(o); if(pt)h.append(pt);
+    act.append(sb,ed,del); r.append(act); parts.push(r);
   });
   box.replaceChildren(...parts);
 }
@@ -2500,6 +2503,8 @@ let slipW="80"; try{if(localStorage.getItem("bn_slipw")==="58")slipW="58";}catch
 function slipWLabel(){$("slipWBtn").textContent="🖨 전표 종이 "+(slipW==="58"?"58":"79")+"mm";}
 $("slipWBtn").onclick=()=>{slipW=slipW==="80"?"58":"80"; try{localStorage.setItem("bn_slipw",slipW);}catch(e){} slipWLabel(); toast("전표 종이 폭을 "+(slipW==="58"?"58":"79")+"mm로 바꿨어요.");};
 slipWLabel();
+// 전표의 배달·픽업 시간: 오늘이 아닌 예약 주문은 날짜도 (예약 목록에서 미리 뽑을 때, 2026-12-03)
+const slipDue=o=>(o.reserved&&o.day&&o.day!==today()?dayMD(o.day)+" ":"")+(o.due?o.due+" 까지":"미정");
 function slipTag(o){
   if(!o.printedAt)return null;
   if(o.editedAt&&o.editedAt>o.printedAt)return el("span","ptag stale","고친 뒤 전표 다시 뽑기");
@@ -2525,7 +2530,7 @@ function slipNode(o){
   // ---- 배달 정보: 영수증 맨 위 (사용자 요청 2026-10-19: 주문번호·건물/층 빼고, 연락처는 적었을 때만) ----
   if(!g)w.append(el("div","x2 dp",o.dept||"")); // 일반 손님은 영수증에 안 찍음 (화면에만)
   if(o.addr)w.append(el("div",null,"주소: "+o.addr));
-  w.append(noDueApp(o)?rw("받은 시간",hm(o.createdAt)):rw(dl?"배달시간":"픽업시간",o.due?o.due+" 까지":"미정"));
+  w.append(noDueApp(o)?rw("받은 시간",hm(o.createdAt)):rw(dl?"배달시간":"픽업시간",slipDue(o)));
   if(o.phone)w.append(rw("연락처",o.phone)); else if(o.phone4)w.append(rw("연락처","뒷자리 "+o.phone4));
   // 요청사항(주문 메모·메뉴별 요청)은 전표에 안 찍어요. 화면·바 태블릿에는 그대로 보여요 (2026-11-13 선정님 요청)
   if(isCard(o))w.append(rw("결제","카드")); else if(isCash(o))w.append(rw("결제","현금")); else if(!g)w.append(rw("결제","장부"));
@@ -2610,7 +2615,7 @@ function slipBytes(o){
   // ---- 배달 정보 (맨 위) ----
   if(!g){raw(0x1d,0x21,0x11, 0x1b,0x45,1); wrapW(o.dept||"",Math.floor(W/2)).forEach(t=>ln(t)); raw(0x1d,0x21,0x00, 0x1b,0x45,0);}
   if(o.addr)wrapLn("주소: "+o.addr,"  ");
-  raw(0x1b,0x45,1); ln(noDueApp(o)?lr("받은 시간",hm(o.createdAt),W):lr(dl?"배달시간":"픽업시간",o.due?o.due+" 까지":"미정",W)); raw(0x1b,0x45,0);
+  raw(0x1b,0x45,1); ln(noDueApp(o)?lr("받은 시간",hm(o.createdAt),W):lr(dl?"배달시간":"픽업시간",slipDue(o),W)); raw(0x1b,0x45,0);
   if(o.phone)ln(lr("연락처",o.phone,W)); else if(o.phone4)ln(lr("연락처","뒷자리 "+o.phone4,W));
   // 요청사항(주문 메모·메뉴별 요청)은 전표에 안 찍어요 (2026-11-13 선정님 요청)
   if(isCard(o))ln(lr("결제","카드",W)); else if(isCash(o))ln(lr("결제","현금",W)); else if(!g)ln(lr("결제","장부",W));
