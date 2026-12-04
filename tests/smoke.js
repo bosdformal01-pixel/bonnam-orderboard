@@ -56,6 +56,17 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         return {bytes:/메모시험|노트시험|요청/.test(t), html:/메모시험|노트시험|요청/.test(h), name:t.includes(MENU[0].items[0][0])};
       });
       ok(!sl.bytes&&!sl.html&&sl.name,"전표: 요청사항(주문 메모·메뉴별 요청)은 안 찍고 메뉴는 찍음 ("+JSON.stringify(sl)+")");
+      // 메뉴 총 개수 (2026-12-04): 주문 칸 합계 줄과 카운터 카드에 "총 N개"
+      const qc=await pg.evaluate(()=>{
+        resetForm(); const nm=MENU[0].items[0][0], nm2=MENU[0].items[1][0];
+        draft.items.push({name:nm,unit:5000,qty:9,opts:[],st:"sandwich",note:""},{name:nm2,unit:5000,qty:4,opts:[],st:"sandwich",note:""}); renderPicked();
+        const tv=$("totalVal").textContent;
+        const o={id:"q",day:today(),createdAt:Date.now(),no:8,org:"동구청",dept:"총무과",kind:"포장",due:"12:00",items:[{name:nm,qty:9,unit:5000,st:"sandwich",opts:[]},{name:nm2,qty:4,unit:5000,st:"sandwich",opts:[]}],total:65000,fee:0,done:{}};
+        const one={...o,items:[{name:nm,qty:1,unit:5000,st:"sandwich",opts:[]}]};
+        const r=makingRow(o).textContent, r1=makingRow(one).textContent, rd=readyCard(o).textContent, ou=outRow(o).textContent;
+        resetForm(); return {tv,many:r.includes("(총 13개)")&&rd.includes("(총 13개)")&&ou.includes("(총 13개)"),one:!r1.includes("총 1개")};
+      });
+      ok(/^총 13개 · 65,000원$/.test(qc.tv)&&qc.many&&qc.one,"메뉴 총 개수: 합계 줄과 카운터 카드에 '총 N개' ("+JSON.stringify(qc)+")");
       // 외상 잔액 영수증 (2026-11-26): 이름·지금 잔액·최근 내역, 요청사항은 안 찍음. 학교(후불)는 이번 달 쌓인 금액
       const lr=await pg.evaluate(()=>{
         const now=Date.now(), H=3600e3, keep=led;

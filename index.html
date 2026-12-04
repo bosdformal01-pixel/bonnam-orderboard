@@ -1477,7 +1477,7 @@ function renderPicked(){
   });
   const fee=feeFor(draft.kind,total);
   bumpIdx=-1;
-  $("totalRow").hidden=!draft.items.length; $("totalVal").textContent=won(total+fee);
+  $("totalRow").hidden=!draft.items.length; $("totalVal").textContent="총 "+draft.items.reduce((s,i)=>s+(i.qty||0),0)+"개 · "+won(total+fee);
   $("totalLbl").textContent=fee?"합계 (배달비 포함)":"합계 (포스 가격 기준)";
   const fl=$("feeLine"); fl.hidden=!draft.items.length||draft.kind!=="배달";
   fl.textContent=fee?"음식 "+won(total)+" + 배달비 "+won(fee)+" (4만원 미만 배달)":"4만원 이상이라 배달비 없음";
@@ -1753,6 +1753,8 @@ function dayLabel(day){
 }
 const shortDay=ms=>{const d=new Date(ms);return (d.getMonth()+1)+"/"+d.getDate();};
 const qtySum=o=>(o.items||[]).reduce((s,i)=>s+(i.qty||0),0);
+// 카운터 카드의 메뉴 줄 끝에 "(총 N개)" (선정님 요청 2026-12-04). 1개뿐이면 안 붙여요.
+const itemsQty=o=>{const n=qtySum(o); return itemsText(o)+(n>1?" (총 "+n+"개)":"");};
 function resInfo(o){return [o.who&&o.who!==o.dept?"주문한 곳: "+o.who:"",o.addr?"주소: "+o.addr:"",o.phone?"전화: "+o.phone:""].filter(Boolean).join(" · ");}
 const resTag=()=>el("span","restag","📅 예약");
 // 예약 날짜는 월·일만 골라요 (선정님 요청: 연도는 필요 없음). 연도는 오늘 기준으로: 이미 지난 월·일이면 내년
@@ -3323,7 +3325,7 @@ function readyCard(o){
   const h=el("div","h"); h.append(...[noTag(o),el("span","t",timeLabel(o)),noDueApp(o)?el("span","ago",agoText(o)):null,el("span","d",cardLabel(o)),el("span","kindtag",o.kind||""),appTag(o)].filter(Boolean));
   if(o.example)h.append(el("span","ex","예시"));
   if(o.reserved){h.append(resTag()); r.classList.add("isres");}
-  r.append(h); {const ck=checkLine(o,true); if(ck)r.append(ck);} r.append(el("div","s",itemsText(o)));
+  r.append(h); {const ck=checkLine(o,true); if(ck)r.append(ck);} r.append(el("div","s",itemsQty(o)));
   if(o.reserved&&resInfo(o))r.append(el("div","s",resInfo(o)));
   else if(o.phone&&!o.src)r.append(el("div","s","전화: "+o.phone));
   if(o.memo)r.append(el("div","s","메모: "+o.memo));
@@ -3349,7 +3351,7 @@ function makingRow(o){
   if(o.pin)h.append(el("span","ptag pin","📌 먼저"));
   if(o.reserved){h.append(resTag()); r.classList.add("isres");}
   if(o.total)h.append(el("span","s",moneyText(o)));
-  r.append(h); {const ck=checkLine(o,true); if(ck)r.append(ck);} r.append(el("div","s",itemsText(o)));
+  r.append(h); {const ck=checkLine(o,true); if(ck)r.append(ck);} r.append(el("div","s",itemsQty(o)));
   if(o.reserved&&resInfo(o))r.append(el("div","s",resInfo(o)));
   if(o.kind==="배달"&&o.phone4&&!o.phone&&!isGuest(o))r.append(el("div","s","전화 뒷자리: "+o.phone4));
   else if(o.phone&&!o.src&&!o.reserved)r.append(el("div","s","전화: "+o.phone));
@@ -3368,7 +3370,7 @@ function outRow(o){
   if(o.reserved)h.append(resTag());
   if(o.total)h.append(el("span","s",moneyText(o)));
   const pt=slipTag(o); if(pt)h.append(pt);
-  r.append(h, el("div","tm",(o.reserved?"예약 ("+shortDay(o.resAt||o.createdAt)+" 접수)":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+" · 완료 "+(o.outAt?hm(o.outAt):"--:--")+(o.due?" · 예상 "+o.due:"")), el("div","s",itemsText(o)));
+  r.append(h, el("div","tm",(o.reserved?"예약 ("+shortDay(o.resAt||o.createdAt)+" 접수)":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+" · 완료 "+(o.outAt?hm(o.outAt):"--:--")+(o.due?" · 예상 "+o.due:"")), el("div","s",itemsQty(o)));
   if(o.memo)r.append(el("div","s","메모: "+o.memo));
   if(isCard(o))r.append(el("div","s","💳 카드 결제 · 장부 없음")); else if(isCash(o))r.append(el("div","s","💵 현금 결제 · 장부 없음")); else if(o.kind==="배달"&&o.phone4&&!isGuest(o))r.append(el("div","s","장부 싸인: 전화 뒷자리 "+o.phone4));
   const act=el("div","act"), back=el("button","linkbtn","되돌리기"); back.type="button"; back.disabled=busy.has(o.id);
