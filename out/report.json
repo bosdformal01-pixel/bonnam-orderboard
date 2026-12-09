@@ -388,5 +388,11 @@
   "variant": "#1080",
   "ok": true,
   "fail": []
+ },
+ {
+  "t": "네이버",
+  "variant": "픽업1",
+  "ok": true,
+  "fail": []
  }
 ]
