@@ -937,7 +937,10 @@ const SLR=SLA;
 const MENU=[
  {cat:"샌드위치",st:"sandwich",items:[
   ["깻잎불고기샌드위치",8000,SWT("offBulgogi")],["통새우튀김샌드위치",7500,SWT("offShrimp")],["치폴레새우샌드위치",8500,SWT("offShrimp")],["바질아보카도샌드위치",8000,SWT("offBasil")],["베이컨아보카도샌드위치",8000,SWT("offShrimp")],
-  ["파인크랩샌드위치",7000,SWT("offCrab")],["게살샌드위치",6500,SWT("offCrab")],["인기가요샌드위치",6500,B.concat(["bmPack"])],
+  ["파인크랩샌드위치",7000,SWT("offCrab")],["게살샌드위치",6500,SWT("offCrab")],
+  // 2026-12-09 선정님 요청: 메뉴판(2026-10-26)에만 있던 새 메뉴 2개. 옵션은 배민 옵션 정리 문서대로
+  //   ABC 라페: 빵·토핑 더하기·소스 추가 (양상추 고르기 없음) / 게살에그: 에그에그처럼 빵(통밀·우유)·옵션 선택
+  ["ABC 라페 샌드위치",7000,["bmBread","bmSandTop","bmSauce","bmPack"]],["게살에그 샌드위치",6500,["bmEggBread","bmEggOpt","bmPack"]],["인기가요샌드위치",6500,B.concat(["bmPack"])],
   ["치킨스파이시샌드위치",7000,SWTN("offSpicy")],["치킨데리야끼샌드위치",7000,SWT("offCrab")],["크랜베리치킨샌드위치",7000,SWTN("offCrab")],
   ["베이컨에그샌드위치",6500,SWT("offCrab")],["햄에그샌드위치",6000,SWT("offCrab")],["햄치즈샌드위치",6500,SWT("offShrimp")],
   ["크로와상샌드위치",7500,["okCro"]],
@@ -956,7 +959,7 @@ const MENU=[
   ["연어 샐러드",9000,SLA],["닭다리살 샐러드",9000,SLA],["버터갈릭 새우 샐러드",9000,SLA],["아보새우 샐러드",9000,SLA]]},
  {cat:"현미밥 샐러드",st:"salad",items:[
   ["현미밥 연어 샐러드",9000,SLR],["현미밥 오리훈제 샐러드",9000,SLR],["현미밥 소불고기 샐러드",9000,SLR],
-  ["현미밥 우삼겹 샐러드",9000,SLR],["현미밥 닭다리살 샐러드",9000,SLR],
+  ["현미밥 우삼겹 샐러드",9000,SLR],["현미밥 닭다리살 샐러드",9000,SLR],["현미밥 닭가슴살 샐러드",9000,SLR],
   ["현미밥 명란아보카도 샐러드",9000,SLR],["오리쌈밥샐러드",5000,[]]]},
  {cat:"세트 (반반)",st:"both",items:[
   ["1인세트",8000,["set1Drink"]],
@@ -3134,7 +3137,9 @@ function appMenuName(n){
   const names=Object.keys(MENU_IDX), k=akey(n), kp=pkey(n);
   return names.find(x=>akey(x)===k)
     ||(kp.length>=2?names.find(x=>pkey(x)===kp):null)
-    ||names.filter(x=>akey(x).length>=3&&k.includes(akey(x))).sort((a,b)=>akey(b).length-akey(a).length)[0]||null;
+    ||names.filter(x=>akey(x).length>=3&&k.includes(akey(x))).sort((a,b)=>akey(b).length-akey(a).length)[0]
+    // 앱이 '샌드위치' 를 빼고 짧게 보내도 ("[new] ABC 라페", "게살+에그") 그 샌드위치로 (2026-12-09)
+    ||(k.length>=2?names.find(x=>akey(x)===k+"샌드위치"):null)||null;
 }
 // 옵션 글자 → 그 메뉴 옵션 이름 ("아보카도추가" → "아보카도 추가"). '기본 OO' 0원은 기본값이라 빼요.
 function appOpt(menu,v){
