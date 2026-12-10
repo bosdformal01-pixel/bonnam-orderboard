@@ -2883,7 +2883,8 @@ function parseSlip(text){
     const ms=l.match(/^\s*(주문\s*금액|합\s*계)\s*[:：]?\s*(?:(\d{1,3})\s+)?(-?[\d,]+)\s*원?\s*$/); if(ms&&!r.menuSum){r.menuSum=slipNum(ms[3]); if(ms[2])r.cnt=+ms[2];}
     const f=l.match(/^\s*배달\s*(료|팁|비)\s*[:：]?\s*([\d,]+)\s*원?\s*$/); if(f)r.fee=slipNum(f[2]);});
   // 메뉴 줄: "메뉴(명) 수량 금액" 머리줄 다음부터
-  let i=lines.findIndex(l=>/메뉴/.test(l)&&/수량/.test(l));
+  // 2026-12-10 '배민주문접수'로 바뀐 뒤 배민 머리줄은 "주문내역  수량  금액(원)", 옵션 금액은 "+0", "+1,000" 처럼 '+'가 붙어요.
+  let i=lines.findIndex(l=>/메뉴|주문\s*내역/.test(l)&&/수량/.test(l));
   if(i>=0){
     i++; if(i<lines.length&&isDash(lines[i]))i++;
     let cur=null;
@@ -2966,7 +2967,7 @@ function parseSlip(text){
       const name=(m?m[1]:l).replace(/^\s*[-+ㄴ└·>*]\s*/,"").replace(/^new\s*\/\/\s*/i,"").trim();
       if(!name)continue;
       if(opt&&cur){ // 옵션 줄: 배민은 "ㄴ 아보카도추가   2,500" 처럼 금액만 있어요
-        const t=l.replace(/^\s*[-+ㄴ└·>*]\s*/,"").trim(), two=t.match(/^(.*?\S)\s+(\d{1,3})\s+(-?[\d,]+)\s*원?$/), one=t.match(/^(.*?\S)\s+(-?[\d,]+)\s*원?$/);
+        const t=l.replace(/^\s*[-+ㄴ└·>*]\s*/,"").trim(), two=t.match(/^(.*?\S)\s+(\d{1,3})\s+(-?[\d,]+)\s*원?$/), one=t.match(/^(.*?\S)\s+([-+]?[\d,]+)\s*원?$/);
         const o=two?{v:two[1],p:slipNum(two[3])}:one?{v:one[1],p:r.src==="배민"?slipNum(one[2]):0}:{v:name,p:0,nonum:true};
         if((two||one)&&cw(o.v)>=24)o.cut=true; // 옵션 이름 칸이 꽉 찼으면 다음 줄에 이어질 수 있어요
         cur.opts.push(o); optAt=i; continue;}
@@ -3147,7 +3148,9 @@ function appOpt(menu,v){
   const m=MENU_IDX[menu]; if(!m)return v;
   const all=m.groups.flatMap(g=>G[g].o.map(o=>o[0])), k=akey(v);
   return all.find(x=>akey(x)===k)||all.filter(x=>akey(x).length>=2&&k.includes(akey(x))).sort((a,b)=>akey(b).length-akey(a).length)[0]
-    ||(k.length>=2&&!m.half?all.filter(x=>akey(x).includes(k)).sort((a,b)=>akey(a).length-akey(b).length)[0]:null)||v;
+    ||(k.length>=2&&!m.half?all.filter(x=>akey(x).includes(k)).sort((a,b)=>akey(a).length-akey(b).length)[0]:null)
+    // 주문판 옵션 앞 괄호를 빼고도 찾아봐요: 배민 크로와상 "에그샐러드" "크래미샐러드" → "(크) 에그" "(크) 크래미" (2026-12-10)
+    ||all.filter(x=>/^\s*\(/.test(x)&&pkey(x).length>=2&&k.includes(pkey(x))).sort((a,b)=>pkey(b).length-pkey(a).length)[0]||v;
 }
 // 반반 세트의 주문판에 없는 옵션은 어느 바 것인지 짐작해서 그 바에만 보여요 (2026-10-25 배민 1인세트):
 // 샌드위치·빵 → 샌드위치바, 음료 → 샌드위치바, 나머지(토핑·드레싱) → 샐러드바. 0원 오리엔탈 드레싱은 기본이라 안 찍어요.
