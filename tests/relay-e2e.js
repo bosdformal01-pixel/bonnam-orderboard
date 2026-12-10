@@ -275,6 +275,52 @@ const APPS=(process.env.APPS||"배민,쿠팡이츠,요기요").split(",");
     report.push({t:"요기요",variant:y.no,ok:!fail.length,fail});
     console.log(`요기요 ${y.no} → ${fail.length?"실패\n  - "+fail.join("\n  - "):"성공"}\n  주문판: ${res.txt}`);
   }
+  // ---------- 새 '배민주문접수' 전표 (2026-12-10 실제 전표 글자, 주소·전화는 가짜) ----------
+  // 머리줄이 "주문내역  수량  금액(원)", 옵션 금액이 "+0" "+1,000" 처럼 '+'가 붙어요. 예전엔 메뉴를 못 읽었어요.
+  const BM2=[
+    {no:"T2IP0000NV85",total:37500,lines:["통새우튀김샌드위치             1     8,000","└ 통밀식빵 샌드위치                    +0","└ 기본 뚱샌드                          +0",
+      "치킨텐더샌드위치               1     8,500","└ 우유식빵 샌드위치                    +0","└ 기본 뚱샌드                          +0","└ 토마토빼기                           +0","└ 할라피뇨빼기                         +0",
+      "치킨텐더샌드위치               1     8,500","└ 통밀식빵 샌드위치                    +0","└ 기본 뚱샌드                          +0",
+      "크로와상 샌드위치              1     8,000","└ 크래미샐러드                         +0","└ 햄치즈                               +0","└ 에그샐러드                           +0",
+      "자몽에이드                     1     4,500"],sum:["주문금액                       5    37,500","------------------------------------------","총 결제금액                         37,500"],
+     fee:["배달팁                               2,700","└ 기본 배달팁                       2,700","└ 배달팁 할인                           0"],
+     want:[["통새우튀김샌드위치",1,8000],["치킨텐더 샌드위치",1,8500],["크로와상샌드위치",1,8000],["자몽에이드",1,4500]],n:5},
+    {no:"B2IP003OWT",total:21000,lines:["통새우튀김샌드위치             1     8,000","└ 통밀식빵 샌드위치                    +0","└ 양상추 많이                      +1,000",
+      "미니 샐러드                    1     5,000","└ 오리엔탈 드레싱                      +0","토당주스(피로야가라)           1     4,000","└ 250ml                                +0"],
+     sum:["주문금액                       3    18,000"],fee:["배달팁                               3,000","└ 기본 배달팁                       3,000","└ 할증 배달팁                           0","└ 배달팁 할인                           0"],
+     want:[["통새우튀김샌드위치",1,9000],["미니 샐러드",1,5000],["토당주스 (보틀)",1,4000]],n:3},
+    {no:"T2IP000076RQ",total:20000,lines:["치킨스파이시 샌드위치          1     7,500","└ 통밀식빵 샌드위치                    +0","└ 기본 뚱샌드                          +0",
+      "복남이해독주스 (뷰티/다이어    1     4,000","트/피부미용/250ml)                        ","└ 250ml                                +0"],
+     sum:["주문금액                       2    11,500","------------------------------------------","총 결제금액                         11,500"],fee:["배달팁                               1,900","└ 기본 배달팁                       2,700","└ 배달팁 할인(배민분담포함)          -800"],
+     want:[["치킨스파이시샌드위치",1,7500],["복남이해독주스 (보틀)",1,4000]],n:2},
+  ];
+  for(const y of BM2){
+    const D="------------------------------------------";
+    const L=["[고객용]","               배달 주문전표              ","","             주문번호: "+y.no.slice(-4).split("").join(" "),"","결제방식: 결제완료",D,
+      "배달주소: (지번) 시험시 시험구 시험동 1-1 101호","        (도로명) 시험시 시험구 시험로 1 101호","연락처: 0507-0000-0000",D,
+      "요청사항:","(라이더) 문 앞에 두고 초인종 눌러주세요.","(가게) 요청사항 없음","수저포크 O",D,"주문내역                    수량  금액(원)",D,
+      ...y.lines,D,...y.sum,D,...y.fee,D,"주문가게: 복남이 샌드 (가게번호: 00000000)","주문번호: "+y.no,"주문일시: 2026. 12. 10 오후 3:41:56",D,""];
+    const text=L.join("\n"); fs.writeFileSync(path.join(OUT,`배민새전표_${y.no}.txt`),text);
+    const res=await pg.evaluate(async text=>{
+      const map=ksMap(), bytes=[0x1b,0x40];
+      for(const ch of text){ if(ch==="\n"){bytes.push(0x0a);continue;} const k=ch.charCodeAt(0); if(k<0x80)bytes.push(k); else{const m=map.get(ch); if(!m)throw new Error("인코딩 안 됨: "+ch); bytes.push(...m);} }
+      bytes.push(0x1d,0x56,0x42,0x00);
+      const before=window.__added.length;
+      for(let i=0;i<bytes.length;i+=64){relayGot(new Uint8Array(bytes.slice(i,i+64))); await new Promise(r=>setTimeout(r,15));}
+      for(let k=0;k<80&&window.__added.length===before;k++)await new Promise(r=>setTimeout(r,100));
+      const id=window.__added[window.__added.length-1], ord=window.__added.length>before?orders.find(x=>x.id===id):null;
+      return {ord:ord&&JSON.parse(JSON.stringify(ord)),parsed:parseSlip(escText(new Uint8Array(bytes))),txt:ord?itemsText(ord):""};
+    },text);
+    const fail=[], P=res.parsed, ord=res.ord;
+    if(!ord)fail.push("주문판에 안 들어옴");
+    if(P.src!=="배민"||P.no!==y.no)fail.push(`앱·번호 ${P.src} ${P.no}`);
+    if(P.check)fail.push("확인 경고: "+P.check);
+    if(P.items.length!==y.n)fail.push(`메뉴 ${P.items.length}/${y.n}: `+P.items.map(i=>i.name).join(", "));
+    if(!/수저포크 O/.test(P.memo))fail.push("요청사항 '"+P.memo+"'");
+    y.want.forEach(([b,q,u])=>{const oi=(ord&&ord.items.find(i=>i.name===b))||{}; if(oi.qty!==q||oi.unit!==u)fail.push(`주문판 '${b}' ${oi.qty}개 ${oi.unit}원 (기대 ${q}개 ${u}원)`);});
+    report.push({t:"배민 새 전표",variant:y.no,ok:!fail.length,fail});
+    console.log(`배민 새 전표 ${y.no} → ${fail.length?"실패\n  - "+fail.join("\n  - "):"성공"}\n  주문판: ${res.txt}`);
+  }
   // ---------- 네이버 주문 실제 주문 (2026-10-28 픽업 1, 종이 전표 사진) ----------
   // 네이버 전표엔 '네이버' 글자가 없어요: "픽업번호 / 유형 : 포장주문 / 주문접수시간" 으로 알아봐요. 같은 전표를 다시 뽑아도 한 번만 들어가요.
   {

@@ -390,6 +390,24 @@
   "fail": []
  },
  {
+  "t": "배민 새 전표",
+  "variant": "T2IP0000NV85",
+  "ok": true,
+  "fail": []
+ },
+ {
+  "t": "배민 새 전표",
+  "variant": "B2IP003OWT",
+  "ok": true,
+  "fail": []
+ },
+ {
+  "t": "배민 새 전표",
+  "variant": "T2IP000076RQ",
+  "ok": true,
+  "fail": []
+ },
+ {
   "t": "네이버",
   "variant": "픽업1",
   "ok": true,
