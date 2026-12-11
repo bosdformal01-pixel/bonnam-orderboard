@@ -321,6 +321,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .og .lbl .req{color:var(--late);font-size:.8rem;margin-left:6px}
 .og .lbl .hint{color:var(--muted);font-weight:400;font-size:.8rem;margin-left:6px}
 .og.missing .lbl{color:var(--late)}
+.subhd{margin-top:6px;padding-top:10px;border-top:1px dashed var(--line,#ccc);font-weight:700;font-size:.9rem;color:var(--muted)}
 .pov{display:grid;gap:6px;margin-top:8px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px;background:#fffdf3}
 .pov .pr{display:flex;align-items:center;gap:8px}
 .pov .pr .nm{flex:1}
@@ -883,7 +884,9 @@ const G={
  chestAdd:{l:"추가",m:1,o:[["계란후라이 추가",500],["햄 1장 추가",500],["햄 2장 추가",1000],["치즈 1장 추가",500],["치즈 2장 추가",1000],["아보카도 추가",2500]]},
  chestOff:{l:"빼기",m:1,o:[["토마토 빼기"]]},
  // 2인세트 샌드위치: 햄에그가 기본으로 눌려 있고, 한 번 더 누르면 빠져서 '샌드위치 없음'으로 찍혀요 (선정님 요청 2026-10-21)
- halfSand:{l:"반반 샌드위치",key:1,d:0,emptyAs:"샌드위치 없음",p:1,st:"sandwich",o:[["햄에그 샌드위치"],["인기가요 샌드위치",500],["베이컨에그 샌드위치",500],["게살 샌드위치",500],["치킨 스파이시 샌드위치",1000],["치킨 데리야끼 샌드위치",1000],["바질아보카도 샌드위치",2000],["깻잎불고기 샌드위치",2000]]},
+ // 2026-12-11 선정님 요청: 2인세트는 샌드위치 한 개를 반씩 나눠 두 세트에 넣으니 가게 샌드위치 전부 고를 수 있어요 (1인세트는 햄치즈에그 그대로).
+ //   목록·값은 아래 MENU 다음에서 샌드위치 메뉴로 채워요 (sub: 고른 샌드위치의 옵션이 아래에 붙어요, 샌드위치 한 개 통째로)
+ halfSand:{l:"반반 샌드위치",key:1,d:0,sub:1,emptyAs:"샌드위치 없음",p:1,st:"sandwich",o:[]},
  // 1인세트는 음료 없이 8,000원. 처음엔 아무 음료도 안 눌려 있고, 안 고르면 '음료 없음'으로 찍혀요. 아메리카노 누르면 10,000원 (선정님 요청 2026-10-21)
  /* 단체 주문 (네이버 '단체주문' 가격표, 2026-10-22 선정님이 사진으로 보내 줌). 값은 햄에그(E) 기준에서 더하는 금액.
     A 깻잎불고기·바질아보카도·치킨텐더·베이컨아보카도·리코타 / B 통새우 / C 달콤·파인크랩·닭가슴살 / D 게살·베이컨에그·햄치즈·에그에그·인기가요 / E 햄에그 */
@@ -978,6 +981,22 @@ const MENU=[
  {cat:"차·에이드·스무디",st:"sandwich",items:[["유자꿀차",2500,["temp"]],["수제레몬청꿀차",3000,["temp"]],["수제레몬에이드",4000,[]],["자몽에이드",4000,[]],["유자에이드",4000,[]],["복숭아아이스티",2500,[]],["플레인요거트 스무디",4000,[]],["딸기요거트 스무디",4500,[]],["블루베리요거트 스무디",4500,[]]]},
  {cat:"주스·음료",st:"sandwich",items:[["오렌지주스",2500,[]],["사과주스",1000,[]],["감귤주스",2500,[]],["복남이해독주스 (보틀)",3500,["detox"]],["토당주스 (보틀)",3500,["todang"]],["딸기생과일주스",4000,[]],["ABC 주스",3500,["abc"]],["콜라",1500,[]],["사이다",1500,[]],["토보카도 주스 (보틀)",3500,["tobocado"]]]}
 ];
+
+/* 2인세트 반반 샌드위치 = 샌드위치 메뉴 전부 (선정님 요청 2026-12-11). 값은 햄에그(6,000원)보다 비싼 만큼 더해요
+   (예전 8개도 같은 셈: 인기가요 6,500 → +500, 바질아보카도 8,000 → +2,000). 햄에그가 맨 앞 기본, 나머지는 싼 순서.
+   달콤은 속까지 골라 이름에 넣어요 (달콤 에그/단호박/감자). 고른 샌드위치의 옵션(빵·양상추·토핑·빼기)이 아래에 붙고,
+   샌드위치 한 개 통째로 들어가니 반쪽에만 넣는 옵션은 없어요. 포장(종이/용기)은 세트라 빼요. */
+const HALF_BASE=6000, HALF_MENU={}, HALF_NAME={"치킨스파이시샌드위치":"치킨 스파이시 샌드위치","치킨데리야끼샌드위치":"치킨 데리야끼 샌드위치"};
+(()=>{const list=[];
+  MENU.find(c=>c.cat==="샌드위치").items.forEach(([n,p,gs])=>{
+    const sg=gs.filter(g=>g!=="bmPack"&&!G[g].inName);
+    const put=(v,pr)=>{list.push([v,pr]); HALF_MENU[v]={n,gs:sg};};
+    const inG=gs.find(g=>G[g].inName);
+    if(inG)G[inG].o.forEach(([f,fp])=>put(G[inG].inName+f+" 샌드위치",p+(fp||0)-HALF_BASE));
+    else put(HALF_NAME[n]||n.replace(/\s*샌드위치$/,"")+" 샌드위치",p-HALF_BASE);});
+  list.sort((a,b)=>a[1]-b[1]);
+  G.halfSand.o=list.map(([v,pr])=>pr?[v,pr]:[v]);
+})();
 
 /* ---------- departments: 건물 층별 안내판 사진 그대로 (2026-10-16 선정님이 찍어 보내 줌). 보건소 2층 한 칸은 사진이 가려져 못 읽어서 뺐어요. ---------- */
 const DEPTS=[
@@ -1330,16 +1349,26 @@ let sheet=null; // {name,base,st,groups,sel:{gid:Set(idx)},qty,editIdx}
 const defIdx=gid=>{const g=G[gid]; return g.d!=null?g.d:(g.req&&!g.m&&!g.nod?0:null);}; // nod: 처음엔 아무것도 안 눌림 (꼭 직접 고르기)
 // 처음에 눌려 있는 칸들 (여러 개 기본이 있는 그룹은 ds)
 const defSet=gid=>G[gid].ds?G[gid].ds:(defIdx(gid)!=null?[defIdx(gid)]:[]);
+// 2인세트: 반반 샌드위치로 고른 샌드위치의 옵션 그룹을 메뉴 그룹 뒤에 붙여요 (2026-12-11)
+function withSub(base,sel){const out=base.slice();
+  base.forEach(g=>{if(!G[g].sub)return; const i=[...(sel[g]||[])][0], h=i!=null&&HALF_MENU[G[g].o[i][0]]; if(h)h.gs.forEach(x=>{if(!out.includes(x))out.push(x);});});
+  return out;}
 function openOpt(m,editIdx){
+  const mi=MENU_IDX[m.name], base=mi&&mi.groups.some(g=>G[g].sub)?mi.groups:m.groups;
   const sel={};
-  m.groups.forEach(g=>{sel[g]=new Set(defSet(g));});
   let qty=1, note="";
-  if(editIdx!=null){
-    const it=draft.items[editIdx]; qty=it.qty; note=it.note||"";
-    m.groups.forEach(g=>{ if((G[g].ds||G[g].m&&defIdx(g)!=null)&&(it.opts||[]).some(o=>o.gid===g))sel[g].clear(); });
-    (it.opts||[]).forEach(o=>{const gi=o.gid; if(sel[gi]){ if(G[gi].emptyAs&&o.v===G[gi].emptyAs){sel[gi].clear();return;} const k=G[gi].o.findIndex(x=>x[0]===o.v); if(k>=0)sel[gi].add(k);}});
-    m.groups.forEach(g=>{ if(defIdx(g)!=null&&!G[g].m&&sel[g].size>1)sel[g].delete(defIdx(g)); });
-  }
+  const fill=gs=>{
+    gs.forEach(g=>{sel[g]=new Set(defSet(g));});
+    if(editIdx==null)return;
+    const it=draft.items[editIdx];
+    gs.forEach(g=>{ if((G[g].ds||G[g].m&&defIdx(g)!=null)&&(it.opts||[]).some(o=>o.gid===g))sel[g].clear(); });
+    (it.opts||[]).forEach(o=>{const gi=o.gid; if(gs.includes(gi)&&sel[gi]){ if(G[gi].emptyAs&&o.v===G[gi].emptyAs){sel[gi].clear();return;} const k=G[gi].o.findIndex(x=>x[0]===o.v); if(k>=0)sel[gi].add(k);}});
+    gs.forEach(g=>{ if(defIdx(g)!=null&&!G[g].m&&sel[g].size>1)sel[g].delete(defIdx(g)); });
+  };
+  fill(base);
+  const groups=withSub(base,sel); fill(groups.filter(g=>!base.includes(g)));
+  m={...m,groups,baseGroups:base};
+  if(editIdx!=null){const it=draft.items[editIdx]; qty=it.qty; note=it.note||"";}
   let free={v:"",p:0};
   if(editIdx!=null){const f=(draft.items[editIdx].opts||[]).find(o=>o.gid==="_free"); if(f)free={v:f.v,p:f.p||0};}
   const pov={};
@@ -1356,6 +1385,8 @@ function renderOptGroups(){
   const box=$("optGroups"); box.replaceChildren();
   sheet.groups.forEach(gid=>{
     const g=G[gid], wrap=el("div","og"); wrap.dataset.g=gid;
+    if(isSubG(gid)&&gid===sheet.groups.find(isSubG)){const hs=sheet.baseGroups.find(x=>G[x].sub), hi=[...sheet.sel[hs]][0];
+      box.append(el("div","subhd",G[hs].o[hi][0]+" 옵션 · 샌드위치 한 개 통째로 들어가요"));}
     const lb=el("div","lbl",g.l); if(g.req)lb.append(el("span","req",g.hint?g.hint:g.max?"꼭 고르기 · "+g.max+"개까지":"꼭 고르기")); else lb.append(el("span","hint",g.hint?g.hint:g.emptyAs?"한 번 더 누르면 "+g.emptyAs:g.m?(g.max?g.max+"개까지":"여러 개 가능"):"안 고르면 기본"));
     const chips=el("div","chips");
     g.o.forEach(([v,p],i)=>{
@@ -1363,7 +1394,7 @@ function renderOptGroups(){
       if(np!==(p||0)&&sheet.sel[gid].has(i)){const sm=el("small",null,"+"+np.toLocaleString("ko-KR")); if(p)sm.append(el("s",null,p.toLocaleString("ko-KR"))); b.append(sm);}
       else if(p)b.append(el("small",null,"+"+p.toLocaleString("ko-KR")));
       b.type="button"; b.setAttribute("aria-pressed",String(sheet.sel[gid].has(i)));
-      b.onclick=()=>{const s=sheet.sel[gid]; if(s.has(i)){ if(!(g.req&&!g.m&&s.size===1))s.delete(i);} else { if(!g.m||g.swapDef&&s.size===1&&s.has(defIdx(gid)))s.clear(); if(g.max&&s.size>=g.max){$("optMsg").textContent=g.l+"은(는) "+g.max+"개까지 골라요. 하나를 다시 눌러 빼고 골라 주세요.";return;} s.add(i);} $("optMsg").textContent=""; renderOptGroups();};
+      b.onclick=()=>{const s=sheet.sel[gid]; if(s.has(i)){ if(!(g.req&&!g.m&&s.size===1))s.delete(i);} else { if(!g.m||g.swapDef&&s.size===1&&s.has(defIdx(gid)))s.clear(); if(g.max&&s.size>=g.max){$("optMsg").textContent=g.l+"은(는) "+g.max+"개까지 골라요. 하나를 다시 눌러 빼고 골라 주세요.";return;} s.add(i);} $("optMsg").textContent=""; if(g.sub)resub(); renderOptGroups();};
       chips.append(b);
     });
     wrap.append(lb,chips); box.append(wrap);
@@ -1372,6 +1403,14 @@ function renderOptGroups(){
   if(document.activeElement!==$("optQty"))$("optQty").value=sheet.qty;
   $("optPrice").textContent=won(unitPrice()*sheet.qty);
 }
+// 반반 샌드위치를 바꾸면 그 샌드위치 옵션으로 바꿔 끼워요. 두 샌드위치에 같은 그룹(빵·토핑 등)은 고른 것 그대로 둬요
+function resub(){
+  const ng=withSub(sheet.baseGroups||sheet.groups,sheet.sel);
+  Object.keys(sheet.sel).forEach(g=>{if(!ng.includes(g)){delete sheet.sel[g]; Object.keys(sheet.pov).forEach(k=>{if(k.split("|")[0]===g)delete sheet.pov[k];});}});
+  ng.forEach(g=>{if(!sheet.sel[g])sheet.sel[g]=new Set(defSet(g));});
+  sheet.groups=ng;
+}
+const isSubG=gid=>!!(sheet&&sheet.baseGroups&&!sheet.baseGroups.includes(gid));
 // 이번 주문만 옵션 가격 바꾸기 (예: 햄 추가 700원 → 500원). 메뉴 가격표는 그대로예요.
 const optP=(gid,i)=>{const k=gid+"|"+i; return sheet.pov&&k in sheet.pov?sheet.pov[k]:(G[gid].o[i][1]||0);};
 function renderPov(){
@@ -1415,9 +1454,10 @@ $("optAdd").onclick=()=>{
 function commitItem(){
   const opts=[];
   sheet.groups.forEach(gid=>{const g=G[gid];
-    if(g.emptyAs&&!sheet.sel[gid].size){const o={gid,g:g.l,v:g.emptyAs}; if(g.st)o.st=g.st; if(g.key)o.k=1; opts.push(o);}
+    const gst=g.st||(isSubG(gid)?"sandwich":null); // 2인세트에 붙은 샌드위치 옵션은 샌드위치바에만
+    if(g.emptyAs&&!sheet.sel[gid].size){const o={gid,g:g.l,v:g.emptyAs}; if(gst)o.st=gst; if(g.key)o.k=1; opts.push(o);}
     [...sheet.sel[gid]].sort((a,b)=>a-b).forEach(i=>{
-    const o={gid,g:g.l,v:g.o[i][0]}, np=optP(gid,i); if(np)o.p=np; if(np!==(g.o[i][1]||0))o.p0=g.o[i][1]||0; if(g.st)o.st=g.st; if(g.key)o.k=1; if(g.p)o.pl=1; opts.push(o);});});
+    const o={gid,g:g.l,v:g.o[i][0]}, np=optP(gid,i); if(np)o.p=np; if(np!==(g.o[i][1]||0))o.p0=g.o[i][1]||0; if(gst)o.st=gst; if(g.key)o.k=1; if(g.p)o.pl=1; opts.push(o);});});
   const fv=$("optFree").value.trim(); if(fv){const o={gid:"_free",g:"추가",v:fv}; if(freeP())o.p=freeP(); opts.push(o);}
   const nmG=sheet.groups.find(g=>G[g].inName&&sheet.sel[g].size);
   const item={name:nmG?G[nmG].inName+G[nmG].o[[...sheet.sel[nmG]][0]][0]:sheet.name,qty:sheet.qty,st:sheet.st,unit:unitPrice(),opts,note:$("optNote").value.trim(),base:sheet.base,groups:sheet.groups};
