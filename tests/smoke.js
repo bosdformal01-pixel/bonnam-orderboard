@@ -67,6 +67,23 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         resetForm(); return {tv,many:r.includes("(총 13개)")&&rd.includes("(총 13개)")&&ou.includes("(총 13개)"),one:!r1.includes("총 1개")};
       });
       ok(/^총 13개 · 65,000원$/.test(qc.tv)&&qc.many&&qc.one,"메뉴 총 개수: 합계 줄과 카운터 카드에 '총 N개' ("+JSON.stringify(qc)+")");
+      // 2인세트 반반 샌드위치 (2026-12-11): 가게 샌드위치 전부, 고른 샌드위치 옵션이 붙고 샌드위치바에만 보여요
+      const hs=await pg.evaluate(()=>{
+        resetForm(); const sw=MENU.find(c=>c.cat==="샌드위치").items.length;
+        openOpt({name:"2인세트",base:14500,st:"both",groups:["halfSand"]},null);
+        const chips=()=>[...document.querySelectorAll('#optGroups .og[data-g=halfSand] .chip')];
+        const def=chips()[0].getAttribute("aria-pressed")==="true"&&G.halfSand.o[0][0]==="햄에그 샌드위치";
+        chips()[G.halfSand.o.findIndex(x=>x[0]==="베이컨에그 샌드위치")].click();
+        [...document.querySelectorAll('#optGroups .og[data-g=bmSandTop] .chip')].find(b=>b.textContent.startsWith("치즈 1장")).click();
+        $("optAdd").click(); const it=draft.items[0];
+        const o={id:"h",day:today(),createdAt:Date.now(),no:9,org:"동구청",dept:"총무과",kind:"포장",due:"12:00",items:[it],total:it.unit,fee:0,done:{}};
+        const t=escText(slipBytes(o));
+        openOpt({name:it.name,base:it.base,st:it.st,groups:it.groups},0); const back=[...sheet.sel.bmSandTop].length===1&&sheet.groups.includes("offCrab");
+        chips()[G.halfSand.o.findIndex(x=>x[0]==="베이컨에그 샌드위치")].click(); const none=sheet.groups.join()==="halfSand";
+        $("optClose").click(); resetForm();
+        return {n:G.halfSand.o.length,sw,def,unit:it.unit,sand:barOpts(it,"sandwich").map(o=>o.v).join(),salad:barOpts(it,"salad").length,slip:t.includes("치즈 1장 추가")&&!t.includes("통밀식빵"),back,none};
+      });
+      ok(hs.n===hs.sw+2&&hs.def&&hs.unit===15700&&hs.sand==="베이컨에그 샌드위치,치즈 1장 추가"&&!hs.salad&&hs.slip&&hs.back&&hs.none,"2인세트: 샌드위치 전부 고르기, 고른 샌드위치 옵션은 샌드위치바에만 ("+JSON.stringify(hs)+")");
       // 외상 잔액 영수증 (2026-11-26): 이름·지금 잔액·최근 내역, 요청사항은 안 찍음. 학교(후불)는 이번 달 쌓인 금액
       const lr=await pg.evaluate(()=>{
         const now=Date.now(), H=3600e3, keep=led;
