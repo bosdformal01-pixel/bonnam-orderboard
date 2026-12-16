@@ -3028,16 +3028,15 @@ function parseSlip(text){
   return r;
 }
 // 한 번에 들어온 전표 묶음 → 주문들 (고객용·매장용처럼 같은 주문 두 장은 하나로)
-function slipsFrom(bytes){return slipsFromTexts(escSplit(bytes).map(escText));}
-function slipsFromTexts(texts){
-  const got=texts.filter(t=>t.trim()).map(parseSlip);
+function slipsFrom(bytes){
+  const got=escSplit(bytes).map(escText).filter(t=>t.trim()).map(parseSlip);
   const out=[];
   got.forEach(p=>{
     const same=p.no&&out.find(o=>o.src===p.src&&o.no===p.no);
     if(!same){out.push(p);return;}
     if(p.items.length>same.items.length||(p.items.some(i=>i.price)&&!same.items.some(i=>i.price))){const keep=Object.assign({},same); Object.assign(same,p); ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=keep[k];});}
     else ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=p[k];});
-    same.raw+="\f"+p.raw; // 같은 주문 두 장은 \f 로 이어 둬요 (전표 글자엔 \f 가 없어요). '전표 다시 읽기'가 여기서 다시 나눠요.
+    same.raw+="\n\n"+p.raw;
   });
   return out;
 }
@@ -3248,7 +3247,7 @@ async function addAppOrder(p){
   const food=items.reduce((s,i)=>s+i.unit*i.qty,0), digits=(p.phone||"").replace(/\D/g,"");
   const body={day:today(),createdAt:Date.now(),no:nextNo(),org:"",dept:p.src,floor:"",guest:true,src:p.src,appNo:p.no||"",
     due:p.due||"",kind:p.kind,memo:p.memo||"",items,fee:p.fee||0,total:p.total||food+(p.fee||0),
-    phone4:digits.slice(-4),phone:p.phone||"",addr:p.addr||"",raw:(p.raw||"").slice(0,8000),from:"relay",check:p.check||"",printedAt:Date.now(),done:{salad:false,sandwich:false}};
+    phone4:digits.slice(-4),phone:p.phone||"",addr:p.addr||"",raw:(p.raw||"").slice(0,4000),from:"relay",check:p.check||"",printedAt:Date.now(),done:{salad:false,sandwich:false}};
   try{await fsw(col.add(body));
     if(body.check){toast("⚠️ "+p.src+" 주문이 들어왔는데 전표와 다를 수 있어요. 종이 전표와 맞춰 보세요. ("+body.check+")"); try{playChime();}catch(e){}}
     else toast("🛵 "+p.src+" 주문이 주문판에 들어왔어요.");}
@@ -3265,37 +3264,6 @@ function relayClean(){
   col.where("day",">=",from).where("day","<",td).get().then(s=>{s.docs.forEach(d=>{const o=d.data()||{};
     if(o.from==="relay"&&(o.addr||o.phone||o.raw))d.ref.update({addr:del,phone:del,raw:del}).catch(()=>{});});
     try{localStorage.setItem("bn_relayclean",td);}catch(e){}}).catch(()=>{});
-}
-/* ---------- 🔄 전표 다시 읽기 (2026-12-16 선정님 요청: 빠진 메뉴 고치는 버튼) ----------
-   배민 전표 모양이 바뀌었을 때처럼 메뉴를 못 읽거나 덜 읽고 들어온 배달앱 주문을, 그날 받아 둔 전표 글자로 다시 읽어요.
-   읽는 부분을 고친 뒤 주문판을 새로고침(F5)하고 누르면 빠진 메뉴가 채워져요. 전표 글자는 손님 정보라 하루만 둬서 그날 주문만 돼요. */
-let rereadId=null;
-function rereadParse(o){
-  const got=slipsFromTexts(String(o.raw||"").split("\f")).filter(p=>!p.test);
-  return got.find(p=>p.src===o.src&&p.no&&p.no===o.appNo)||got.find(p=>p.src===o.src&&p.items.length)||got.find(p=>p.items.length)||null;
-}
-function rereadBtn(o){
-  if(o.from!=="relay"||!o.raw||o.example)return null;
-  const b=el("button","linkbtn",rereadId===o.id?"다시 읽을까요? 한 번 더":"🔄 전표 다시 읽기"); b.type="button"; b.disabled=busy.has(o.id);
-  b.title="빠진 메뉴가 있으면 받아 둔 전표 글자로 메뉴를 다시 읽어요";
-  b.onclick=()=>{ if(rereadId!==o.id){rereadId=o.id;renderCounter();setTimeout(()=>{if(rereadId===o.id){rereadId=null;renderCounter();}},4000);return;} rereadId=null; rereadOrder(o); };
-  return b;
-}
-async function rereadOrder(o){
-  if(editing===o.id){toast("고치던 주문을 먼저 저장하거나 '고치기 그만'을 눌러 주세요.");return;}
-  let p=null; try{p=rereadParse(o);}catch(e){p=null;}
-  const items=p?p.items.map(appItem):[];
-  if(!items.length){toast("🔄 다시 읽어도 메뉴를 못 읽었어요. 종이 전표를 보고 '고치기'로 넣어 주세요.");return;}
-  const same=JSON.stringify(items)===JSON.stringify(o.items||[]);
-  if(same){toast("🔄 다시 읽어도 지금과 똑같아요. 다르면 종이 전표를 보고 '고치기'로 고쳐 주세요.");return;}
-  const food=items.reduce((s,i)=>s+i.unit*i.qty,0), fee=p.fee||o.fee||0, nx=Object.assign({},o,{items});
-  const done=Object.assign({salad:false,sandwich:false},o.done||{});
-  // 바뀐 쪽 바만 다시 '만드는 중'으로 (안 바뀐 쪽 완료는 그대로)
-  ["salad","sandwich"].forEach(st=>{if(JSON.stringify(itemsFor(o,st))!==JSON.stringify(itemsFor(nx,st)))done[st]=false;});
-  const upd={items,fee,total:p.total||food+fee,check:p.check||"",checkOk:false,done,editedAt:Date.now(),rereadAt:Date.now()};
-  ["memo","due","addr","phone"].forEach(k=>{if(!o[k]&&p[k])upd[k]=p[k];});
-  await write(o.id,ref=>ref.update(upd));
-  toast(upd.check?"🔄 메뉴를 다시 읽었어요. 그래도 종이 전표와 다를 수 있어요: "+upd.check:"🔄 메뉴를 다시 읽어서 채웠어요. 종이 전표와 한 번 맞춰 보세요.");
 }
 $("relayBtn").onclick=()=>{
   if(!relay.on){startRelay(true);return;}
@@ -3434,7 +3402,7 @@ function readyCard(o){
   const out=el("button","outbtn","포장 완료"); out.type="button"; out.disabled=busy.has(o.id);
   out.onclick=()=>write(o.id,ref=>ref.update({out:true,outAt:Date.now()}));
   const pt=slipTag(o); if(pt)h.append(pt);
-  act.append(...[slipBtn(o),out,editBtn(o),rereadBtn(o)].filter(Boolean)); r.append(act);
+  act.append(slipBtn(o),out,editBtn(o)); r.append(act);
   return r;
 }
 function makingRow(o){
@@ -3454,7 +3422,7 @@ function makingRow(o){
   ["salad","sandwich"].forEach(st=>{ if(n[st])act.append(el("span","tag "+st,ST_NAME[st]+(d[st]?" 완료":" 만드는 중"))); });
   const pt=slipTag(o); if(pt)h.append(pt);
   const sb=el("button","linkbtn",o.printedAt?"🖨 전표 다시":"🖨 전표"); sb.type="button"; sb.onclick=()=>printSlip(o);
-  act.append(...[sb,pinBtn(o),editBtn(o),rereadBtn(o),cancelBtn(o)].filter(Boolean)); r.append(act);
+  act.append(sb,pinBtn(o),editBtn(o),cancelBtn(o)); r.append(act);
   if(o.pin)r.classList.add("pinned");
   return r;
 }
