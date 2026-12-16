@@ -163,6 +163,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 @media (max-width:520px){.rkrow .am{min-width:0}}
 .sumtop .big{font-size:1.25rem;font-weight:700}
 .sumtop .s{color:var(--muted);font-size:.92rem}
+.sumtop .addmiss{justify-self:start;margin-top:4px}
 .sumrows{display:grid;gap:6px}
 .sumrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px}
 .sumrow.logged{opacity:.55}
@@ -521,7 +522,7 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
 <main id="counterView" class="counter" hidden>
   <section class="panel" id="formPanel" aria-labelledby="fTitle">
     <div class="fhead" id="fHead"><h2 id="fTitle">새 주문 받기</h2><button type="button" class="linkbtn strong resbtn" id="resBtn">📅 예약 주문</button><button type="button" class="linkbtn" id="resListBtn">예약 목록</button><button type="button" class="linkbtn strong shopbtn" id="shopBtn">🛒 재료 구매</button><button type="button" class="linkbtn ledbtn" id="ledBtn">📒 외상 잔액</button></div>
-    <div class="editbar" id="editBar" hidden><span>고치는 중: <b id="editWho"></b></span><button type="button" class="linkbtn" id="editCancel">고치기 그만</button></div>
+    <div class="editbar" id="editBar" hidden><span><span id="editLbl">고치는 중:</span> <b id="editWho"></b></span><button type="button" class="linkbtn" id="editCancel">고치기 그만</button></div>
     <div class="scan" id="scanBox" hidden>
       <button type="button" class="scanbtn" id="scanBtn">📷 전표 사진 · 화면 캡처로 채우기</button>
       <input type="file" id="scanFile" accept="image/*" multiple hidden>
@@ -1103,7 +1104,7 @@ function subscribe(){
     if(!firstSnap)snap.docChanges().forEach(ch=>{
       if(ch.doc.metadata.hasPendingWrites)return;
       const d=ch.doc.data()||{};
-      if(ch.type==="added"){newIds.set(ch.doc.id,now);ring=true;say="주문이요";}  // new order from another screen: every screen rings
+      if(ch.type==="added"&&!d.late){newIds.set(ch.doc.id,now);ring=true;say="주문이요";}  // new order from another screen: every screen rings
       if(ch.type==="modified"&&d.editedAt&&d.editedAt!==lastEdit.get(ch.doc.id)){newIds.set(ch.doc.id,now);if(mode!=="counter"){ring=true;if(!say)say="주문 바뀌었어요";}}
     });
     orders=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -1686,6 +1687,10 @@ $("orderForm").addEventListener("submit",async e=>{
   const food=items.reduce((s,i)=>s+i.unit*i.qty,0); body.fee=feeFor(draft.kind,food); body.total=food+body.fee;
   const ph=draft.kind==="배달"||body.guest?phoneFull($("phone4").value).slice(0,40):"", phd=ph.replace(/\D/g,"");
   body.phone4=phd.slice(-4); body.phone=phd.length>4?ph:"";
+  // 빠진 주문 넣기 (마감 요약에서): 그날 날짜·시간으로, 이미 나간 주문으로 넣어요 (태블릿에 안 뜨고 소리도 안 나요)
+  const addTo=!editing&&addDay?addDay:null;
+  if(addTo){const at=lateAt(addTo,$("due").value);
+    Object.assign(body,{day:addTo,createdAt:at,no:addTo===today()?nextNo():addNo,done:{salad:true,sandwich:true},out:true,outAt:at,late:true,lateAt:Date.now()});}
   if(editing){
     const cur=edCur();
     if(!cur){msg.className="msg err";msg.textContent="이 주문은 이미 지워졌어요.";btn.disabled=false;return;}
@@ -1705,6 +1710,11 @@ $("orderForm").addEventListener("submit",async e=>{
   try{
     const how=await fsw(col.add(body));
     const ledMsg=ledAfterAdd(body);
+    if(addTo){
+      saveRecent(draft.dept); msg.textContent=""; const back=stopEdit();
+      toast(dayMD(addTo)+" 빠진 주문을 넣었어요."+(how==="local"?LOCAL_NOTE:"")+(lateLedNote(body)||ledMsg)+(back?" 받던 새 주문은 다시 불러왔어요.":""));
+      return;
+    }
     saveRecent(draft.dept);
     if(draft.dept.custom&&deptCol&&!customDepts.some(d=>d.name===draft.dept.name)){deptCol.add({org:"기타",name:draft.dept.name,addedAt:Date.now()}).catch(()=>{});}
     resetForm(); msg.textContent=""; if(mode==="counter"&&finePointer())$("deptSearch").focus();
@@ -1731,6 +1741,32 @@ function sumEdit(o){
   closeSummary(); startEdit(o); editBack=past?o.day:null;
   if(past&&!isGuest(o)&&!noBook(o)&&o.day<ledCpDay())toast(dayMD(o.day)+" 주문은 외상 잔액 계산 기준일 전이라, 고쳐도 주문판 외상 잔액은 안 바뀌어요. 종이 장부에 고쳐 적어 주세요.");
 }
+/* ---------- ＋ 빠진 주문 넣기 (2026-12-16 선정님 요청) ----------
+   전화·장부 주문을 주문판에 못 넣고 지나갔을 때, 마감 요약에서 그날을 고르고 이 버튼으로 그날 주문으로 넣어요.
+   이미 나간 주문으로 저장돼서 태블릿엔 안 뜨고, 과를 고르면 외상 잔액에도 그날 주문으로 들어가요. 시간은 '예상 시간' 칸 (안 적으면 12:00). */
+let addDay=null, addNo=0;
+function lateAt(day,hm){const m=String(hm||"").match(/^(\d{1,2}):(\d{2})/); return dayMs(day)+(m?(+m[1])*60+(+m[2]):720)*60000;}
+// 외상 잔액에 안 잡히는 경우 알려 주기: 잔액 시작 전 날이거나, 잔액 계산 기준일(지난달 1일) 전이면
+function lateLedNote(body){
+  if(!ledCounts(body))return "";
+  const a=ledAcc(ledKey({org:body.org,name:body.dept})); if(!a)return "";
+  if(body.createdAt<=a.startAt)return " · 📒 "+body.dept+" 외상 잔액을 시작하기 전 날이라 잔액엔 안 들어가요. 종이 장부에만 적어 주세요.";
+  if(body.day<ledCpDay()&&ledCp(a))return " · 📒 "+dayMD(body.day)+"은 외상 잔액 계산 기준일 전이라 잔액엔 안 들어가요. 종이 장부에만 적어 주세요.";
+  return "";
+}
+function sumAddMissing(day){
+  if(typeof resMode!=="undefined"&&resMode){toast("예약 주문 창을 먼저 닫아 주세요.");return;}
+  if(editing){toast("고치던 주문을 먼저 저장하거나 '고치기 그만'을 눌러 주세요.");return;}
+  const list=day===today()?orders:(sumOrders||[]);
+  addNo=Math.max(0,...list.filter(o=>!o.example).map(o=>o.no||0),list.filter(o=>!o.example).length)+1;
+  closeSummary(); if(mode!=="counter")location.hash="#counter";
+  if(!addDay)stashDraft(); resetForm();
+  addDay=day; editBack=day; $("due").value=""; dueAuto=false; renderDueChips();
+  $("editLbl").textContent="빠진 주문 넣는 중:"; $("editWho").textContent=dayLabel(day).replace(/ · 오늘$/," (오늘)")+" · 시간은 '예상 시간' 칸에 (안 적으면 12:00)";
+  $("editCancel").textContent="그만 넣기"; $("editBar").hidden=false;
+  $("fTitle").textContent=dayMD(day)+" 빠진 주문 넣기"; $("submitBtn").textContent="빠진 주문 넣기"; $("formMsg").textContent="";
+  $("formPanel").scrollIntoView({behavior:"smooth",block:"start"}); ledForm(); renderCounter();
+}
 const MENU_IDX={}; MENU.forEach(c=>c.items.forEach(([n,price,groups,ist])=>{MENU_IDX[n]={base:price,st:ist||c.st,groups,half:c.cat==="세트 (반반)"};}));
 // 속을 고르면 이름이 바뀌는 메뉴(달콤 에그·달콤 단호박·달콤 감자)도 원래 메뉴처럼 찾을 수 있게 (메뉴 칸에는 안 나와요)
 Object.entries(MENU_IDX).forEach(([n,m])=>m.groups.forEach(g=>{const gg=G[g]; if(gg&&gg.inName)gg.o.forEach(o=>{MENU_IDX[gg.inName+o[0]]=m;});}));
@@ -1756,7 +1792,8 @@ function rebuildItem(i){
 let stash=null;
 function startEdit(o){
   if(mode!=="counter"){location.hash="#counter";}
-  if(!editing)stashDraft();
+  if(!editing&&!addDay)stashDraft();
+  addDay=null; $("editLbl").textContent="고치는 중:"; $("editCancel").textContent="고치기 그만";
   editing=o.id; editCur=o; editBack=null;
   pickDept(isGuest(o)?GUEST:o.floor!==undefined?{org:o.org||"기타",name:o.dept||"",floor:o.floor,custom:(o.org||"기타")==="기타"}:{org:o.org||"기타",name:o.dept||""});
   $("due").value=o.due||""; dueAuto=false; renderDueChips(); setKind(o.kind||"포장"); setVia(o.via); setCard(o.card); $("phone4").value=o.phone||o.phone4||""; $("memo").value=o.memo||"";
@@ -1766,7 +1803,7 @@ function startEdit(o){
   $("formPanel").scrollIntoView({behavior:"smooth",block:"start"}); renderCounter();
 }
 function stopEdit(){
-  editing=null; editCur=null; $("editBar").hidden=true; $("fTitle").textContent="새 주문 받기"; $("submitBtn").textContent="주문 넣기"; resetForm();
+  editing=null; editCur=null; addDay=null; $("editBar").hidden=true; $("editLbl").textContent="고치는 중:"; $("editCancel").textContent="고치기 그만"; $("fTitle").textContent="새 주문 받기"; $("submitBtn").textContent="주문 넣기"; resetForm();
   const back=restoreStash(); renderCounter();
   const d=editBack; editBack=null; if(d){ledWant(); $("sumOverlay").hidden=false; setSumDay(d);} // 마감 요약에서 고쳤으면 그날 요약으로
   return back;
@@ -1828,6 +1865,7 @@ $("resPhone").addEventListener("input",e=>{const v=e.target.value.replace(/[^\d\
 function openRes(o){
   if(mode!=="counter"){location.hash="#counter"; setTimeout(()=>openRes(o),80); return;}
   if(editing){toast("고치던 주문을 먼저 저장하거나 '고치기 그만'을 눌러 주세요.");return;}
+  if(addDay){toast("빠진 주문을 먼저 넣거나 '그만 넣기'를 눌러 주세요.");return;}
   if(!resMode)stashDraft();
   resMode=true; resEditing=o?o.id:null; resetForm();
   $("resBox").hidden=false; $("deptField").hidden=true; $("dueField").hidden=true; $("fHead").hidden=true;
@@ -2349,6 +2387,7 @@ function renderSummary(){
     el("div","big","주문 "+all.length+"건 · "+won(sum(all))),
     el("div","s","포장 "+pk.length+"건 "+won(sum(pk))+" · 배달 "+dl.length+"건 "+won(sum(dl))+(fees?" (배달비 "+won(fees)+" 포함)":"")),
     el("div","s","장부에 옮긴 것 "+logged+" / "+books.length+"건 — 옮겨 적은 줄은 왼쪽 네모를 눌러 표시하세요."));
+  {const ab=el("button","linkbtn addmiss","＋ 빠진 주문 넣기"); ab.type="button"; ab.title="주문판에 못 넣고 지나간 전화·장부 주문을 이 날 주문으로 넣어요"; ab.onclick=()=>sumAddMissing(day); top.append(ab);}
   const ap=gs.filter(o=>o.src), gn=gs.filter(o=>!o.src);
   if(gn.length)top.append(el("div","s","일반 손님 "+gn.length+"건 "+won(sum(gn))+" (장부 없음)"));
   if(ap.length)top.append(el("div","s","배달앱 "+ap.length+"건 "+won(sum(ap))+" (앱 결제, 장부 없음)"));
@@ -2366,7 +2405,7 @@ function renderSummary(){
     else{lg=el("button","lgbtn lg",o.logged?"✓":""); lg.type="button"; lg.setAttribute("aria-pressed",String(!!o.logged)); lg.setAttribute("aria-label","장부에 옮겨 적음"); lg.disabled=busy.has(o.id);
     lg.onclick=()=>write(o.id,ref=>ref.update({logged:!o.logged}));}
     const sg=el("div","sg"); sg.append(el("b",null,signText(o))); if(o.memo)sg.append(" · 메모: "+o.memo);
-    const tm=(o.reserved?"📅 예약 ("+shortDay(o.resAt||o.createdAt)+" 접수) "+(o.due||"")+" 까지":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+(o.out?" · 완료 "+(o.outAt?hm(o.outAt):"--:--"):"");
+    const tm=(o.late?"＋ 나중에 넣은 주문 · ":"")+(o.reserved?"📅 예약 ("+shortDay(o.resAt||o.createdAt)+" 접수) "+(o.due||"")+" 까지":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+(o.out?" · 완료 "+(o.outAt?hm(o.outAt):"--:--"):"");
     const ed=el("button","linkbtn sumedit","고치기"); ed.type="button"; ed.disabled=busy.has(o.id)||editing===o.id; ed.onclick=()=>sumEdit(o);
     const ac=el("div","sact"); ac.append(ed);
     r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)), ac);

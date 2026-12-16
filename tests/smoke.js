@@ -38,6 +38,24 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
       });
       ok(/결제를 골라/.test(rv.noPay)&&rv.hasAll,"예약: 결제 칸에 현금·카드·장부(과)가 다 있고, 안 고르면 저장 안 됨, 초성으로 찾기");
       ok(rv.n===2&&rv.bk.join()==="동구청,총무과,장부,true"&&rv.cs.join()==="OO웨딩홀,현금,false","예약: 장부는 과 잔액에, 현금은 장부 밖 ("+JSON.stringify(rv)+")");
+      // ＋ 빠진 주문 넣기 (2026-12-16): 마감 요약에서 지난 날을 골라 그날 주문으로 넣어요 (나간 주문, 태블릿엔 안 떠요)
+      const ma=await pg.evaluate(async()=>{
+        const got=[]; col={add:async b=>{got.push(b);return {id:"m"+got.length};},doc:()=>({update:async()=>{}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        const day=daysAgo(2); resetForm(); draft.items.push({name:"반쯤 받던 주문",unit:1000,qty:1,opts:[],st:"sandwich",note:""}); renderPicked();
+        $("sumOverlay").hidden=false; setSumDay(day); sumLoading=false; sumOrders=[{id:"p1",day,no:5,createdAt:dayMs(day)+9*3600e3,org:"동구청",dept:"총무과",items:[],total:8000,out:true}]; renderSummary();
+        const btn=[...document.querySelectorAll("#sumTop button")].find(b=>/빠진 주문 넣기/.test(b.textContent)); if(!btn)return {err:"버튼 없음"};
+        btn.click(); await new Promise(r=>setTimeout(r,50));
+        const title=$("fTitle").textContent, lbl=$("editLbl").textContent, closed=$("sumOverlay").hidden, empty=!draft.items.length;
+        pickDept(allDepts().find(d=>d.name==="총무과")); draft.items.push({name:MENU[0].items[0][0],unit:7000,qty:1,opts:[],st:"sandwich",note:""}); draft.kindSet=true; $("due").value="13:20";
+        $("orderForm").requestSubmit(); for(let i=0;i<30&&!got.length;i++)await new Promise(r=>setTimeout(r,100)); await new Promise(r=>setTimeout(r,100));
+        const b=got[0]||{}, t=new Date(b.createdAt||0);
+        const r={title,lbl,closed,empty,day:b.day===day,no:b.no,out:b.out,done:b.done&&b.done.salad&&b.done.sandwich,late:b.late,at:t.getHours()+":"+t.getMinutes(),led:ledCounts(b),
+          back:!$("sumOverlay").hidden&&sumDay===day,restored:draft.items.length===1&&draft.items[0].name==="반쯤 받던 주문",form:$("fTitle").textContent,bar:$("editBar").hidden,toast:$("toast").textContent};
+        closeSummary(); resetForm(); return r;
+      });
+      ok(!ma.err&&/빠진 주문 넣기/.test(ma.title)&&/빠진 주문/.test(ma.lbl)&&ma.closed&&ma.empty,"빠진 주문: 마감 요약 버튼 → 그날 빠진 주문 넣는 칸 ("+JSON.stringify(ma)+")");
+      ok(ma.day&&ma.no===6&&ma.out&&ma.done&&ma.late&&ma.at==="13:20"&&ma.led,"빠진 주문: 그날 날짜·시간·다음 번호로, 나간 주문으로, 장부(외상 잔액)에 들어가게 저장");
+      ok(ma.back&&ma.restored&&ma.form==="새 주문 받기"&&ma.bar&&/빠진 주문을 넣었어요/.test(ma.toast),"빠진 주문: 넣으면 그날 마감 요약으로 돌아가고, 받던 주문은 다시 불러옴");
       // 전화번호 칸 (2026-11-11): 4개면 뒷자리 그대로, 7개면 앞에 052, 8개면 앞에 010 붙여 전체 번호로
       const pf=await pg.evaluate(async()=>{
         const cases=[["1234","1234"],["12345678","010-1234-5678"],["1234-5678","010-1234-5678"],["01012345678","010-1234-5678"],["010-1234-5678","010-1234-5678"],["1234567","052-123-4567"],["234-5678","052-234-5678"],["0522345678","052-234-5678"],["052-123-4567","052-123-4567"],["",""]];
