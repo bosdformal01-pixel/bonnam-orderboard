@@ -321,6 +321,51 @@ const APPS=(process.env.APPS||"배민,쿠팡이츠,요기요").split(",");
     report.push({t:"배민 새 전표",variant:y.no,ok:!fail.length,fail});
     console.log(`배민 새 전표 ${y.no} → ${fail.length?"실패\n  - "+fail.join("\n  - "):"성공"}\n  주문판: ${res.txt}`);
   }
+  // ---------- 🔄 전표 다시 읽기 (2026-12-16): 메뉴를 못 읽고 들어온 주문을 받아 둔 전표 글자로 다시 채워요 ----------
+  // 고객용·매장용 두 장이 한 번에 와도 같은 메뉴가 두 번 들어가면 안 돼요.
+  {
+    const y=BM2[0], D="------------------------------------------";
+    const one=cp=>["["+cp+"]","               배달 주문전표              ","","             주문번호: R E R D","","결제방식: 결제완료",D,"배달주소: 시험동",D,
+      "요청사항:","(가게) 요청사항 없음","수저포크 O",D,"주문내역                    수량  금액(원)",D,...y.lines,D,...y.sum,D,...y.fee,D,"주문번호: T2IP0000RERD","주문일시: 2026. 12. 16 오후 3:41:56",D,""].join("\n");
+    const res=await pg.evaluate(async texts=>{
+      const map=ksMap(), bytes=[];
+      for(const text of texts){ bytes.push(0x1b,0x40);
+        for(const ch of text){ if(ch==="\n"){bytes.push(0x0a);continue;} const k=ch.charCodeAt(0); if(k<0x80)bytes.push(k); else bytes.push(...map.get(ch)); }
+        bytes.push(0x1d,0x56,0x42,0x00); }
+      const before=window.__added.length;
+      for(let i=0;i<bytes.length;i+=64){relayGot(new Uint8Array(bytes.slice(i,i+64))); await new Promise(r=>setTimeout(r,15));}
+      for(let k=0;k<80&&window.__added.length===before;k++)await new Promise(r=>setTimeout(r,100));
+      const o=orders.find(x=>x.id===window.__added[window.__added.length-1]); if(!o||window.__added.length===before)return {err:"안 들어옴"};
+      const good=JSON.stringify(o.items), twoCopies=o.raw.split("\f").length;
+      // 예전 배민 오류처럼 메뉴를 못 읽은 채 들어왔다고 치고
+      o.items=[{name:"전표 확인 필요 (메뉴를 못 읽었어요)",qty:1,st:"both",unit:0,opts:[],note:""}]; o.done={salad:true,sandwich:false}; o.check="메뉴를 못 읽었어요"; o.total=0;
+      const keep=orders.slice(); orders.splice(0,orders.length,o); // 화면엔 이 주문만
+      const ups=[]; col.doc=id=>({update:async u=>{ups.push(u); Object.assign(orders.find(x=>x.id===id),u);}});
+      renderCounter();
+      const btn=()=>[...document.querySelectorAll("#counterView button, button")].find(b=>/전표 다시 읽기|다시 읽을까요/.test(b.textContent));
+      const b1=btn(); if(!b1)return {err:"버튼 없음"}; b1.click(); await new Promise(r=>setTimeout(r,50));
+      const afterOne=ups.length, ask=btn().textContent; btn().click();
+      for(let k=0;k<30&&!ups.length;k++)await new Promise(r=>setTimeout(r,100));
+      const u=ups[0]||{};
+      // 한 번 더 누르면 '똑같아요'
+      await new Promise(r=>setTimeout(r,100)); btn().click(); await new Promise(r=>setTimeout(r,50)); btn().click(); await new Promise(r=>setTimeout(r,200));
+      orders.splice(0,orders.length,...keep);
+      return {twoCopies,afterOne,ask,same:JSON.stringify(o.items)===good,n:(u.items||[]).length,total:u.total,check:u.check,done:u.done,ups:ups.length,toast:$("toast").textContent};
+    },[one("고객용"),one("매장용")]);
+    const fail=[];
+    if(res.err)fail.push(res.err);
+    else{
+      if(res.twoCopies!==2)fail.push("두 장이 \\f 로 이어지지 않음 ("+res.twoCopies+")");
+      if(res.afterOne!==0||!/한 번 더/.test(res.ask))fail.push("한 번 눌렀는데 바로 바뀜");
+      if(!res.same||res.n!==y.n)fail.push("다시 읽은 메뉴가 처음과 다름 (메뉴 "+res.n+"개)");
+      if(res.total!==y.total)fail.push("합계 "+res.total);
+      if(res.check)fail.push("확인 경고 남음: "+res.check);
+      if(!res.done||res.done.salad!==false)fail.push("바뀐 바 완료가 안 풀림 "+JSON.stringify(res.done));
+      if(res.ups!==1||!/똑같아요/.test(res.toast))fail.push("두 번째 다시 읽기: "+res.ups+"번 저장, '"+res.toast+"'");
+    }
+    report.push({t:"전표 다시 읽기",variant:"배민 2장",ok:!fail.length,fail});
+    console.log(`전표 다시 읽기 → ${fail.length?"실패\n  - "+fail.join("\n  - "):"성공"}`);
+  }
   // ---------- 네이버 주문 실제 주문 (2026-10-28 픽업 1, 종이 전표 사진) ----------
   // 네이버 전표엔 '네이버' 글자가 없어요: "픽업번호 / 유형 : 포장주문 / 주문접수시간" 으로 알아봐요. 같은 전표를 다시 뽑아도 한 번만 들어가요.
   {
