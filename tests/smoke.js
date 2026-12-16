@@ -56,6 +56,18 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
       ok(!ma.err&&/빠진 주문 넣기/.test(ma.title)&&/빠진 주문/.test(ma.lbl)&&ma.closed&&ma.empty,"빠진 주문: 마감 요약 버튼 → 그날 빠진 주문 넣는 칸 ("+JSON.stringify(ma)+")");
       ok(ma.day&&ma.no===6&&ma.out&&ma.done&&ma.late&&ma.at==="13:20"&&ma.led,"빠진 주문: 그날 날짜·시간·다음 번호로, 나간 주문으로, 장부(외상 잔액)에 들어가게 저장");
       ok(ma.back&&ma.restored&&ma.form==="새 주문 받기"&&ma.bar&&/빠진 주문을 넣었어요/.test(ma.toast),"빠진 주문: 넣으면 그날 마감 요약으로 돌아가고, 받던 주문은 다시 불러옴");
+      // 마감 요약 주문 취소 (2026-12-16): 지난 날 주문도 두 번 눌러 지워요
+      const mc=await pg.evaluate(async()=>{
+        const dels=[]; col={add:async()=>({id:"x"}),doc:id=>({update:async()=>{},delete:async()=>{dels.push(id); sumOrders=sumOrders.filter(o=>o.id!==id); renderSummary();}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        const day=daysAgo(1); $("sumOverlay").hidden=false; setSumDay(day); sumLoading=false;
+        sumOrders=[{id:"c1",day,no:1,createdAt:dayMs(day)+10*3600e3,org:"동구청",dept:"관광과",items:[{name:"햄에그샌드위치",qty:1,st:"sandwich",unit:6000,opts:[]}],total:6000,out:true,outAt:dayMs(day)+11*3600e3,logged:true}]; renderSummary();
+        const btn=()=>[...document.querySelectorAll("#sumRows button")].find(b=>/주문 취소|정말 지울까요/.test(b.textContent));
+        if(!btn())return {err:"버튼 없음"};
+        btn().click(); await new Promise(r=>setTimeout(r,50)); const one=dels.length, ask=btn()&&btn().textContent;
+        btn().click(); for(let i=0;i<20&&!dels.length;i++)await new Promise(r=>setTimeout(r,50)); await new Promise(r=>setTimeout(r,50));
+        const r={one,ask,dels,left:sumOrders.length,toast:$("toast").textContent}; closeSummary(); return r;
+      });
+      ok(!mc.err&&mc.one===0&&/한 번 더/.test(mc.ask)&&mc.dels.join()==="c1"&&mc.left===0&&/주문을 취소했어요/.test(mc.toast)&&/장부에서도/.test(mc.toast),"마감 요약: 지난 날 주문도 두 번 눌러 취소 ("+JSON.stringify(mc)+")");
       // 전화번호 칸 (2026-11-11): 4개면 뒷자리 그대로, 7개면 앞에 052, 8개면 앞에 010 붙여 전체 번호로
       const pf=await pg.evaluate(async()=>{
         const cases=[["1234","1234"],["12345678","010-1234-5678"],["1234-5678","010-1234-5678"],["01012345678","010-1234-5678"],["010-1234-5678","010-1234-5678"],["1234567","052-123-4567"],["234-5678","052-234-5678"],["0522345678","052-234-5678"],["052-123-4567","052-123-4567"],["",""]];

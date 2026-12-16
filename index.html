@@ -1741,6 +1741,24 @@ function sumEdit(o){
   closeSummary(); startEdit(o); editBack=past?o.day:null;
   if(past&&!isGuest(o)&&!noBook(o)&&o.day<ledCpDay())toast(dayMD(o.day)+" 주문은 외상 잔액 계산 기준일 전이라, 고쳐도 주문판 외상 잔액은 안 바뀌어요. 종이 장부에 고쳐 적어 주세요.");
 }
+/* ---------- 마감 요약에서 주문 취소 (2026-12-16 선정님 요청: 전날 주문도 취소할 수 있게) ----------
+   두 번 눌러야 지워져요. 지우면 그 과 외상 잔액에서도 빠져요 (잔액 계산 기준일 전 주문이면 잔액은 그대로라 알려 줘요). */
+let sumDelId=null;
+function sumCancelBtn(o){
+  if(o.example)return null;
+  const b=el("button","linkbtn danger",sumDelId===o.id?"정말 지울까요? 한 번 더":"주문 취소"); b.type="button"; b.disabled=busy.has(o.id);
+  b.onclick=()=>{
+    if(sumDelId!==o.id){sumDelId=o.id; renderSummary(); setTimeout(()=>{if(sumDelId===o.id){sumDelId=null; renderSummary();}},4000); return;}
+    sumDelId=null; if(editing===o.id)stopEdit();
+    const past=(o.day||today())<today(), notes=[];
+    if(ledCounts(o)){const a=ledAcc(ledKey({org:o.org,name:o.dept}));
+      if(a&&(o.createdAt||0)>a.startAt&&(o.day||"")<ledCpDay()&&ledCp(a))notes.push("이 주문은 외상 잔액 계산 기준일 전이라 주문판 잔액은 그대로예요");
+      else if(a&&ledIn(a,o))notes.push("📒 "+o.dept+" 외상 잔액에서도 빠졌어요");}
+    if(o.logged)notes.push("종이 장부에 옮겨 적은 주문이에요. 장부에서도 지워 주세요");
+    write(o.id,ref=>ref.delete()).then(ok=>ok&&toast((past?dayMD(o.day)+" ":"")+"주문을 취소했어요."+(notes.length?" "+notes.join(". ")+".":"")));
+  };
+  return b;
+}
 /* ---------- ＋ 빠진 주문 넣기 (2026-12-16 선정님 요청) ----------
    전화·장부 주문을 주문판에 못 넣고 지나갔을 때, 마감 요약에서 그날을 고르고 이 버튼으로 그날 주문으로 넣어요.
    이미 나간 주문으로 저장돼서 태블릿엔 안 뜨고, 과를 고르면 외상 잔액에도 그날 주문으로 들어가요. 시간은 '예상 시간' 칸 (안 적으면 12:00). */
@@ -1961,7 +1979,7 @@ function renderResList(){
     const ed=el("button","linkbtn","고치기"); ed.type="button"; ed.disabled=busy.has(o.id); ed.onclick=()=>openRes(o);
     const del=el("button","linkbtn danger",resConfirm===o.id?"정말 취소할까요? 한 번 더":"예약 취소"); del.type="button"; del.disabled=busy.has(o.id);
     del.onclick=()=>{ if(resConfirm!==o.id){resConfirm=o.id;renderResList();setTimeout(()=>{if(resConfirm===o.id){resConfirm=null;renderResList();}},4000);return;}
-      resConfirm=null; write(o.id,ref=>ref.delete()).then(()=>toast("예약을 취소했어요.")); };
+      resConfirm=null; write(o.id,ref=>ref.delete()).then(ok=>ok&&toast("예약을 취소했어요.")); };
     // 🖨 전표: 예약 주문도 미리 전표를 뽑을 수 있어요 (2026-12-03 선정님 요청). 전표 줄로 차례대로 나와요.
     const sb=el("button","linkbtn",o.printedAt?"🖨 전표 다시":"🖨 전표"); sb.type="button"; sb.onclick=()=>printSlip(o);
     const pt=slipTag(o); if(pt)h.append(pt);
@@ -2407,7 +2425,7 @@ function renderSummary(){
     const sg=el("div","sg"); sg.append(el("b",null,signText(o))); if(o.memo)sg.append(" · 메모: "+o.memo);
     const tm=(o.late?"＋ 나중에 넣은 주문 · ":"")+(o.reserved?"📅 예약 ("+shortDay(o.resAt||o.createdAt)+" 접수) "+(o.due||"")+" 까지":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+(o.out?" · 완료 "+(o.outAt?hm(o.outAt):"--:--"):"");
     const ed=el("button","linkbtn sumedit","고치기"); ed.type="button"; ed.disabled=busy.has(o.id)||editing===o.id; ed.onclick=()=>sumEdit(o);
-    const ac=el("div","sact"); ac.append(ed);
+    const ac=el("div","sact"); ac.append(ed); {const cb=sumCancelBtn(o); if(cb)ac.append(cb);}
     r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)), ac);
     const lb=ledRowBal(o); if(lb){r.classList.add("hasled"); const b=el("div","led"); b.append(el("div","k","원래 잔액"),el("div","o",ledSigned(lb.before)),el("div","k","바뀐 잔액"),el("div","n "+ledClsA(lb.a,lb.after),ledSigned(lb.after))); r.append(b);}
     return r;};
@@ -2570,9 +2588,10 @@ function dueText(o,done){
 }
 const busy=new Set();
 async function write(id,fn){
-  if(busy.has(id))return; busy.add(id); render();
-  try{await fsw(fn(col.doc(id)));}catch(e){toast("저장하지 못했어요. 다시 눌러 주세요.");}
+  if(busy.has(id))return false; busy.add(id); render(); let ok=false;
+  try{await fsw(fn(col.doc(id))); ok=true;}catch(e){toast("저장하지 못했어요. 다시 눌러 주세요.");}
   finally{busy.delete(id); render();}
+  return ok;
 }
 
 /* ---------- 주문번호: today's running number, shown on the slip and on every screen so bag, slip and tablet match ---------- */
