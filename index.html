@@ -167,7 +167,9 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .sumrows{display:grid;gap:6px}
 .sumrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px}
 .sumrow.logged{opacity:.55}
-.sumrow .sact{grid-column:2/4;display:flex;gap:8px}
+.sumnb>summary{cursor:pointer;font-weight:700;color:var(--muted);padding:10px 2px}
+.sumnb>.sumrow+.sumrow{margin-top:6px}
+.sumrow .sact{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px}
 .sumrow .tm{font-weight:700;font-variant-numeric:tabular-nums}
 .sumrow .dp{font-weight:700;overflow-wrap:anywhere}
 .sumrow .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
@@ -2377,7 +2379,7 @@ async function downloadExcel(){
 }
 $("xlBtn").onclick=downloadExcel;
 $("sumBookOnly").onclick=()=>{sumBookOnly=!sumBookOnly; try{localStorage.setItem("bn_sumbook",sumBookOnly?"1":"0");}catch(e){} renderSummary();};
-let sumBookOnly=false; try{sumBookOnly=localStorage.getItem("bn_sumbook")==="1";}catch(e){}
+let sumNbOpen=false, sumBookOnly=false; try{sumBookOnly=localStorage.getItem("bn_sumbook")==="1";}catch(e){}
 function renderSummary(){
   if($("sumOverlay").hidden)return;
   const cal=sumView==="cal", rk=sumView==="rank";
@@ -2416,16 +2418,19 @@ function renderSummary(){
   const bookOk=o=>!noBook(o)&&(!sumBookOnly||(!isGuest(o)&&!o.src));
   const goneB=gone.filter(bookOk), leftB=left.filter(bookOk);
   if(leftB.length)top.append(el("div","s",(isToday?"아직 안 나간 주문 ":"'포장 완료'를 안 누른 주문 ")+leftB.length+"건 ("+won(sum(leftB))+")은 맨 아래에 있어요."));
-  const row=o=>{
-    const r=el("div","sumrow"+(o.logged?" logged":""));
+  const row=(o,nb)=>{ // nb: 카드·현금 주문 (장부 정리가 아니라 영수증만)
+    const r=el("div","sumrow"+(o.logged&&!nb?" logged":""));
     let lg;
-    if(isGuest(o)){lg=el("span","lg");lg.setAttribute("aria-hidden","true");lg.style.width="44px";}
+    if(isGuest(o)||nb){lg=el("span","lg");lg.setAttribute("aria-hidden","true");lg.style.width="44px";}
     else{lg=el("button","lgbtn lg",o.logged?"✓":""); lg.type="button"; lg.setAttribute("aria-pressed",String(!!o.logged)); lg.setAttribute("aria-label","장부에 옮겨 적음"); lg.disabled=busy.has(o.id);
     lg.onclick=()=>write(o.id,ref=>ref.update({logged:!o.logged}));}
     const sg=el("div","sg"); sg.append(el("b",null,signText(o))); if(o.memo)sg.append(" · 메모: "+o.memo);
     const tm=(o.late?"＋ 나중에 넣은 주문 · ":"")+(o.reserved?"📅 예약 ("+shortDay(o.resAt||o.createdAt)+" 접수) "+(o.due||"")+" 까지":"받음 "+(o.createdAt?hm(o.createdAt):"--:--"))+(o.out?" · 완료 "+(o.outAt?hm(o.outAt):"--:--"):"");
     const ed=el("button","linkbtn sumedit","고치기"); ed.type="button"; ed.disabled=busy.has(o.id)||editing===o.id; ed.onclick=()=>sumEdit(o);
-    const ac=el("div","sact"); ac.append(ed); {const cb=sumCancelBtn(o); if(cb)ac.append(cb);}
+    const ac=el("div","sact"); if(!nb)ac.append(ed);
+    // 🖨 영수증 (2026-12-23 선정님 요청): 지난 날 주문도 나중에 영수증을 뽑을 수 있게
+    if(!o.example){const pb=el("button","linkbtn sumprint",o.printedAt?"🖨 영수증 다시":"🖨 영수증"); pb.type="button"; pb.onclick=()=>printSlip(o); ac.append(pb);}
+    if(!nb){const cb=sumCancelBtn(o); if(cb)ac.append(cb);}
     r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)), ac);
     const lb=ledRowBal(o); if(lb){r.classList.add("hasled"); const b=el("div","led"); b.append(el("div","k","원래 잔액"),el("div","o",ledSigned(lb.before)),el("div","k","바뀐 잔액"),el("div","n "+ledClsA(lb.a,lb.after),ledSigned(lb.after))); r.append(b);}
     return r;};
@@ -2436,11 +2441,15 @@ function renderSummary(){
     const d0=dayMs(day), d1=d0+86400000;
     led.pays.filter(p=>p.at>=d0&&p.at<d1).forEach(p=>{const a=ledAcc(p.k); if(!a||p.at<=a.startAt)return; ev.push({at:p.at,node:ledPayRow(a,p)});});
     parts=ev.sort((x,y)=>x.at-y.at).map(x=>x.node);
-  }else parts=goneB.map(row);
+  }else parts=goneB.map(o=>row(o));
   if(!sumBookOnly&&leftB.length){parts.push(el("div","sec",isToday?"아직 안 나간 주문":"'포장 완료'를 안 누른 주문")); leftB.forEach(o=>parts.push(row(o)));}
   if(!parts.length&&sumBookOnly)rows.replaceChildren(el("p","empty","장부 정리할 주문이 없어요."));
   else if(!parts.length)rows.replaceChildren(el("p","empty",cards.length||cashes.length?"장부 정리할 주문이 없어요. (카드·현금 주문만 있어요)":isToday?"오늘 주문이 아직 없어요.":"이 날 주문이 없어요."));
   else rows.replaceChildren(...parts);
+  // 카드·현금 주문은 장부 정리 목록엔 없지만, 영수증은 나중에 필요할 수 있어서 접어 둔 칸으로 (2026-12-23)
+  const nbs=gone.concat(left).filter(noBook);
+  if(nbs.length&&!sumBookOnly){const d=el("details","sumnb"); d.open=sumNbOpen; d.ontoggle=()=>{sumNbOpen=d.open;};
+    d.append(el("summary",null,"💳 카드·현금 주문 "+nbs.length+"건 (영수증 뽑기)"),...nbs.map(o=>row(o,true))); rows.append(d);}
   const by=new Map(); all.forEach(o=>{const k=o.src||(isGuest(o)?"일반 손님":deptLabel(o)||"(과 없음)"); const e=by.get(k)||{n:0,t:0}; e.n++; e.t+=o.total||0; by.set(k,e);});
   $("deptWrap").hidden=!by.size;
   $("deptSum").replaceChildren(...[...by].sort((a,b)=>b[1].t-a[1].t).flatMap(([k,e])=>[el("span",null,k),el("span",null,e.n+"건"),el("span",null,won(e.t))]));
@@ -2609,6 +2618,11 @@ $("slipWBtn").onclick=()=>{slipW=slipW==="80"?"58":"80"; try{localStorage.setIte
 slipWLabel();
 // 전표의 배달·픽업 시간: 오늘이 아닌 예약 주문은 날짜도 (예약 목록에서 미리 뽑을 때, 2026-12-03)
 const slipDue=o=>(o.reserved&&o.day&&o.day!==today()?dayMD(o.day)+" ":"")+(o.due?o.due+" 까지":"미정");
+// 영수증에 찍는 날짜: 예약은 미리 받은 날이 아니라 판 날짜로. 지난 날 예약을 나중에 뽑으면 오늘이 아니라 그날 예약 시간으로 (2026-12-23)
+function slipAt(o){
+  if(!o.reserved)return o.createdAt||Date.now();
+  return !o.day||o.day>=today()?Date.now():lateAt(o.day,o.due);
+}
 function slipTag(o){
   if(!o.printedAt)return null;
   if(o.editedAt&&o.editedAt>o.printedAt)return el("span","ptag stale","고친 뒤 전표 다시 뽑기");
@@ -2630,7 +2644,7 @@ function slipNode(o){
   const dash=()=>el("div","dash","-".repeat(80));
   const c4=(a,b,c,d,cls)=>{const r=el("div","c4"+(cls?" "+cls:""));r.append(el("span",null,a),el("span",null,b),el("span",null,c),el("span",null,d));return r;};
   const rw=(k,v)=>{const r=el("div","rw");r.append(el("span",null,k),el("span",null,v));return r;};
-  const at=o.reserved?Date.now():o.createdAt||Date.now(); // 예약은 미리 받은 날이 아니라 판 날짜로
+  const at=slipAt(o);
   // ---- 배달 정보: 영수증 맨 위 (사용자 요청 2026-10-19: 주문번호·건물/층 빼고, 연락처는 적었을 때만) ----
   if(!g)w.append(el("div","x2 dp",o.dept||"")); // 일반 손님은 영수증에 안 찍음 (화면에만)
   if(o.addr)w.append(el("div",null,"주소: "+o.addr));
@@ -2714,7 +2728,7 @@ function slipBytes(o){
   const ln=(s="")=>{txt(s);raw(0x0a);};
   const dash=()=>ln("-".repeat(W));
   const wrapLn=(s,ind="")=>wrapW(s,W-cw(ind)).forEach((t,i)=>ln((i?ind:"")+t));
-  const at=o.reserved?Date.now():o.createdAt||Date.now();
+  const at=slipAt(o);
   raw(0x1b,0x40, 0x1c,0x26); // 초기화, 한글 모드
   // ---- 배달 정보 (맨 위) ----
   if(!g){raw(0x1d,0x21,0x11, 0x1b,0x45,1); wrapW(o.dept||"",Math.floor(W/2)).forEach(t=>ln(t)); raw(0x1d,0x21,0x00, 0x1b,0x45,0);}
@@ -2844,13 +2858,13 @@ function printSlip(o){
   }
   pqAdd(job);
 }
-function pqLogAdd(k,o,job){const l={k,at:Date.now(),id:o.id}; pq.log.push(l); job.onFail=()=>{pq.log=pq.log.filter(x=>x!==l);};} // 못 뽑은 건 안 세요
+function pqLogAdd(k,o,job){const l={k,at:Date.now(),id:o.id,o}; pq.log.push(l); job.onFail=()=>{pq.log=pq.log.filter(x=>x!==l);};} // 못 뽑은 건 안 세요
 function pqWarn(){
   const box=$("pqWarn"), h=pq.held[0]; pq.sure=false;
   if(!h){box.hidden=true; box.replaceChildren(); pqShow(); return;}
   const line=(o,t)=>el("li","",t+" · "+(o.no?o.no+"번 ":"")+itemsText(o));
   const ul=el("ul","pqlist");
-  h.recent.forEach(l=>{const o=orders.find(x=>x.id===l.id); ul.append(line(o||{items:[]},hm(l.at)+" 뽑음"));});
+  h.recent.forEach(l=>{const o=orders.find(x=>x.id===l.id); ul.append(line(o||l.o||{items:[]},hm(l.at)+" 뽑음"));});
   ul.append(line(pqCur(h.o),"지금 누름"));
   const go=el("button","submit","확인했어요, 뽑기"); go.type="button"; go.id="pqGo";
   go.onclick=()=>{
