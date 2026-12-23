@@ -12,6 +12,25 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
     await pg.route(/gstatic|googleapis|firebaseapp/,r=>r.abort());
     await pg.goto(`http://localhost:${PORT}/index.html#${m}`); await pg.waitForTimeout(800);
     ok(!errs.length, `#${m} 화면 열기`+(errs.length?" — "+errs.join(" | "):""));
+    if(m!=="counter"){
+      // 태블릿 카드 (2026-12-23): 주문 메뉴 전체가 우리 바 칸(위) → 옆 바 칸 순서로, 바 색으로 나뉘어 보여요
+      const tk=await pg.evaluate(st=>{
+        const it=(menu,options)=>scanItem({menu,qty:1,options:options||[]}).item, sal=MENU.find(c=>c.cat==="샐러드").items[0][0], san=MENU.find(c=>c.cat==="샌드위치").items[0][0];
+        const drink=MENU.find(c=>c.cat==="커피").items[0][0], set=MENU.find(c=>c.cat==="세트 (반반)").items[0][0];
+        const mk=(id,items,more)=>Object.assign({id,day:today(),createdAt:Date.now(),no:1,org:"동구청",dept:"총무과",kind:"포장",items,total:1,done:{}},more);
+        orders=[mk("all",[it(san),it(drink),it(sal),it(set)]),mk("sal",[it(sal)]),mk("san",[it(san)]),mk("dr",[it(drink)]),mk("free",[{name:"직접 쓴 메뉴",qty:2,unit:1000,st:"both",opts:[],note:"따로"}])];
+        renderStation(st); const cards=[...document.querySelectorAll("#board .ticket")];
+        const parts=c=>[...c.querySelectorAll(".part")].map(p=>(p.classList.contains("salad")?"샐":"샌")+(p.classList.contains("mine")?"*":"")).join(" ");
+        const by=n=>cards[n], count=(c,n)=>c.innerText.split(n).length-1;
+        const all=by(0), col=[...all.querySelectorAll(".ph")].map(h=>getComputedStyle(h).backgroundColor);
+        const setIt=orders[0].items[3];
+        return {n:cards.length,parts:cards.map(parts),names:[sal,san,drink,set].map(n=>count(all,n)),sal,san,drink,set,twoCol:col.length===2&&col[0]!==col[1],
+          free:[cards[cards.length-1].innerText.split("직접 쓴 메뉴").length-1,cards[cards.length-1].innerText.split("따로").length-1],setHalf:[/샐러드 반쪽/.test(all.innerText),/샌드위치 반쪽/.test(all.innerText)]};
+      },m);
+      ok(tk.names.every(n=>n>0)&&tk.setHalf.every(Boolean)&&tk.twoCol&&tk.parts[0]===(m==="salad"?"샐* 샌":"샌* 샐"),`#${m}: 카드에 주문 메뉴 전체, 샐러드·샌드위치 칸 색 다름 (`+JSON.stringify(tk)+")");
+      ok(m==="salad"?tk.parts.join("|")==="샐* 샌|샐*|샌|샐* 샌":tk.parts.join("|")==="샌* 샐|샌*|샌*|샌* 샐",`#${m}: 뜨는 주문은 예전 그대로 (${tk.parts.join(" | ")})`);
+      ok(tk.free.join()==="1,1",`#${m}: 두 곳 다 만드는 직접 쓴 메뉴·요청은 한 번만`);
+    }
     if(m==="counter"){
       ok(await pg.evaluate(()=>!!document.getElementById("orderForm")&&!!document.getElementById("bkBtn")&&MENU.length>0),"카운터: 주문 칸·메뉴·백업 버튼 있음");
       // 저장소가 대답하지 않을 때(인터넷 끊김) 주문 넣기가 3초 안에 끝나는지
