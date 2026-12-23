@@ -87,6 +87,22 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         const r={one,ask,dels,left:sumOrders.length,toast:$("toast").textContent}; closeSummary(); return r;
       });
       ok(!mc.err&&mc.one===0&&/한 번 더/.test(mc.ask)&&mc.dels.join()==="c1"&&mc.left===0&&/주문을 취소했어요/.test(mc.toast)&&/장부에서도/.test(mc.toast),"마감 요약: 지난 날 주문도 두 번 눌러 취소 ("+JSON.stringify(mc)+")");
+      // 마감 요약 영수증 (2026-12-23): 지난 날 주문도 그날 날짜·번호·메뉴로 영수증을 뽑아요
+      const mp=await pg.evaluate(async()=>{
+        const ups=[], sent=[], keep=[serPort,portWrite]; col={add:async()=>({id:"x"}),doc:id=>({update:async u=>{ups.push([id,Object.keys(u).join()]);},delete:async()=>{}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        const day=daysAgo(9), base={day,org:"학교",dept:"울산생활과학고등학교",kind:"배달",out:true,items:[{name:"햄에그샌드위치",qty:3,st:"sandwich",unit:6000,opts:[]}],total:18000};
+        $("sumOverlay").hidden=false; setSumDay(day); sumLoading=false;
+        sumOrders=[{...base,id:"s1",no:7,createdAt:dayMs(day)+10*3600e3,outAt:dayMs(day)+11*3600e3,due:"11:00"},{...base,id:"s2",no:8,createdAt:dayMs(day)-86400e3,resAt:dayMs(day)-86400e3,reserved:true,due:"12:30",outAt:dayMs(day)+15*3600e3},{...base,id:"s3",no:0,org:"",createdAt:dayMs(day)-3*86400e3,reserved:true,card:true,pay:"카드",due:"12:00",outAt:dayMs(day)+15*3600e3}]; renderSummary();
+        const bs=[...document.querySelectorAll("#sumRows .sumprint")]; if(bs.length!==3)return {err:"버튼 "+bs.length+"개"};
+        serPort={}; portWrite=async(p,b)=>{sent.push(new TextDecoder("euc-kr").decode(b));};
+        const nb=document.querySelector("#sumRows .sumnb"), fold=!!nb&&!nb.open&&/카드·현금 주문 1건/.test(nb.textContent)&&nb.contains(bs[2])&&nb.querySelectorAll("button").length===1;
+        bs.forEach(b=>b.click()); for(let i=0;i<100&&ups.length<3;i++)await new Promise(r=>setTimeout(r,50));
+        [serPort,portWrite]=keep; const ymd=day.replace(/-/g,"");
+        const r={n:sent.length,ups,fold,card:sent[2]&&sent[2].includes(day+" 12:00:00")&&/결제 +카드/.test(sent[2]),call:sent[0]&&sent[0].includes(ymd+"-00-0007")&&sent[0].includes(day+" 10:00:00")&&/햄에그샌드위치/.test(sent[0])&&/18,000/.test(sent[0])&&/울산생활과학고등학교/.test(sent[0].replace(/[^가-힣]/g,"")),
+          res:sent[1]&&sent[1].includes(ymd+"-00-0008")&&sent[1].includes(day+" 12:30:00")&&slipAt({reserved:true,day,due:"09:20"})===dayMs(day)+(9*60+20)*60000};
+        pq.log=[]; closeSummary(); return r;
+      });
+      ok(!mp.err&&mp.n===3&&mp.fold&&mp.card&&mp.call&&mp.res&&mp.ups.map(u=>u.join(":")).join()==="s1:printedAt,s2:printedAt,s3:printedAt","마감 요약: 지난 날 주문 영수증을 그날 날짜로 뽑기, 예약·카드 주문도 ("+JSON.stringify(mp)+")");
       // 전화번호 칸 (2026-11-11): 4개면 뒷자리 그대로, 7개면 앞에 052, 8개면 앞에 010 붙여 전체 번호로
       const pf=await pg.evaluate(async()=>{
         const cases=[["1234","1234"],["12345678","010-1234-5678"],["1234-5678","010-1234-5678"],["01012345678","010-1234-5678"],["010-1234-5678","010-1234-5678"],["1234567","052-123-4567"],["234-5678","052-234-5678"],["0522345678","052-234-5678"],["052-123-4567","052-123-4567"],["",""]];
