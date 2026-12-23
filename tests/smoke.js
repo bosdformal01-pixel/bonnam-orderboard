@@ -13,6 +13,48 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
     await pg.goto(`http://localhost:${PORT}/index.html#${m}`); await pg.waitForTimeout(800);
     ok(!errs.length, `#${m} 화면 열기`+(errs.length?" — "+errs.join(" | "):""));
     if(m==="counter"){
+      // 메뉴·가격 고치기 (2026-12-23): 가짜 저장소로 가격 비움 → 새 가격 → 새 메뉴 → 빼기까지
+      const me=await pg.evaluate(async()=>{
+        const out={}, clone=x=>JSON.parse(JSON.stringify(x)); let doc=null;
+        const ref={onSnapshot:()=>()=>{}}; ref.firestore={runTransaction:async f=>f({get:async()=>({exists:!!doc,data:()=>clone(doc)}),set:(r,v)=>{doc=clone(v);}})}; meRef=ref;
+        const find=(sel,t)=>[...document.querySelectorAll(sel)].find(e=>e.textContent.includes(t)), wait=()=>new Promise(r=>setTimeout(r,30));
+        const row=t=>[...document.querySelectorAll("#meBody .merow")].find(r=>r.querySelector("b").textContent===t);
+        const put=async(t,v)=>{const r=row(t), i=r.querySelector("input"); i.value=v; i.dispatchEvent(new Event("input")); const b=r.querySelector(".linkbtn.strong"); b.click(); await wait(); const b2=row(t)&&row(t).querySelector(".linkbtn.sure"); if(b2){out.sure=(out.sure||0)+1; b2.click(); await wait();}};
+        const open=n=>{const m=MENU_IDX[n]; openOpt({name:n,base:m.base,st:m.st,groups:m.groups},null);}, chip=t=>[...document.querySelectorAll("#optGroups .chip")].find(b=>b.firstChild.textContent===t);
+        // 1) 처음엔 옵션 가격이 비어 있고, 고르면 가격 칸이 저절로 열려요. 미리 눌린 옵션과 메뉴 가격은 그대로
+        open("햄에그샌드위치"); out.pre=[...document.querySelectorAll('#optGroups .chip[aria-pressed="true"]')].map(b=>b.textContent); chip("치즈 1장 추가").click();
+        out.blank=[unitPrice(),!$("povBox").hidden,chip("치즈 1장 추가").textContent];
+        const pi=$("povBox").querySelector("input"); pi.value="700"; pi.oninput(); out.pov=unitPrice(); $("optClose").click();
+        // 전 가격으로 받은 주문을 고치기로 열면 그때 가격 그대로
+        const old={name:"햄에그샌드위치",qty:1,st:"sandwich",unit:6700,opts:[{gid:"bmSandTop",g:"토핑 더하기",v:"치즈 1장 추가",p:700}],note:""};
+        const re=()=>{resetForm(); draft.items=[rebuildItem(clone(old))]; openOpt({name:old.name,base:draft.items[0].base,st:"sandwich",groups:draft.items[0].groups},0); const u=unitPrice(); commitItem(); const r=[u,draft.items[0].unit]; resetForm(); return r;};
+        out.old1=re();
+        // 2) 옵션 새 가격
+        $("meBtn").click(); find("#meBody .metabs .chip","옵션 가격").click(); $("meSearch").value="치즈 1장"; $("meSearch").dispatchEvent(new Event("input"));
+        const n0=meBlankN(); await put("치즈 1장 추가","800"); out.left=n0-meBlankN(); out.opt=G.bmSandTop.o.find(o=>o[0]==="치즈 1장 추가")[1]; out.keepOther=G.bmTender.o.find(o=>o[0]==="치즈 1장 추가").length;
+        out.old2=re();
+        // 3) 메뉴 가격: 0 하나 빠뜨리면 한 번 더 물어봄, 2인세트 차액도 같이
+        find("#meBody .metabs .chip","메뉴").click(); $("meSearch").value="햄에그"; $("meSearch").dispatchEvent(new Event("input"));
+        await put("햄에그샌드위치","650"); out.s1=MENU_IDX["햄에그샌드위치"].base; await put("햄에그샌드위치","6500"); out.price=MENU_IDX["햄에그샌드위치"].base;
+        out.half=[G.halfSand.o[0],G.halfSand.o.find(o=>o[0]==="바질아보카도 샌드위치")[1]]; out.old3=re();
+        // 4) 새 메뉴 → 찾기·배달앱 이름·샐러드바 음료·이름 겹침
+        meQ=""; $("meNewBtn") ? $("meNewBtn").click() : 0; const cat=find(".menew .chip","주스·음료"); cat.click(); $("meNewName").value="시험바나나주스"; $("meNewName").oninput(); $("meNewPrice").value="4500"; $("meNewPrice").oninput(); find(".menew .submit","이 메뉴 넣기").click(); await wait();
+        $("menuSearch").value="ㅅㅎㅂㄴㄴ"; renderMenu(); out.found=$("menuGrid").textContent; out.app=appMenuName("시험 바나나주스"); out.drink=DRINK_SET.has("시험바나나주스"); $("menuSearch").value="";
+        out.dup=await meSave(c=>{if(c.add.some(a=>norm(a.n)==="시험바나나주스"))throw new Error("dup");},"겹침");
+        // 5) 빼기 → 목록엔 없고 이름은 앎 → 다시 넣기
+        renderMe(); $("meSearch").value="시험바나나"; $("meSearch").dispatchEvent(new Event("input")); row("시험바나나주스").querySelector(".danger").click(); await wait(); row("시험바나나주스").querySelector(".sure").click(); await wait();
+        out.off=[menuMatches("시험바나나").length,!!MENU_IDX["시험바나나주스"]]; [...document.querySelectorAll("#meBody details .linkbtn")].find(b=>b.textContent==="다시 넣기").click(); await wait(); out.on=menuMatches("시험바나나").length;
+        // 6) 전 가격으로 모두 되돌리기 (새로 넣은 800원은 그대로)
+        find("#meBody .metabs .chip","옵션 가격").click(); $("meUseOld").click(); $("meUseOld").click(); await wait(); out.back=[ME_BLANK.size,G.bmTender.o.find(o=>o[0]==="치즈 1장 추가")[1],G.bmSandTop.o.find(o=>o[0]==="치즈 1장 추가")[1]];
+        // 7) 새로고침해도 (이 기기에 남긴 목록) 같은 값, 처음 메뉴 파일 가격이 나중에 바뀌면 파일 가격
+        out.cache=JSON.parse(localStorage.getItem("bn_menu")).useOld; const c2=clone(doc); c2.ch[0].b=5000; meApply(meNorm(c2)); out.code=MENU_IDX["햄에그샌드위치"].base;
+        out.log=doc.log.length; mePend.clear(); closeMe(); localStorage.removeItem("bn_menu"); meRef=null; meApply(meNorm({useOld:1})); out.same=G.bmSandTop.o.find(o=>o[0]==="치즈 1장 추가")[1]; resetForm(); return out;
+      });
+      ok(me.pre.join()==="통밀식빵,기본 뚱샌드"&&me.blank[0]===6000&&me.blank[1]&&/가격 없음/.test(me.blank[2])&&me.pov===6700,"옵션 가격 비움: 0원 계산, 가격 칸 저절로 열림, 미리 눌린 옵션 그대로 ("+JSON.stringify(me)+")");
+      ok([me.old1,me.old2,me.old3].every(x=>x[0]===6700&&x[1]===6700),"전 가격으로 받은 주문은 고쳐도 그때 가격 그대로");
+      ok(me.left===1&&me.opt===800&&me.keepOther===1&&me.sure===2&&me.price===6500&&me.half[0][0]==="햄에그 샌드위치"&&!me.half[0][1]&&me.half[1]===1500,"옵션·메뉴 새 가격, 반값 아래는 한 번 더 확인, 2인세트 차액");
+      ok(/시험바나나주스/.test(me.found)&&me.app==="시험바나나주스"&&me.drink&&me.dup===false&&me.off.join()==="0,true"&&me.on===1,"새 메뉴 넣기·빼기·다시 넣기");
+      ok(me.back.join()==="0,500,800"&&me.cache===1&&me.code===6000&&me.same===700,"빈 옵션 전 가격으로 되돌리기");
       ok(await pg.evaluate(()=>!!document.getElementById("orderForm")&&!!document.getElementById("bkBtn")&&MENU.length>0),"카운터: 주문 칸·메뉴·백업 버튼 있음");
       // 저장소가 대답하지 않을 때(인터넷 끊김) 주문 넣기가 3초 안에 끝나는지
       const r=await pg.evaluate(async()=>{

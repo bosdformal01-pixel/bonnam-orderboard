@@ -451,6 +451,18 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
 .peakapps input{width:24px;height:24px;accent-color:var(--late)}
 .peakapps label.on{border-color:var(--late);background:var(--late-soft)}
 /* 재료 구매 (2026-10-22) */
+.mlblrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.mlblrow .lbl{margin:0}.mlblrow .linkbtn{margin-left:auto}
+#formOverlay #meBtn{display:none}
+.metabs{display:flex;gap:6px;flex-wrap:wrap}.metabs .chip{font-size:1rem;padding:8px 16px}
+.melist{display:grid;gap:6px}.melist h3{margin:10px 0 0;font-size:1.05rem}.melist h3 small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:6px}
+.merow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.merow .nm{flex:1;min-width:150px;overflow-wrap:anywhere}.merow .nm b{font-weight:600}.merow .nm .s{display:block;color:var(--muted);font-size:.82rem}
+.merow input{width:6.2em;text-align:right;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.merow.chg{background:var(--sand-soft);border-color:var(--sand)}.merow.set{border-left:4px solid var(--salad)}
+.merow .linkbtn.sure{background:var(--late);border-color:var(--late);color:var(--on-accent);font-weight:700}
+.chip small.blank{color:var(--late);font-weight:700}.chip[aria-pressed="true"] small.blank{color:inherit}
+.menew{border:2px solid var(--sand);border-radius:10px;padding:12px;display:grid;gap:10px}.menew .field{margin:0}
+.menew input,.menew select{padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:1.05rem;max-width:100%}
 .linkbtn.shopbtn{background:var(--sand);border-color:var(--sand);color:#1d2422}
 .splace{border:1.5px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px}
 .splace .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -604,7 +616,7 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
         <input type="text" id="phone4" inputmode="tel" placeholder="예: 1234 또는 1234-5678 (010·052 는 저절로)" style="max-width:16em;font-size:1.2rem;font-variant-numeric:tabular-nums">
       </div>
       <div class="field">
-        <span class="lbl">메뉴 (누르면 옵션 고르는 창이 떠요)</span>
+        <div class="mlblrow"><span class="lbl">메뉴 (누르면 옵션 고르는 창이 떠요)</span><button type="button" class="linkbtn" id="meBtn">✏️ 메뉴·가격 고치기</button></div>
         <input type="search" class="msearch" id="menuSearch" placeholder="메뉴 찾기 (예: 깻잎, ㄲㅇ) · Enter로 바로 열기" autocomplete="off" enterkeyhint="go">
         <div class="chips" id="catChips"></div>
         <div class="menu-grid" id="menuGrid"></div>
@@ -770,6 +782,13 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
   </div>
 </div>
 
+<div class="overlay" id="meOverlay" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+    <div class="sheet-head"><h2 id="meTitle">✏️ 메뉴·가격 고치기</h2><button type="button" class="linkbtn x" id="meClose">닫기</button></div>
+    <p class="calnote" style="margin:0">저장하면 모든 기기의 주문판에 바로 바뀌어요. 이미 받은 주문 금액은 그대로예요. 배달앱·키오스크·오케이포스 가격은 따로 바꿔야 해요.</p>
+    <div id="meBody" style="display:grid;gap:10px"></div>
+  </div>
+</div>
 <div class="overlay" id="bkOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
     <div class="sheet-head"><h2 id="bkTitle">💾 백업 (주문·외상 장부 지키기)</h2><button type="button" class="linkbtn x" id="bkClose">닫기</button></div>
@@ -873,7 +892,7 @@ const G={
  tofuOff:{l:"빼기",m:1,o:[["토마토 빼기"],["새싹 빼기"],["쨈 빼기"]]},
  // 달콤 샌드 속: 에그가 기본으로 눌려 있고, 단호박·감자는 오케이포스처럼 +500원 (선정님 요청 2026-11-24)
  // 고른 속은 메뉴 이름이 돼요: 달콤 에그 / 달콤 단호박 / 달콤 감자 (inName: 옵션 줄에는 안 찍어요, 2026-11-25)
- dalkomType:{l:"달콤 샌드",req:1,key:1,d:0,hideDef:1,inName:"달콤 ",hint:"기본 에그 · 단호박·감자는 +500원",o:[["에그"],["단호박",500],["감자",500]]},
+ dalkomType:{l:"달콤 샌드",req:1,key:1,d:0,hideDef:1,inName:"달콤 ",hint:"기본 에그",o:[["에그"],["단호박",500],["감자",500]]},
  dalkomAdd:{l:"추가",m:1,o:[["계란후라이 추가",500],["치즈 1장 추가",500],["치즈 2장 추가",1000],["햄 1장 추가",500],["햄 2장 추가",1000],["닭가슴살 추가",2000],["아보카도 반개 추가",2000]]},
  dalkomOff:{l:"빼기",m:1,o:[["딸기쨈 빼기"]]},
  /* 오케이포스 사이드메뉴 그대로 (2026-10-21 선정님이 Claude in Chrome으로 뽑은 표). 에그마요 추가는 오케이포스 샌드위치 그룹엔 없지만 선정님이 1,000원이라고 알려줌 */
@@ -987,17 +1006,20 @@ const MENU=[
    (예전 8개도 같은 셈: 인기가요 6,500 → +500, 바질아보카도 8,000 → +2,000). 햄에그가 맨 앞 기본, 나머지는 싼 순서.
    달콤은 속까지 골라 이름에 넣어요 (달콤 에그/단호박/감자). 고른 샌드위치의 옵션(빵·양상추·토핑·빼기)이 아래에 붙고,
    샌드위치 한 개 통째로 들어가니 반쪽에만 넣는 옵션은 없어요. 포장(종이/용기)은 세트라 빼요. */
-const HALF_BASE=6000, HALF_MENU={}, HALF_NAME={"치킨스파이시샌드위치":"치킨 스파이시 샌드위치","치킨데리야끼샌드위치":"치킨 데리야끼 샌드위치"};
-(()=>{const list=[];
-  MENU.find(c=>c.cat==="샌드위치").items.forEach(([n,p,gs])=>{
+const HALF_MENU={}, HALF_NAME={"치킨스파이시샌드위치":"치킨 스파이시 샌드위치","치킨데리야끼샌드위치":"치킨 데리야끼 샌드위치"};
+// 메뉴·가격을 주문판에서 고치면 다시 채워요. 햄에그가 늘 맨 앞(기본)이고, 햄에그보다 싼 샌드위치는 0원이에요 (2026-12-23)
+function buildHalf(){const list=[], first="햄에그 샌드위치"; Object.keys(HALF_MENU).forEach(k=>delete HALF_MENU[k]);
+  const items=MENU.find(c=>c.cat==="샌드위치").items, base=(items.find(x=>x[0]==="햄에그샌드위치")||[,6000])[1];
+  items.forEach(([n,p,gs])=>{
     const sg=gs.filter(g=>g!=="bmPack"&&!G[g].inName);
-    const put=(v,pr)=>{list.push([v,pr]); HALF_MENU[v]={n,gs:sg};};
+    const put=(v,pr)=>{if(HALF_MENU[v])return; list.push([v,Math.max(0,pr)]); HALF_MENU[v]={n,gs:sg};};
     const inG=gs.find(g=>G[g].inName);
-    if(inG)G[inG].o.forEach(([f,fp])=>put(G[inG].inName+f+" 샌드위치",p+(fp||0)-HALF_BASE));
-    else put(HALF_NAME[n]||n.replace(/\s*샌드위치$/,"")+" 샌드위치",p-HALF_BASE);});
-  list.sort((a,b)=>a[1]-b[1]);
+    if(inG)G[inG].o.forEach(([f,fp])=>put(G[inG].inName+f+" 샌드위치",p+(fp||0)-base));
+    else put(HALF_NAME[n]||n.replace(/\s*샌드위치$/,"")+" 샌드위치",p-base);});
+  list.sort((a,b)=>(b[0]===first)-(a[0]===first)||a[1]-b[1]);
   G.halfSand.o=list.map(([v,pr])=>pr?[v,pr]:[v]);
-})();
+}
+buildHalf();
 
 /* ---------- departments: 건물 층별 안내판 사진 그대로 (2026-10-16 선정님이 찍어 보내 줌). 보건소 2층 한 칸은 사진이 가려져 못 읽어서 뺐어요. ---------- */
 const DEPTS=[
@@ -1133,7 +1155,7 @@ let fbAuth=null;
     $("gate").hidden=!!u; renderWho(u);
     if(!u||started)return; started=true;
     col=fs.collection("orders"); deptCol=fs.collection("depts"); dbReady=true; subscribe();
-    shopSubscribe();
+    shopSubscribe(); meSubscribe();
     deptCol.onSnapshot(s=>{bkDepts=s.docs.map(d=>({id:d.id,data:d.data()})); customDepts=s.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(d=>d&&d.name); ledFromSnap(s);},()=>{});
   });
 })();
@@ -1328,12 +1350,12 @@ function renderCats(){
 }
 function menuMatches(q){
   const nq=norm(q), onlyCho=/^[ㄱ-ㅎ]+$/.test(nq), out=[]; // 초성만 쓰면 초성으로, 글자를 쓰면 글자로 찾기
-  MENU.forEach(c=>{if(c.hidden&&!resMode)return; c.items.forEach(([n,price,groups,ist])=>{ if(norm(n).includes(nq)||(onlyCho&&cho(n).includes(nq)))out.push({n,price,groups,st:ist||c.st,cat:c.cat}); });});
+  MENU.forEach(c=>{if(c.hidden&&!resMode)return; c.items.forEach(([n,price,groups,ist])=>{ if(ME_OFF.has(n))return; if(norm(n).includes(nq)||(onlyCho&&cho(n).includes(nq)))out.push({n,price,groups,st:ist||c.st,cat:c.cat}); });});
   return out;
 }
 function renderMenu(){
   const box=$("menuGrid"), q=$("menuSearch").value.trim(); box.replaceChildren();
-  const list=q?menuMatches(q):MENU[curCat].items.map(([n,price,groups,ist])=>({n,price,groups,st:ist||MENU[curCat].st}));
+  const list=q?menuMatches(q):MENU[curCat].items.filter(x=>!ME_OFF.has(x[0])).map(([n,price,groups,ist])=>({n,price,groups,st:ist||MENU[curCat].st}));
   if(q&&!list.length){box.append(el("p","empty","'"+q+"' 메뉴가 없어요. 아래 칸에 직접 써도 돼요."));return;}
   list.forEach((m,i)=>{const b=el("button");b.type="button";b.append(m.n);
     if(q&&i===0)b.append(el("kbd",null,"Enter"));
@@ -1345,6 +1367,8 @@ $("menuSearch").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.isComposing){e.preventDefault(); const b=$("menuGrid").querySelector("button"); if(b&&$("menuSearch").value.trim())b.click();}
   if(e.key==="Escape"){$("menuSearch").value="";renderMenu();}
 });
+// 주문판에서 고친 메뉴·가격 (맨 아래 '메뉴·가격 고치기'): 뺀 메뉴 이름, 고치기 전 가격들
+let ME_OFF=new Set(), ME_OLD={m:{},o:{}};
 let sheet=null; // {name,base,st,groups,sel:{gid:Set(idx)},qty,editIdx}
 // Required single-choice groups start on their first option (사장님 요청: 필수 옵션은 맨 앞이 기본).
 const defIdx=gid=>{const g=G[gid]; return g.d!=null?g.d:(g.req&&!g.m&&!g.nod?0:null);}; // nod: 처음엔 아무것도 안 눌림 (꼭 직접 고르기)
@@ -1373,7 +1397,7 @@ function openOpt(m,editIdx){
   let free={v:"",p:0};
   if(editIdx!=null){const f=(draft.items[editIdx].opts||[]).find(o=>o.gid==="_free"); if(f)free={v:f.v,p:f.p||0};}
   const pov={};
-  if(editIdx!=null)(draft.items[editIdx].opts||[]).forEach(o=>{if(o.p0!=null&&G[o.gid]){const k=G[o.gid].o.findIndex(x=>x[0]===o.v); if(k>=0)pov[o.gid+"|"+k]=o.p||0;}});
+  if(editIdx!=null)(draft.items[editIdx].opts||[]).forEach(o=>{if((o.p0!=null||isOldOpt(o))&&G[o.gid]){const k=G[o.gid].o.findIndex(x=>x[0]===o.v); if(k>=0)pov[o.gid+"|"+k]=o.p||0;}});
   sheet={...m,sel,qty,editIdx,pov,povOpen:Object.keys(pov).length>0};
   $("optNote").value=note; $("optFree").value=free.v; $("optFreeP").value=free.p?String(free.p):"";
   if(!m.groups.length&&editIdx==null){commitItem();return;}
@@ -1391,9 +1415,11 @@ function renderOptGroups(){
     const lb=el("div","lbl",g.l); if(g.req)lb.append(el("span","req",g.hint?g.hint:g.max?"꼭 고르기 · "+g.max+"개까지":"꼭 고르기")); else lb.append(el("span","hint",g.hint?g.hint:g.emptyAs?"한 번 더 누르면 "+g.emptyAs:g.m?(g.max?g.max+"개까지":"여러 개 가능"):"안 고르면 기본"));
     const chips=el("div","chips");
     g.o.forEach(([v,p],i)=>{
+      if(g.sub&&!sheet.sel[gid].has(i)&&HALF_MENU[v]&&ME_OFF.has(HALF_MENU[v].n))return; // 뺀 샌드위치
       const b=el("button","chip",v), np=optP(gid,i);
       if(np!==(p||0)&&sheet.sel[gid].has(i)){const sm=el("small",null,"+"+np.toLocaleString("ko-KR")); if(p)sm.append(el("s",null,p.toLocaleString("ko-KR"))); b.append(sm);}
       else if(p)b.append(el("small",null,"+"+p.toLocaleString("ko-KR")));
+      else if(ME_BLANK.has(gid+"|"+v)&&!np)b.append(el("small","blank","가격 없음"));
       b.type="button"; b.setAttribute("aria-pressed",String(sheet.sel[gid].has(i)));
       b.onclick=()=>{const s=sheet.sel[gid]; if(s.has(i)){ if(!(g.req&&!g.m&&s.size===1))s.delete(i);} else { if(!g.m||g.swapDef&&s.size===1&&s.has(defIdx(gid)))s.clear(); if(g.max&&s.size>=g.max){$("optMsg").textContent=g.l+"은(는) "+g.max+"개까지 골라요. 하나를 다시 눌러 빼고 골라 주세요.";return;} s.add(i);} $("optMsg").textContent=""; if(g.sub)resub(); renderOptGroups();};
       chips.append(b);
@@ -1416,6 +1442,7 @@ const isSubG=gid=>!!(sheet&&sheet.baseGroups&&!sheet.baseGroups.includes(gid));
 const optP=(gid,i)=>{const k=gid+"|"+i; return sheet.pov&&k in sheet.pov?sheet.pov[k]:(G[gid].o[i][1]||0);};
 function renderPov(){
   const rows=[]; sheet.groups.forEach(gid=>[...sheet.sel[gid]].sort((a,b)=>a-b).forEach(i=>rows.push([gid,i])));
+  if(rows.some(([g,i])=>ME_BLANK.has(g+"|"+G[g].o[i][0])))sheet.povOpen=true; // 가격 빈 옵션을 고르면 가격 칸이 저절로 열려요
   $("povWrap").hidden=!rows.length; const box=$("povBox"); box.hidden=!sheet.povOpen;
   $("povToggle").textContent=sheet.povOpen?"✏️ 옵션 가격 바꾸기 접기":"✏️ 옵션 가격 바꾸기 (이번 주문만)";
   if(!sheet.povOpen)return;
@@ -1423,7 +1450,8 @@ function renderPov(){
   box.replaceChildren(el("div","note","바꾼 가격은 이번 주문에만 들어가요. 메뉴 가격표는 그대로예요."));
   rows.forEach(([gid,i])=>{const [v,p0]=G[gid].o[i], np=optP(gid,i), chg=np!==(p0||0);
     const r=el("div","pr"+(chg?" chg":"")); r.append(el("span","nm",v));
-    if(chg)r.append(el("span","was","원래 "+won(p0||0)));
+    const bk=gid+"|"+v; if(ME_BLANK.has(bk)){r.classList.add("chg"); r.append(el("span","was","가격 없음 · 전 가격 "+won(ME_BASE.o[bk])));}
+    else if(chg)r.append(el("span","was","원래 "+won(p0||0)));
     const inp=el("input"); inp.value=String(np); inp.inputMode="numeric"; inp.setAttribute("aria-label",v+" 가격 (원)");
     inp.onfocus=()=>inp.select();
     inp.oninput=()=>{const d=inp.value.replace(/\D/g,""); if(d!==inp.value)inp.value=d; const n=Math.min(999999,parseInt(d||"0",10)); const k=gid+"|"+i; if(n===(p0||0))delete sheet.pov[k]; else sheet.pov[k]=n; $("optPrice").textContent=won(unitPrice()*sheet.qty);};
@@ -1435,7 +1463,7 @@ const freeP=()=>{const v=parseInt(($("optFreeP").value||"").replace(/\D/g,""),10
 // 단체④ 박스 A 샌드위치 + 3,500원 음료는 전화·매장 주문 20,000원 (네이버는 20,500원). 가격표 별표, 2026-10-22
 const GRP_A=5, GRP4="단체④ 박스: 샌드위치 + 샐러드 + 과일 + 음료";
 function unitPrice(){let p=sheet.base||0; sheet.groups.forEach(gid=>sheet.sel[gid].forEach(i=>{p+=optP(gid,i);}));
-  if(sheet.name===GRP4&&[...sheet.sel.grpSandB].some(i=>i<GRP_A)&&[...sheet.sel.grpDrink].some(i=>G.grpDrink.o[i][1]===3500))p-=500; if($("optFree").value.trim())p+=freeP(); return p;}
+  if(sheet.name===GRP4&&[...sheet.sel.grpSandB].some(i=>i<GRP_A&&G.grpSandB.o[i][1]===2000)&&[...sheet.sel.grpDrink].some(i=>G.grpDrink.o[i][1]===3500))p-=500; if($("optFree").value.trim())p+=freeP(); return p;}
 ["optFree","optFreeP"].forEach(id=>$(id).addEventListener("input",()=>{ if(id==="optFreeP"){const v=$(id).value.replace(/\D/g,""); if(v!==$(id).value)$(id).value=v;} if(sheet)$("optPrice").textContent=won(unitPrice()*sheet.qty); }));
 $("optMinus").onclick=()=>{if(sheet.qty>1){sheet.qty--;renderOptGroups();}};
 $("optQty").addEventListener("input",()=>{const v=parseInt($("optQty").value.replace(/\D/g,""),10); if(v>0){sheet.qty=Math.min(9999,v); $("optPrice").textContent=won(unitPrice()*sheet.qty);}});
@@ -1488,7 +1516,7 @@ function isDefSet(i,gid){
 const soleInGrp=(i,o)=>!o.gid||(i.opts||[]).filter(x=>x.gid===o.gid).length===1;
 const shownOpts=i=>(i.opts||[]).filter(o=>!(isDefOpt(o)&&soleInGrp(i,o))&&!isDefSet(i,o.gid)&&!(G[o.gid]&&G[o.gid].inName));
 // same menu + same options + same request → one line with a bigger count (사장님 요청: 같은 메뉴 한 줄로)
-const itemKey=i=>JSON.stringify([i.name,i.st,MENU_IDX[i.name]?0:(i.unit||0),(i.opts||[]).map(o=>(o.gid||o.g)+"="+o.v+(o.gid==="_free"||o.p0!=null?"@"+(o.p||0):"")).sort(),i.note||""]);
+const itemKey=i=>JSON.stringify([i.name,i.st,MENU_IDX[i.name]?(isOldBase(i.name,i.base)?i.base:0):(i.unit||0),(i.opts||[]).map(o=>(o.gid||o.g)+"="+o.v+(o.gid==="_free"||o.p0!=null||isOldOpt(o)?"@"+(o.p||0):"")).sort(),i.note||""]);
 let bumpIdx=-1;
 function addDraftItem(item,skip){
   const k=itemKey(item), j=draft.items.findIndex((x,ix)=>ix!==skip&&itemKey(x)===k);
@@ -1785,9 +1813,17 @@ function sumAddMissing(day){
   $("fTitle").textContent=dayMD(day)+" 빠진 주문 넣기"; $("submitBtn").textContent="빠진 주문 넣기"; $("formMsg").textContent="";
   $("formPanel").scrollIntoView({behavior:"smooth",block:"start"}); ledForm(); renderCounter();
 }
-const MENU_IDX={}; MENU.forEach(c=>c.items.forEach(([n,price,groups,ist])=>{MENU_IDX[n]={base:price,st:ist||c.st,groups,half:c.cat==="세트 (반반)"};}));
-// 속을 고르면 이름이 바뀌는 메뉴(달콤 에그·달콤 단호박·달콤 감자)도 원래 메뉴처럼 찾을 수 있게 (메뉴 칸에는 안 나와요)
-Object.entries(MENU_IDX).forEach(([n,m])=>m.groups.forEach(g=>{const gg=G[g]; if(gg&&gg.inName)gg.o.forEach(o=>{MENU_IDX[gg.inName+o[0]]=m;});}));
+const MENU_IDX={};
+function buildIdx(){
+  Object.keys(MENU_IDX).forEach(k=>delete MENU_IDX[k]);
+  MENU.forEach(c=>c.items.forEach(([n,price,groups,ist])=>{MENU_IDX[n]={base:price,st:ist||c.st,groups,half:c.cat==="세트 (반반)"}; if(ME_OLD.m[n])MENU_IDX[n].old=ME_OLD.m[n];}));
+  // 속을 고르면 이름이 바뀌는 메뉴(달콤 에그·달콤 단호박·달콤 감자)도 원래 메뉴처럼 찾을 수 있게 (메뉴 칸에는 안 나와요)
+  Object.entries(MENU_IDX).forEach(([n,m])=>m.groups.forEach(g=>{const gg=G[g]; if(gg&&gg.inName)gg.o.forEach(o=>{MENU_IDX[gg.inName+o[0]]=m;});}));
+}
+// 가격을 고친 뒤에도, 전 가격으로 받은 주문을 '고치기'로 열면 그때 가격 그대로 (2026-12-23)
+const isOldBase=(n,b)=>{const m=MENU_IDX[n]; return !!(m&&m.old&&b!==m.base&&m.old.includes(b));};
+const isOldOpt=o=>{const gg=o&&G[o.gid], x=gg&&o.p0==null&&gg.o&&gg.o.find(y=>y[0]===o.v), old=x&&ME_OLD.o[o.gid+"|"+o.v]; return !!(old&&(o.p||0)!==(x[1]||0)&&old.includes(o.p||0));};
+buildIdx();
 // what one bar has to make, to tell whether an edit changed that bar's work
 // counts per (menu + that bar's options + note), so merging or reordering lines doesn't look like a change
 function sigFor(items,st){
@@ -1804,7 +1840,8 @@ function rebuildItem(i){
     const gid=o.gid==="_free"||(o.gid&&G[o.gid])?o.gid:m.groups.find(g=>G[g].l===o.g&&G[g].o.some(x=>x[0]===o.v));
     return Object.assign({},o,gid?{gid}:{});
   });
-  return {name:i.name,qty:i.qty,st:i.st,unit:i.unit||m.base,opts,note:i.note||"",base:m.base,groups:m.groups};
+  const b0=(i.unit||0)-opts.reduce((s,o)=>s+(o.p||0),0); // 그때 메뉴 값
+  return {name:i.name,qty:i.qty,st:i.st,unit:i.unit||m.base,opts,note:i.note||"",base:isOldBase(i.name,b0)?b0:m.base,groups:m.groups};
 }
 // a new order half-typed when 고치기 is tapped is kept aside and comes back after the edit
 let stash=null;
@@ -2287,7 +2324,7 @@ $("calToday").onclick=()=>openCal(today().slice(0,7));
 /* ---------- 판매 순위 + 엑셀로 받기 (2026-10-22 선정님 요청): 주·월별 많이 나간 메뉴, 그 기간 주문 기록을 엑셀로 (백업용) ---------- */
 let rankPer="m0", rankCat="", rankAll=false, rankUnsub=null, rankOrders=null, rankRange=null;
 const RANK_GRP={"단체 주문":"세트","샐러드":"샐러드","현미밥 샐러드":"샐러드","샌드위치":"샌드위치","토스트":"샌드위치","세트 (반반)":"세트","커피":"음료","차·에이드·스무디":"음료","주스·음료":"음료"};
-const CAT_OF={}; MENU.forEach(c=>c.items.forEach(([n])=>{CAT_OF[n]=RANK_GRP[c.cat]||"기타";}));
+const CAT_OF={}; const buildCatOf=()=>MENU.forEach(c=>c.items.forEach(([n])=>{CAT_OF[n]=RANK_GRP[c.cat]||"기타";})); buildCatOf();
 const RANK_GRP_LABEL={"샐러드":"샐러드","샌드위치":"샌드위치·토스트","세트":"세트","음료":"음료","기타":"기타"};
 function stopRank(){if(rankUnsub){rankUnsub();rankUnsub=null;}}
 function rankPeriod(per){
@@ -2461,11 +2498,12 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Escape")return;
   if(!$("resOverlay").hidden){closeRes(false);return;}
   if(!$("resListOverlay").hidden){$("resListOverlay").hidden=true;return;}
   if(!$("shopOverlay").hidden){closeShop();return;}
+  if(!$("meOverlay").hidden){closeMe();return;}
   if(!$("ledOverlay").hidden){closeLed();return;}
   if(!$("fullOverlay").hidden)closeFull(); else if(!$("sumOverlay").hidden)closeSummary(); else if(!$("batchOverlay").hidden)$("batchOverlay").hidden=true; else if(!$("optOverlay").hidden){$("optOverlay").hidden=true;sheet=null;} else if(!$("formOverlay").hidden)closeFormOverlay(); });
 
 /* ---------- 모아보기: everything this bar must make by a given time, any department ---------- */
-const CAT_ORDER={}; MENU.forEach((c,ci)=>c.items.forEach(([n],ii)=>{CAT_ORDER[n]=ci*100+ii;}));
+const CAT_ORDER={}; const buildCatOrder=()=>MENU.forEach((c,ci)=>c.items.forEach(([n],ii)=>{CAT_ORDER[n]=ci*100+ii;})); buildCatOrder();
 // 주문 전체 보기 order (사장님 요청: 샐러드 → 샌드위치 → 주스류, 뒤죽박죽 없이); tickets use the same order
 const FULL_GROUPS=[
   {l:"샐러드",cats:["샐러드","현미밥 샐러드"]},
@@ -2475,8 +2513,8 @@ const FULL_GROUPS=[
   {l:"주스·음료",cats:["주스·음료","차·에이드·스무디","커피"]},
   {l:"목록에 없는 메뉴",cats:[]}];
 const ITEM_GRP={}, ITEM_RANK={};
-MENU.forEach(c=>{const gi=FULL_GROUPS.findIndex(g=>g.cats.includes(c.cat)); const g=gi<0?FULL_GROUPS.length-1:gi;
-  c.items.forEach(([n],ii)=>{ITEM_GRP[n]=g; ITEM_RANK[n]=g*10000+FULL_GROUPS[g].cats.indexOf(c.cat)*100+ii;});});
+const buildRank=()=>MENU.forEach(c=>{const gi=FULL_GROUPS.findIndex(g=>g.cats.includes(c.cat)); const g=gi<0?FULL_GROUPS.length-1:gi;
+  c.items.forEach(([n],ii)=>{ITEM_GRP[n]=g; ITEM_RANK[n]=g*10000+FULL_GROUPS[g].cats.indexOf(c.cat)*100+ii;});}); buildRank();
 const grpOf=i=>ITEM_GRP[i.name]??FULL_GROUPS.length-1;
 const rankOf=i=>ITEM_RANK[i.name]??(FULL_GROUPS.length-1)*10000+9999;
 const inOrder=list=>(list||[]).map((i,k)=>[i,k]).sort((a,b)=>rankOf(a[0])-rankOf(b[0])||a[1]-b[1]).map(x=>x[0]);
@@ -2563,7 +2601,7 @@ const isHalf=i=>i.st==="both"&&!!MENU_IDX[i.name]&&MENU_IDX[i.name].half;
 const barName=(i,st)=>i.name+(isHalf(i)?(st==="salad"?" · 샐러드 반쪽":" · 샌드위치 반쪽"):"");
 // 음료는 샌드위치바(사모님)가 만들지만, 샐러드바 표에도 '같이 나갈 음료'로 보여 줘요 (선정님 요청 2026-10-22)
 const DRINK_CATS=["커피","차·에이드·스무디","주스·음료"];
-const DRINK_SET=new Set(); MENU.forEach(c=>{if(DRINK_CATS.includes(c.cat))c.items.forEach(([n])=>DRINK_SET.add(n));});
+const DRINK_SET=new Set(); const buildDrink=()=>MENU.forEach(c=>{if(DRINK_CATS.includes(c.cat))c.items.forEach(([n])=>DRINK_SET.add(n));}); buildDrink();
 function drinksOf(o){
   const out=[];
   (o.items||[]).forEach(i=>{
@@ -4342,6 +4380,193 @@ $("bkClose").onclick=()=>{$("bkOverlay").hidden=true;};
 $("bkOverlay").addEventListener("click",e=>{if(e.target===$("bkOverlay"))$("bkOverlay").hidden=true;});
 (async()=>{ const d=await bkIdb("get"); if(d&&d.queryPermission){bkDir=d;} await bkCheckPerm(false); bkBtnDraw(); })();
 setInterval(bkTick,5*60e3); setInterval(()=>ledRoll(),10*60e3); setTimeout(bkTick,20e3);
+/* ---------- 메뉴·가격 고치기 (2026-12-23 선정님 요청: 수시로 직접 조정) ----------
+   위 MENU·G 는 처음 값이고, 주문판에서 고친 것만 depts 모음의 "_menu" 문서 하나에 따로 적어서 그 위에 덮어요 (저장 공간 규칙은 그대로).
+     add : 새로 넣은 메뉴 {n 이름, p 가격, cat 칸, st 바, gs 옵션 묶음, old 전 가격들, off 뺐는지}
+     ch  : 처음부터 있던 메뉴에서 고친 것 {n, p 새 가격, b 고칠 때 이 파일의 가격, old, off}
+     opts: 옵션 가격 {g 묶음, v 이름, p, b, old}
+   b 가 이 파일의 지금 가격과 다르면 나중에 이 파일을 고친 것이라, 이 파일 가격을 써요.
+   뺀 메뉴도 목록에만 안 보이고 이름은 알아요 (지난 주문·배달앱 전표 읽기). 메뉴를 지우지 마세요.
+     useOld: 1 이면 새 가격을 안 넣은 옵션을 전 가격(G 에 적힌 값)으로 계산
+   옵션 가격은 전부 비우고 선정님이 새로 넣어요 (2026-12-23 선정님 결정). 새 가격을 넣기 전엔 0원이고, 고르면 '가격 없음'과 함께
+   이번 주문 가격 칸이 저절로 열려요. G 에 적힌 값은 '전 가격'으로 남겨 뒀어요 (되돌리기 버튼이 써요). */
+const meClone=()=>MENU.map(c=>c.items.map(x=>x.slice()));
+const ME_ITEMS=meClone();
+const ME_BASE={m:{},o:{}};
+ME_ITEMS.forEach(c=>c.forEach(x=>{ME_BASE.m[x[0]]=x[1];}));
+// 실제로 메뉴에 붙어 있는 옵션 묶음만 (반반 샌드위치 값은 샌드위치 가격에서 저절로 나와요)
+const ME_GROUPS=[...new Set(ME_ITEMS.flat().flatMap(x=>x[2]))].filter(g=>!G[g].sub);
+ME_GROUPS.forEach(g=>G[g].o.forEach(o=>{ME_BASE.o[g+"|"+o[0]]=o[1]||0;}));
+let meCfg={add:[],ch:[],opts:[],log:[]}, ME_BLANK=new Set(), meRef=null, meBusy=false;
+const meNorm=v=>({add:(v&&v.add||[]).filter(a=>a&&a.n&&MENU.some(c=>c.cat===a.cat)),ch:v&&v.ch||[],opts:v&&v.opts||[],log:v&&v.log||[],useOld:v&&v.useOld?1:0,updatedAt:v&&v.updatedAt||0});
+const meUse=(e,b)=>e&&e.p!=null&&e.b===b?e.p:b;
+const meOptP=(cfg,e,b)=>e&&e.p!=null&&e.b===b?e.p:cfg.useOld?b:0;
+function meApply(cfg){
+  meCfg=cfg; ME_BLANK=new Set(); ME_OFF=new Set(); ME_OLD={m:{},o:{}};
+  const ch=new Map(cfg.ch.map(e=>[e.n,e]));
+  MENU.forEach((c,ci)=>{
+    c.items=ME_ITEMS[ci].map(x=>{const y=x.slice(), e=ch.get(x[0]); y[1]=meUse(e,x[1]); if(e){if(e.off)ME_OFF.add(x[0]); if((e.old||[]).length)ME_OLD.m[x[0]]=e.old.concat(x[1]);} return y;});
+    cfg.add.filter(a=>a.cat===c.cat&&!(a.n in ME_BASE.m)).forEach(a=>{
+      const y=[a.n,a.p||0,(a.gs||[]).filter(g=>G[g])]; if(a.st&&a.st!==c.st)y.push(a.st); c.items.push(y);
+      if(a.off)ME_OFF.add(a.n); if((a.old||[]).length)ME_OLD.m[a.n]=a.old;});
+  });
+  const op=new Map(cfg.opts.map(e=>[e.g+"|"+e.v,e]));
+  ME_GROUPS.forEach(g=>G[g].o.forEach(o=>{const k=g+"|"+o[0], b=ME_BASE.o[k], e=op.get(k), p=meOptP(cfg,e,b); if(p)o[1]=p; else o.length=1; if(b&&p===0&&!(e&&e.p!=null&&e.b===b))ME_BLANK.add(k); if(p!==b||e&&(e.old||[]).length)ME_OLD.o[k]=(e&&e.old||[]).concat(b);}));
+  buildHalf(); buildIdx(); buildCatOf(); buildCatOrder(); buildRank(); DRINK_SET.clear(); buildDrink(); OPT_BAR=null;
+  renderCats(); renderMenu(); render();
+  $("meBtn").textContent="✏️ 메뉴·가격 고치기"+(ME_BLANK.size?" · 가격 빈 옵션 "+meBlankN()+"개":""); $("meBtn").classList.toggle("danger",!!ME_BLANK.size);
+}
+const meBlankN=()=>ME_GROUPS.filter(g=>meGrpMenus(g).length).reduce((s,g)=>s+G[g].o.filter(o=>ME_BLANK.has(g+"|"+o[0])).length,0);
+// 옵션 고르는 창이 열려 있으면 닫힌 뒤에 바꿔요 (고르던 것이 다른 옵션으로 밀리지 않게)
+let meWait=null;
+function meApplySoon(cfg){clearTimeout(meWait); if(sheet){meWait=setTimeout(()=>meApplySoon(cfg),500);return;} meApply(cfg); try{localStorage.setItem("bn_menu",JSON.stringify(cfg));}catch(e){}
+  if(!$("meOverlay").hidden&&!$("meBody").contains(document.activeElement))renderMe();}
+function meSubscribe(){
+  if(meRef||!deptCol)return; meRef=deptCol.doc("_menu");
+  meRef.onSnapshot(d=>{ if(!d.exists&&d.metadata&&d.metadata.fromCache)return; const c=meNorm(d.exists?d.data():null); if(JSON.stringify(c)!==JSON.stringify(meCfg))meApplySoon(c); },()=>{});
+}
+/* 저장: 저장소의 최신 목록을 다시 읽고 그 위에 한 가지만 고쳐요. 다른 기기에서 고친 걸 덮어쓰지 않게 인터넷이 될 때만 돼요. */
+async function meSave(op,log){
+  if(meBusy)return false;
+  if(!meRef){toast("로그인한 뒤에 고칠 수 있어요.");return false;}
+  if(!navigator.onLine){toast("인터넷이 끊겨서 지금은 못 고쳐요. 연결되면 다시 해 주세요.");return false;}
+  meBusy=true; let out=null;
+  try{
+    const r=await fsw(meRef.firestore.runTransaction(async tx=>{const d=await tx.get(meRef), c=meNorm(d.exists?d.data():null); op(c); c.log=[{t:Date.now(),x:log}].concat(c.log).slice(0,50); c.updatedAt=Date.now(); tx.set(meRef,c); out=c;}),8000);
+    if(r!=="ok"){toast("인터넷이 느려서 저장됐는지 아직 몰라요. 잠시 뒤 가격을 다시 확인해 주세요.");return false;}
+    meApplySoon(out); toast("✅ "+log); return true;
+  }catch(e){toast("저장하지 못했어요. 다시 해 주세요.");return false;}
+  finally{meBusy=false;}
+}
+const meOld=(e,cur,p)=>{e.old=[...new Set((e.old||[]).concat(cur))].filter(x=>x!==p).slice(-20);};
+function meSetPrice(c,n,p){
+  const a=c.add.find(x=>x.n===n&&!(n in ME_BASE.m)); if(a){meOld(a,a.p||0,p); a.p=p; return;}
+  const b=ME_BASE.m[n]; let e=c.ch.find(x=>x.n===n); if(!e){e={n}; c.ch.push(e);}
+  meOld(e,meUse(e,b),p); e.p=p; e.b=b;
+}
+function meSetOff(c,n,off){
+  let e=c.add.find(x=>x.n===n&&!(n in ME_BASE.m))||c.ch.find(x=>x.n===n); if(!e){e={n}; c.ch.push(e);}
+  if(off)e.off=1; else delete e.off;
+}
+function meSetOpt(c,g,v,p){
+  const b=ME_BASE.o[g+"|"+v]; let e=c.opts.find(x=>x.g===g&&x.v===v); if(!e){e={g,v}; c.opts.push(e);}
+  meOld(e,meOptP(c,e,b),p); e.p=p; e.b=b;
+}
+/* 화면 */
+let meTab="menu", meQ="", meFree=false, meTodo=false, meNew=null, meSure=null; const mePend=new Map();
+const meNum=t=>{const d=String(t||"").replace(/\D/g,""); return d===""?null:Math.min(999999,parseInt(d,10));};
+const meHit=(t,q)=>{const nq=norm(q); return !nq||norm(t).includes(nq)||(/^[ㄱ-ㅎ]+$/.test(nq)&&cho(t).includes(nq));};
+const meOptSet=(g,v)=>{const e=meCfg.opts.find(x=>x.g===g&&x.v===v); return !!e&&e.p!=null&&e.b===ME_BASE.o[g+"|"+v];};
+const meGrpMenus=g=>MENU.flatMap(c=>c.items.filter(x=>x[2].includes(g)&&!ME_OFF.has(x[0])).map(x=>x[0]));
+// 가격 한 줄: 숫자를 바꾸면 노란 줄 + 저장. 반값보다 싸거나 두 배보다 비싸면 한 번 더 물어봐요 (0 하나 빠뜨림 막기)
+function meRow(o){
+  const r=el("div","merow"+(o.set?" set":"")), nm=el("div","nm"); nm.append(el("b",null,o.name)); if(o.sub)nm.append(el("span","s",o.sub));
+  const inp=el("input"); inp.inputMode="numeric"; inp.maxLength=7; inp.setAttribute("aria-label",o.name+" 가격 (원)"); inp.placeholder=o.blank?(o.cur?String(o.cur):"빈칸"):"";
+  const ref=o.cur||o.ref||0, init=o.blank?"":String(o.cur); inp.value=mePend.has(o.key)?mePend.get(o.key):init;
+  const sv=el("button","linkbtn strong","저장"); sv.type="button"; let sure=false;
+  const draw=()=>{const n=meNum(inp.value), chg=n!=null&&(o.blank||n!==o.cur); r.classList.toggle("chg",chg); sv.hidden=!chg; sv.classList.toggle("sure",sure); sv.textContent=sure?won(ref)+" → "+won(n)+" 맞아요":"저장"; if(o.keep)o.keep.hidden=chg;};
+  inp.onfocus=()=>inp.select();
+  inp.oninput=()=>{const d=inp.value.replace(/\D/g,""); if(d!==inp.value)inp.value=d; sure=false; if(d===init)mePend.delete(o.key); else mePend.set(o.key,d); draw();};
+  inp.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault(); if(!sv.hidden)sv.click();}};
+  sv.onclick=async()=>{const n=meNum(inp.value); if(n==null)return;
+    if(!n&&!o.zero){toast("가격을 써 주세요.");return;}
+    if(!sure&&ref&&(n<ref/2||n>ref*2)){sure=true;draw();return;}
+    sv.disabled=true; const ok=await o.save(n); sv.disabled=false; if(ok){mePend.delete(o.key); renderMe();}};
+  r.append(nm); if(o.keep)r.append(o.keep); r.append(inp,el("span",null,"원"),sv); if(o.tail)r.append(o.tail); draw(); return r;
+}
+function meMenuList(){
+  const box=el("div","melist"); let n=0;
+  MENU.forEach(c=>{const list=c.items.filter(x=>!ME_OFF.has(x[0])&&meHit(x[0],meQ)); if(!list.length)return;
+    box.append(el("h3",null,c.cat));
+    list.forEach(([name,price,,ist])=>{n++;
+      const k="off|"+name, off=el("button","linkbtn"+(meSure===k?" sure":" danger"),meSure===k?"정말 빼기":"빼기"); off.type="button"; off.setAttribute("aria-label",name+" 메뉴에서 빼기");
+      off.onclick=async()=>{ if(meSure!==k){meSure=k;renderMe();return;} meSure=null; if(await meSave(cf=>meSetOff(cf,name,true),name+" 메뉴를 뺐어요"))renderMe(); };
+      const b=ME_BASE.m[name], st=ist||c.st;
+      box.append(meRow({key:"m|"+name,name,sub:(st==="both"&&c.cat!=="세트 (반반)"?"두 곳 다":ST_NAME[st])+(b==null?" · 직접 넣은 메뉴":b!==price?" · 처음 "+won(b):""),cur:price,tail:off,
+        save:p=>meSave(cf=>meSetPrice(cf,name,p),name+" "+won(price)+" → "+won(p))}));
+    });});
+  if(!n)box.append(el("p","empty","'"+meQ+"' 메뉴가 없어요. 위의 '＋ 새 메뉴 넣기'로 넣을 수 있어요."));
+  const gone=MENU.flatMap(c=>c.items.filter(x=>ME_OFF.has(x[0])).map(x=>x[0]));
+  if(gone.length){const d=el("details","done"); d.append(el("summary",null,"뺀 메뉴 "+gone.length+"개")); const w=el("div","melist"); w.style.marginTop="8px";
+    gone.forEach(name=>{const r=el("div","merow"), nm=el("div","nm"); nm.append(el("b",null,name)); const b=el("button","linkbtn","다시 넣기"); b.type="button"; b.onclick=async()=>{if(await meSave(cf=>meSetOff(cf,name,false),name+" 메뉴를 다시 넣었어요"))renderMe();}; r.append(nm,b); w.append(r);});
+    d.append(w); box.append(d);}
+  return box;
+}
+function meOptList(){
+  const box=el("div","melist"), rows=[]; let todo=0, all=0;
+  ME_GROUPS.forEach(g=>{const ms=meGrpMenus(g); if(!ms.length)return;
+    const list=[]; G[g].o.forEach(([v,p])=>{const cur=p||0, was=ME_BASE.o[g+"|"+v]||0, set=meOptSet(g,v), paid=cur>0||was>0;
+      if(paid){all++; if(!set)todo++;}
+      if((!paid&&!meFree&&!meQ)||(meTodo&&(set||!paid)))return;
+      if(!meHit(v,meQ)&&!(meQ&&meHit(G[g].l,meQ)))return; list.push({v,cur,set,was});});
+    if(list.length)rows.push({g,ms,list});});
+  const st=el("div","row"); st.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  st.append(el("b",null,todo?(meCfg.useOld?"새 가격을 아직 안 넣은 옵션 ":"가격이 빈 옵션 ")+todo+"개 (전체 "+all+"개)":"✅ 옵션 "+all+"개 모두 새 가격을 넣었어요"));
+  const f1=el("button","chip","안 넣은 것만"); f1.type="button"; f1.setAttribute("aria-pressed",String(meTodo)); f1.onclick=()=>{meTodo=!meTodo;renderMe();};
+  const f2=el("button","chip","0원 옵션도 보기"); f2.type="button"; f2.setAttribute("aria-pressed",String(meFree)); f2.onclick=()=>{meFree=!meFree;renderMe();};
+  st.append(f1,f2);
+  if(todo||meCfg.useOld){const k="useOld", to=!meCfg.useOld, b=el("button","linkbtn"+(meSure===k?" sure":""),(meSure===k?"정말 ":"")+(to?"빈 옵션 모두 전 가격으로":"안 넣은 옵션 다시 비우기")); b.type="button"; b.id="meUseOld";
+    if(meSure===k)b.style.cssText="background:var(--late);border-color:var(--late);color:var(--on-accent)";
+    b.onclick=async()=>{ if(meSure!==k){meSure=k;renderMe();return;} meSure=null; if(await meSave(cf=>{if(to)cf.useOld=1; else delete cf.useOld;},to?"빈 옵션을 모두 전 가격으로 되돌렸어요":"새 가격을 안 넣은 옵션을 다시 비웠어요"))renderMe(); };
+    st.append(b);}
+  box.append(st,el("p","calnote",meCfg.useOld?"새 가격을 안 넣은 옵션은 전 가격으로 계산하고 있어요.":todo?"⚠️ 가격이 빈 옵션은 0원으로 계산돼요. 빈칸에 새 가격을 쓰거나, '전 가격' 버튼을 누르면 바로 들어가요.":"가격을 바꾸려면 숫자를 고치고 저장을 눌러 주세요."));
+  rows.forEach(({g,ms,list})=>{
+    const h=el("h3",null,ms.length===1?ms[0]+" · "+G[g].l:G[g].l); h.append(el("small",null,ms.length===1?"":ms.slice(0,3).join(", ")+(ms.length>3?" 등":"")+" "+ms.length+"개 메뉴가 같이 바뀌어요")); h.title=ms.join(", "); box.append(h);
+    // 바꿀 게 없는 묶음은 한 번에: 빈 칸을 모두 전 가격으로
+    const bl=list.filter(x=>!x.set&&x.was); if(bl.length>1){const b=el("button","linkbtn","이 묶음 빈 칸 "+bl.length+"개 모두 전 가격으로"); b.type="button"; b.style.justifySelf="start";
+      b.onclick=async()=>{b.disabled=true; if(await meSave(cf=>bl.forEach(x=>meSetOpt(cf,g,x.v,x.was)),G[g].l+" "+bl.length+"개를 전 가격으로 넣었어요"))renderMe(); else b.disabled=false;}; box.append(b);}
+    list.forEach(({v,cur,set,was})=>{
+      const save=p=>meSave(cf=>meSetOpt(cf,g,v,p),v+" "+(ME_BLANK.has(g+"|"+v)?"":won(cur)+" → ")+won(p)+" ("+(ms.length===1?ms[0]:ms.length+"개 메뉴")+")");
+      let keep=null; if(!set&&was){keep=el("button","linkbtn","전 가격 "+won(was)); keep.type="button"; keep.onclick=async()=>{keep.disabled=true; if(await save(was))renderMe(); else keep.disabled=false;};}
+      box.append(meRow({key:"o|"+g+"|"+v,name:v,sub:set?(was!==cur?"전 가격 "+won(was):""):ME_BLANK.has(g+"|"+v)?"가격 없음 (0원으로 계산)":"",cur,ref:was,blank:!set&&was>0,set:set&&(cur>0||was>0),zero:true,keep,save}));});
+  });
+  if(!rows.length)box.append(el("p","empty",meQ?"'"+meQ+"' 옵션이 없어요.":"보여 줄 옵션이 없어요."));
+  return box;
+}
+// 새 메뉴: 옵션은 비슷한 메뉴 것을 그대로 붙여요 (이름이 바뀌는 '달콤' 고르기·반반 고르기는 빼고)
+const ME_LIKE={"샌드위치":"햄에그샌드위치","샐러드":"복남이샐러드","현미밥 샐러드":"현미밥 연어 샐러드","커피":"아메리카노"};
+const meLikeGs=n=>((MENU_IDX[n]||{}).groups||[]).filter(g=>!G[g].inName&&!G[g].sub);
+function meNewBox(){
+  const m=meNew, w=el("div","menew"), c=MENU.find(x=>x.cat===m.cat);
+  const fld=(l,...x)=>{const f=el("div","field"); f.append(el("span","lbl",l),...x); return f;};
+  const nm=el("input"); nm.type="text"; nm.maxLength=40; nm.placeholder="예: 딸기바나나주스"; nm.value=m.n; nm.style.width="100%"; nm.id="meNewName"; nm.setAttribute("aria-label","새 메뉴 이름"); nm.oninput=()=>{m.n=nm.value;};
+  const pr=el("input"); pr.inputMode="numeric"; pr.maxLength=7; pr.placeholder="예: 4500"; pr.value=m.p; pr.id="meNewPrice"; pr.setAttribute("aria-label","새 메뉴 가격 (원)"); pr.oninput=()=>{pr.value=pr.value.replace(/\D/g,""); m.p=pr.value;};
+  const cats=el("div","chips"); MENU.filter(x=>!x.hidden).forEach(x=>{const b=el("button","chip",x.cat); b.type="button"; b.setAttribute("aria-pressed",String(x.cat===m.cat)); b.onclick=()=>{m.cat=x.cat; m.st=x.st; m.like=ME_LIKE[x.cat]||""; renderMe();}; cats.append(b);});
+  const sts=el("div","chips"); [["salad","샐러드바"],["sandwich","샌드위치바"],["both",m.cat==="세트 (반반)"?"반반 (두 곳 다)":"두 곳 다"]].forEach(([k,l])=>{const b=el("button","chip",l); b.type="button"; b.setAttribute("aria-pressed",String(k===m.st)); b.onclick=()=>{m.st=k;renderMe();}; sts.append(b);});
+  const sel=el("select"); sel.setAttribute("aria-label","옵션"); sel.append(new Option("옵션 없음","")); c.items.filter(x=>!ME_OFF.has(x[0])&&meLikeGs(x[0]).length).forEach(x=>sel.append(new Option(x[0]+"와(과) 같은 옵션",x[0]))); sel.value=m.like; if(sel.value!==m.like)sel.value=m.like=""; sel.onchange=()=>{m.like=sel.value;renderMe();};
+  const gs=m.like?meLikeGs(m.like):[];
+  const msg=el("div","msg err",m.err||""); msg.setAttribute("role","status");
+  const ok=el("button","submit","이 메뉴 넣기"); ok.type="button"; const no=el("button","linkbtn","그만두기"); no.type="button"; no.onclick=()=>{meNew=null;renderMe();};
+  ok.onclick=async()=>{
+    const n=m.n.trim().replace(/\s+/g," "), p=meNum(m.p), dup=Object.keys(MENU_IDX).find(x=>norm(x)===norm(n));
+    m.err=norm(n).length<2?"메뉴 이름을 두 글자 이상 써 주세요.":!p?"가격을 써 주세요.":dup?(ME_OFF.has(dup)?"'"+dup+"'은(는) 전에 뺀 메뉴예요. 맨 아래 '뺀 메뉴'에서 다시 넣어 주세요.":"'"+dup+"'은(는) 이미 있어요."):"";
+    if(m.err){renderMe();return;}
+    ok.disabled=true;
+    const rec={n,p,cat:m.cat,st:m.st,gs,at:Date.now()};
+    if(await meSave(cf=>{if(cf.add.some(a=>norm(a.n)===norm(n)))throw new Error("dup"); cf.add.push(rec);},n+" "+won(p)+" 메뉴를 넣었어요")){meNew=null; meQ=""; renderMe();} else ok.disabled=false;
+  };
+  const row=el("div","row"); row.style.cssText="display:flex;gap:8px;align-items:center"; ok.style.cssText="flex:1;width:auto"; row.append(ok,no);
+  w.append(el("b",null,"＋ 새 메뉴 넣기"),fld("이름",nm),fld("가격 (원)",pr),fld("어느 칸에 넣을까요",cats),fld("어느 바에서 만들까요",sts),fld("옵션",sel,el("div","calnote",gs.length?"붙는 옵션: "+gs.map(g=>G[g].l).join(" · "):"누르면 바로 담겨요.")),msg,row);
+  return w;
+}
+function renderMe(){
+  const body=$("meBody"), y=$("meOverlay").scrollTop, tabs=el("div","metabs");
+  [["menu","메뉴"],["opt","옵션 가격"]].forEach(([k,l])=>{const b=el("button","chip",l); b.type="button"; b.setAttribute("aria-pressed",String(meTab===k)); b.onclick=()=>{meTab=k;meSure=null;renderMe();}; tabs.append(b);});
+  const q=el("input","msearch"); q.type="search"; q.id="meSearch"; q.style.margin="0"; q.placeholder=meTab==="menu"?"고칠 메뉴 찾기 (예: 깻잎, ㄲㅇ)":"고칠 옵션 찾기 (예: 햄, 드레싱)"; q.value=meQ; q.autocomplete="off";
+  const slot=el("div"); const list=()=>slot.replaceChildren(meTab==="menu"?meMenuList():meOptList());
+  q.oninput=()=>{meQ=q.value.trim(); list();}; list();
+  const parts=[tabs];
+  if(meTab==="menu"){ if(meNew)parts.push(meNewBox()); else{const b=el("button","linkbtn strong","＋ 새 메뉴 넣기"); b.type="button"; b.id="meNewBtn"; b.style.cssText="justify-self:start;padding:9px 16px;font-size:1rem"; b.onclick=()=>{const c=MENU[curCat].hidden?MENU[0]:MENU[curCat]; meNew={n:"",p:"",cat:c.cat,st:c.st,like:ME_LIKE[c.cat]||""}; renderMe(); $("meNewName").focus();}; parts.push(b);} }
+  parts.push(q,slot);
+  if(meCfg.log.length){const d=el("details","done"); d.append(el("summary",null,"최근 고친 것")); const w=el("div"); w.style.cssText="display:grid;gap:4px;margin-top:8px"; meCfg.log.slice(0,30).forEach(l=>w.append(el("div","calnote",md(l.t)+" "+hm(l.t)+" · "+l.x))); d.append(w); parts.push(d);}
+  body.replaceChildren(...parts); $("meOverlay").scrollTop=y;
+}
+function openMe(){meTab="menu";meQ="";meSure=null;meNew=null;mePend.clear();renderMe();$("meOverlay").hidden=false;$("meOverlay").scrollTop=0;}
+function closeMe(){ if(mePend.size&&!confirm("저장 안 한 가격이 "+mePend.size+"개 있어요. 그냥 닫을까요?"))return; mePend.clear(); $("meOverlay").hidden=true; }
+$("meBtn").onclick=openMe; $("meClose").onclick=closeMe;
+$("meOverlay").addEventListener("click",e=>{if(e.target===$("meOverlay"))closeMe();});
+// 켜자마자: 이 기기에 남겨 둔 목록으로 먼저 채워요 (인터넷이 없어도). 저장소 목록이 오면 다시 맞춰요
+{let c=null; try{c=JSON.parse(localStorage.getItem("bn_menu")||"null");}catch(e){} meApply(meNorm(c));}
 $("ledBtn").onclick=openLed;
 $("ledClose").onclick=closeLed;
 $("ledOverlay").addEventListener("click",e=>{if(e.target===$("ledOverlay"))closeLed();});
