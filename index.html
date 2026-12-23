@@ -354,18 +354,28 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .ticket .dept{font-size:1.7rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .ticket .kind{position:absolute;top:10px;right:12px}
 .kindtag{padding:3px 10px;border-radius:6px;font-weight:700;border:2px solid var(--ink)}
-.ticket ul{list-style:none;margin:0;padding:8px 0 0;display:grid;gap:8px;border-top:1px dashed var(--line)}
+.ticket ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+/* 태블릿 주문 카드: 주문 메뉴 전체를 샐러드(초록)·샌드위치(노랑) 칸으로 나눠서. 우리 바 칸이 위에 크게 (2026-12-23) */
+.part{border:2px solid var(--pc);border-radius:8px;background:var(--ps);overflow:hidden}
+.part.salad{--pc:var(--salad);--ps:var(--salad-soft);--pi:var(--on-accent)}
+.part.sandwich{--pc:var(--sand);--ps:var(--sand-soft);--pi:#1d2422}
+.part>.ph{display:flex;align-items:baseline;gap:8px;padding:4px 10px;background:var(--pc);color:var(--pi);font-weight:700}
+.part>.ph span{margin-left:auto;font-size:.85rem}
+.part>.pb{padding:8px 10px;display:grid;gap:8px}
+.ticket .part li .op{background:var(--paper)}
+.ticket .part li .op.key{background:var(--pc);color:var(--pi)}
+.ticket .part:not(.mine) li .ln{font-size:1.05rem}
+.ticket .part:not(.mine) li .op{font-size:.85rem}
 .ticket li .ln{display:flex;gap:10px;align-items:baseline;font-size:1.25rem}
 .ticket li .q{font-weight:700;font-variant-numeric:tabular-nums;min-width:2.2ch;text-align:right}
 .ticket li .ops{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 calc(2.2ch + 10px)}
 .ticket li .op{font-size:.92rem;padding:1px 8px;border-radius:6px;background:var(--bg)}
-.ticket li .op.key{background:var(--stc);color:#fff;font-weight:700}
+.ticket li .op.key{font-weight:700}
 .ticket li .nt{margin:4px 0 0 calc(2.2ch + 10px);font-weight:600;color:var(--late);overflow-wrap:anywhere}
-.ticket .drinks{border:2px dashed var(--line);border-radius:6px;padding:6px 10px;margin:0 0 8px}
+.ticket .drinks{border:2px dashed var(--pc);border-radius:6px;padding:6px 10px}
 .ticket .drinks .dh{font-size:.85rem;color:var(--muted);font-weight:600}
 .ticket .drinks .dl{font-weight:700;font-size:1.05rem}
-.ticket .memo{background:var(--sand-soft);border-radius:6px;padding:6px 10px;font-weight:600;overflow-wrap:anywhere}
-.ticket .other{font-size:.85rem;color:var(--muted)}
+.ticket .memo{background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:6px 10px;font-weight:600;overflow-wrap:anywhere}
 .ticket .tfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ticket .tfoot .fullbtn{margin-left:auto;padding:9px 14px;font-size:1rem;font-weight:700}
 .chip.guest{border-style:dashed;font-weight:700}
@@ -373,6 +383,9 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .fullhead b{font-size:2rem;line-height:1;font-variant-numeric:tabular-nums}
 .fullhead .fd{font-size:1.4rem;font-weight:700;overflow-wrap:anywhere}
 .fgrp{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:8px}
+.fgrp.salad{border-color:var(--salad);background:var(--salad-soft)}
+.fgrp.sandwich{border-color:var(--sand);background:var(--sand-soft)}
+.fgrp.salad li .op,.fgrp.sandwich li .op{background:var(--paper)}
 .fgrp h3{margin:0;font-size:1.05rem;display:flex;gap:8px;align-items:center}
 .fgrp h3 .n{color:var(--muted);font-weight:600;font-size:.95rem}
 .fgrp ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -396,8 +409,12 @@ details.done summary{cursor:pointer;font-weight:600;color:var(--muted);margin-bo
 .ticket .tfoot .linkbtn.on,.orow .linkbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .orow.pinned{outline:2.5px solid var(--ink);outline-offset:1px}
 .ptag.pin{background:var(--ink);color:var(--paper)}
-.stview.salad{--stc:var(--salad)}
-.stview.sandwich{--stc:var(--sand)}
+.stview.salad{--stc:var(--salad);--sti:var(--on-accent)}
+.stview.sandwich{--stc:var(--sand);--sti:#1d2422}
+/* 어느 태블릿인지 멀리서도 보이게 맨 위 이름 줄을 바 색으로 */
+#stationView .st-head{align-items:center;background:var(--stc);color:var(--sti);border-radius:10px;padding:10px 16px}
+#stationView .st-head .cnt{color:inherit;font-weight:700}
+#stationView .st-head .linkbtn:not(.strong){background:var(--paper);color:var(--ink)}
 /* 예약 주문 (2026-10-21): 단체 주문을 날짜를 정해 미리 넣어 두기 */
 :root{--res:#6d4fc2;--res-soft:#ece6fb}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--res:#b39cf5;--res-soft:#2a2340}}
@@ -2540,7 +2557,8 @@ function renderFull(){
   const parts=[head]; {const ck=checkLine(o,true); if(ck)parts.push(ck);}
   const groups=FULL_GROUPS.map(()=>[]); inOrder(o.items).forEach(i=>groups[grpOf(i)].push(i));
   groups.forEach((list,gi)=>{ if(!list.length)return;
-    const w=el("section","fgrp"), h=el("h3",null,FULL_GROUPS[gi].l); h.append(el("span","n",list.reduce((s,i)=>s+i.qty,0)+"개")); w.append(h);
+    const only=["salad","sandwich"].find(st=>list.every(i=>i.st===st)); // 한 바에서만 만드는 칸은 그 바 색으로
+    const w=el("section","fgrp"+(only?" "+only:"")), h=el("h3",null,FULL_GROUPS[gi].l); h.append(el("span","n",list.reduce((s,i)=>s+i.qty,0)+"개")); w.append(h);
     const ul=el("ul");
     list.forEach(i=>{
       const li=el("li"), ln=el("div","ln"); ln.append(el("span","q",String(i.qty)),el("span",null,i.name)); li.append(ln);
@@ -3590,6 +3608,29 @@ function renderCounter(){
 // 샐러드가 없는 주문도 음료가 있으면 샐러드바에 '같이 나갈 음료'로만 보여요 (선정님 요청 2026-10-28).
 // 만들고 완료 누르는 건 그대로 샌드위치바예요. 샌드위치바가 완료하면 샐러드바에서도 '다 만든 주문'으로 내려가요.
 const drinkPeek=(o,st)=>st==="salad"&&!needs(o).salad&&drinksOf(o).length>0;
+// 주문 카드 안의 한 칸: part 바에서 만드는 메뉴 (st 는 지금 보는 태블릿). 옆 바 칸도 같이 보여서 주문 전체가 한눈에 보여요 (선정님 요청 2026-12-23)
+function ticketPart(o,part,st){
+  const mine=part===st, w=el("section","part "+part+(mine?" mine":"")), h=el("div","ph",part==="salad"?"🥗 샐러드":"🥪 샌드위치·음료"), b=el("div","pb"), ul=el("ul");
+  h.append(el("span",null,mine?"여기서 만들어요":ST_NAME[part]+" "+((o.done||{})[part]?"완료":"만드는 중")));
+  // 샐러드바에서 보는 음료는 아래 '같이 나갈 음료'에 모아서 보여요
+  const drinks=!mine&&part==="sandwich"?drinksOf(o):[], isDrink=op=>{const g=op.gid&&G[op.gid]; return !!(g&&g.drink&&op.v!==g.emptyAs);};
+  inOrder(itemsFor(o,part)).forEach(i=>{
+    if(!mine&&part==="sandwich"&&DRINK_SET.has(i.name))return;
+    // 두 바가 같이 만드는 메뉴는 우리 칸에 이미 있으니, 옆 칸에는 옆 바 옵션만
+    let ops=barOpts(i,part); if(!mine&&i.st==="both")ops=ops.filter(op=>op.st===part&&!(drinks.length&&isDrink(op)));
+    if(!mine&&i.st==="both"&&!isHalf(i)&&!ops.length)return;
+    const li=el("li"), ln=el("div","ln");
+    ln.append(el("span","q",String(i.qty)),el("span",null,barName(i,part)));
+    li.append(ln);
+    if(ops.length){const x=el("div","ops");ops.forEach(op=>x.append(el("span","op"+(op.k?" key":""),optText(op))));li.append(x);}
+    if(i.note&&(mine||i.st!=="both"))li.append(el("div","nt","요청: "+i.note));
+    ul.append(li);
+  });
+  if(ul.childNodes.length)b.append(ul);
+  if(drinks.length){const x=el("div","drinks"); x.append(el("div","dh","🥤 같이 나갈 음료")); drinks.forEach(v=>x.append(el("div","dl",v.q+" · "+v.t))); b.append(x);}
+  w.append(h); if(b.childNodes.length)w.append(b);
+  return w;
+}
 function ticket(o,st){
   const peek=drinkPeek(o,st);
   const d=o.done||{}, isDone=peek?!!(d.sandwich||o.out):!!d[st], m=minsTo(o.due);
@@ -3604,21 +3645,11 @@ function ticket(o,st){
   const dept=el("div","dept"); if(srcOf(o)!=="전화")dept.append(appTag(o)," "); dept.append(isGuest(o)?cardLabel(o):o.dept||""); if(o.example)dept.append(" ",el("span","ex","예시")); if(o.editedAt)dept.append(" ",el("span","ex","수정됨 "+hm(o.editedAt))); t.append(dept);
   {const ck=checkLine(o,true); if(ck)t.append(ck);}
   if(o.reserved)t.append(el("div","resline","📅 예약 주문 · 총 "+qtySum(o)+"개"));
-  const ul=el("ul");
-  inOrder(itemsFor(o,st)).forEach(i=>{
-    const li=el("li"), ln=el("div","ln");
-    ln.append(el("span","q",String(i.qty)),el("span",null,barName(i,st)));
-    li.append(ln);
-    const ops=barOpts(i,st);
-    if(ops.length){const w=el("div","ops");ops.forEach(op=>w.append(el("span","op"+(op.k?" key":""),optText(op))));li.append(w);}
-    if(i.note)li.append(el("div","nt","요청: "+i.note));
-    ul.append(li);
-  });
-  if(!peek)t.append(ul); else t.classList.add("peek");
-  if(st==="salad"){const dr=drinksOf(o); if(dr.length){const w=el("div","drinks"); w.append(el("div","dh","🥤 같이 나갈 음료 (샌드위치바에서 만들어요)")); dr.forEach(x=>w.append(el("div","dl",x.q+" · "+x.t))); t.append(w);}}
-  if(o.memo)t.append(el("div","memo",o.memo));
-  const other=st==="salad"?"sandwich":"salad", foot=el("div","tfoot");
-  if(needs(o)[other])foot.append(el("div","other",ST_NAME[other]+": "+(d[other]?"완료":"만드는 중")));
+  const other=st==="salad"?"sandwich":"salad";
+  if(!peek)t.append(ticketPart(o,st,st)); else t.classList.add("peek");
+  if(needs(o)[other])t.append(ticketPart(o,other,st));
+  if(o.memo)t.append(el("div","memo","메모: "+o.memo));
+  const foot=el("div","tfoot");
   if(!isDone&&!peek)foot.append(pinBtn(o));
   const fb=el("button","linkbtn fullbtn","주문 전체 보기"); fb.type="button"; fb.onclick=()=>openFull(o.id); foot.append(fb);
   t.append(foot);

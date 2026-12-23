@@ -149,7 +149,9 @@ const APPS=(process.env.APPS||"배민,쿠팡이츠,요기요").split(",");
       // 주문판 전표 뽑기
       window.__com4=[]; await printSlip(ord); await new Promise(r=>setTimeout(r,300));
       const sb=new Uint8Array([].concat(...window.__com4)), slip=escText(sb);
-      const tix={}; ["salad","sandwich"].forEach(st=>{tix[st]=needs(ord)[st]?ticket(ord,st).innerText:"";});
+      const tix={}; ["salad","sandwich"].forEach(st=>{if(!needs(ord)[st]){tix[st]="";return;}
+        // 카드엔 옆 바 메뉴도 색 칸으로 같이 보여요. 여기선 '우리 바가 만드는 것'(과 같이 나갈 음료)만 봐요
+        const c=ticket(ord,st); c.querySelectorAll(".part:not(.mine)").forEach(p=>{const d=p.querySelector(".drinks"); if(d)p.replaceWith(d); else p.remove();}); tix[st]=c.innerText;});
       return {ord:JSON.parse(JSON.stringify(ord)),passOK,passLen:pass.length,slip,slipCut:sb.length>3&&sb[sb.length-3]===0x56,tix,
         parsed:parseSlip(escText(new Uint8Array(bytes)))};
     },[text,o,nul]);
