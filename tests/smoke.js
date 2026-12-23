@@ -179,6 +179,9 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         return {g0:first.dataset.g,on,eggTxt:itemsText({items:[egg]}),eggUnit:egg.unit,pkTxt,pkUnit:pk.unit,chTxt:itemsText({items:[ch]}),chUnit:ch.unit,rbGroups:rb.groups.length,picked:$("picked")?$("picked").textContent.includes("달콤 감자"):null,slipEgg:slip.includes("달콤 에그"),slipGam:slip.includes("달콤 감자"),slipSand:/달콤 샌드위치|\(감자\)/.test(slip)};
       });
       ok(dk.g0==="dalkomType"&&dk.on.join()==="에그"&&dk.eggUnit===7000&&dk.eggTxt==="달콤 에그 1"&&dk.pkUnit===7500&&/^달콤 단호박 1/.test(dk.pkTxt)&&!/\(단호박\)/.test(dk.pkTxt)&&/^달콤 감자 1/.test(dk.chTxt)&&dk.chUnit===7500&&dk.rbGroups>0&&dk.slipEgg&&dk.slipGam&&!dk.slipSand,"달콤 샌드: 안 고르면 달콤 에그, 단호박·감자는 이름으로 +500, 고치면 이름도 바뀜 ("+JSON.stringify(dk)+")");
+      // 딸기우유 (2026-12-23): 주스·음료에서 혼자 고르는 메뉴, 3,500원, 샌드위치바
+      const sm=await pg.evaluate(()=>{const m=MENU_IDX["딸기우유"]; return m?{base:m.base,st:m.st,app:appMenuName("딸기우유")}:null;});
+      ok(sm&&sm.base===3500&&sm.st==="sandwich"&&sm.app==="딸기우유","딸기우유: 3,500원, 샌드위치바 ("+JSON.stringify(sm)+")");
       // 단체⑤ (2026-11-26): 샌드위치 반개 + 샐러드 + 과일 + 음료, 10,000원부터, 샌드위치 종류엔 값 안 붙음, 두 곳 다
       const g5=await pg.evaluate(()=>{
         resetForm(); const n="단체⑤ 박스: 샌드위치 반개 + 샐러드 + 과일 + 음료", m=MENU_IDX[n]; if(!m)return {none:1};
