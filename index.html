@@ -117,7 +117,11 @@ textarea{min-height:60px;resize:vertical}
 .ledhist .h .r{color:var(--muted);text-align:right;white-space:nowrap;font-size:.9rem}
 .ledhist .h.fut{opacity:.6}
 .ledhist .h .x{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:0 4px}
-@media (max-width:520px){.ledhist .h{grid-template-columns:3.6em 1fr auto}.ledhist .h .r{grid-column:2 / 4}}
+.ledhist.ed .h{grid-template-columns:6.4em 1fr auto auto 4.4em}
+.ledhist .h .e{justify-self:end;white-space:nowrap}
+.ledhist .ledbox{margin:8px 0;border-color:var(--sand);background:var(--sand-soft)}
+.ledhist .ledbox .linkbtn{padding:9px 16px}
+@media (max-width:520px){.ledhist .h,.ledhist.ed .h{grid-template-columns:3.6em 1fr auto}.ledhist .h .r{grid-column:2 / 4}.ledhist.ed .h .r{grid-column:2 / 3;text-align:left}}
 .dlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--paper);border:1.5px solid var(--line);border-radius:8px;max-height:320px;overflow:auto;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .dlist .grp{font-size:.78rem;font-weight:700;color:var(--muted);padding:8px 10px 2px;letter-spacing:.02em}
 .dlist button{display:block;width:100%;text-align:left;padding:9px 10px;border:0;background:none;border-radius:6px;font-size:1rem}
@@ -1101,7 +1105,7 @@ function setMode(){
   $("stationView").hidden=mode==="counter";
   $("stationView").className="stview "+mode;
   $("stTitle").textContent=ST_NAME[mode]||"";
-  if(resMode)closeRes(true);
+  if(resMode){ledBack=null; closeRes(true);}
   if(mode==="counter")closeFormOverlay();
   $("batchOverlay").hidden=true; if(mode!=="counter"){$("peakOverlay").hidden=true; $("cpOverlay").hidden=true;} if(window.peakOn)checkPeak(); closeSummary(); if(typeof closeShop==="function")closeShop(); if(typeof closeFull==="function")closeFull();
   render();
@@ -1776,7 +1780,7 @@ $("orderForm").addEventListener("submit",async e=>{
 const packItems=()=>draft.items.map(i=>({name:i.name,qty:i.qty,st:i.st,unit:i.unit||0,opts:(i.opts||[]).map(o=>{const c={g:o.g,v:o.v};["p","p0","st","k","pl","gid"].forEach(k=>{if(o[k]!=null)c[k]=o[k];});return c;}),note:i.note||""}));
 
 /* ---------- 주문 고치기 ---------- */
-let editing=null, editCur=null, editBack=null;
+let editing=null, editCur=null, editBack=null, ledBack=null; // ledBack: 📒 외상 잔액 내역에서 고치기를 눌렀으면 돌아갈 과와 보던 자리
 // 고치는 주문: 오늘 주문이면 orders 에서, 마감 요약에서 고른 지난 날 주문이면 고를 때 받아 둔 것 (2026-12-01)
 const edCur=()=>orders.find(o=>o.id===editing)||(editCur&&editCur.id===editing?editCur:null);
 const dayMD=d=>{const [,m,dd]=(d||"").split("-").map(Number); return m+"월 "+dd+"일";};
@@ -1868,7 +1872,7 @@ function startEdit(o){
   if(mode!=="counter"){location.hash="#counter";}
   if(!editing&&!addDay)stashDraft();
   addDay=null; $("editLbl").textContent="고치는 중:"; $("editCancel").textContent="고치기 그만";
-  editing=o.id; editCur=o; editBack=null;
+  editing=o.id; editCur=o; editBack=null; ledBack=null;
   pickDept(isGuest(o)?GUEST:o.floor!==undefined?{org:o.org||"기타",name:o.dept||"",floor:o.floor,custom:(o.org||"기타")==="기타"}:{org:o.org||"기타",name:o.dept||""});
   $("due").value=o.due||""; dueAuto=false; renderDueChips(); setKind(o.kind||"포장"); setVia(o.via); setCard(o.card); $("phone4").value=o.phone||o.phone4||""; $("memo").value=o.memo||"";
   draft.items=[]; (o.items||[]).map(rebuildItem).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
@@ -1880,6 +1884,7 @@ function stopEdit(){
   editing=null; editCur=null; addDay=null; $("editBar").hidden=true; $("editLbl").textContent="고치는 중:"; $("editCancel").textContent="고치기 그만"; $("fTitle").textContent="새 주문 받기"; $("submitBtn").textContent="주문 넣기"; resetForm();
   const back=restoreStash(); renderCounter();
   const d=editBack; editBack=null; if(d){ledWant(); $("sumOverlay").hidden=false; setSumDay(d);} // 마감 요약에서 고쳤으면 그날 요약으로
+  ledReturn();
   return back;
 }
 function stashDraft(){
@@ -1970,6 +1975,7 @@ function closeRes(quiet){
   $("resOverlay").hidden=true; $("counterView").prepend($("formPanel"));
   resetForm(); restoreStash(); updatePhoneBox(); renderCounter();
   curCat=0; renderCats(); renderMenu();
+  ledReturn();
   return true;
 }
 async function saveRes(){
@@ -4009,12 +4015,50 @@ function ledPayRow(a,p){
   return r;
 }
 // 📒 외상 잔액 창
-function openLed(){ledWant(); ledView=null; ledNewDept=null; ledNewSign=-1; renderLed(); $("ledOverlay").hidden=false;}
-function closeLed(){$("ledOverlay").hidden=true;}
+function openLed(){ledWant(); ledView=null; ledPayEd=null; ledNewDept=null; ledNewSign=-1; renderLed(); $("ledOverlay").hidden=false;}
+function closeLed(){$("ledOverlay").hidden=true; ledPayEd=null;}
+/* 내역 줄마다 '고치기' (2026-12-28 선정님 요청): 주문은 주문 고치기 화면(예약은 예약 창)으로 가고, 저장하거나 그만두면 보던 내역으로 돌아와요.
+   입금은 그 자리에서 금액·메모(학교는 몇 월 치인지도)를 고쳐요. 받은 시각은 그대로예요. */
+let ledPayEd=null; // 고치는 입금 {id,amt,memo,mon}. 다른 주문이 들어와 다시 그려도 적던 게 남게 여기 둬요
+function ledEditOrder(a,o){
+  if(resMode){toast("예약 주문 창을 먼저 닫아 주세요.");return;}
+  if(editing){toast("고치던 주문을 먼저 저장하거나 '고치기 그만'을 눌러 주세요.");return;}
+  if(addDay){toast("빠진 주문을 먼저 넣거나 '그만 넣기'를 눌러 주세요.");return;}
+  const top=$("ledOverlay").scrollTop;
+  closeLed(); if(o.reserved&&(o.day||"")>=today())openRes(o); else startEdit(o);
+  ledBack={k:a.k,top};
+}
+function ledReturn(){
+  const b=ledBack; ledBack=null; if(!b||!ledAcc(b.k))return;
+  ledWant(); ledView=b.k; ledPayEd=null; renderLed(); $("ledOverlay").hidden=false; $("ledOverlay").scrollTop=b.top;
+}
+function ledPayEditBox(a,c,p){
+  const s=ledPayEd, post=ledPost(a), box=el("div","ledbox"); box.id="ledPayEdit";
+  box.append(el("b",null,"💰 "+shortDay(p.at)+" "+hm(p.at)+" 입금 고치기"));
+  const r=el("div","row"), amt=el("input","amt"); amt.id="ledPayEdAmt"; amt.inputMode="numeric"; amt.placeholder="금액"; amt.setAttribute("aria-label","입금 금액"); amt.value=s.amt;
+  amt.oninput=()=>{const n=ledNum(amt.value); s.amt=amt.value=n?n.toLocaleString("ko-KR"):"";};
+  r.append(amt,el("span",null,"원"));
+  if(post){
+    const sel=el("select"); sel.id="ledPayEdMon"; sel.setAttribute("aria-label","몇 월 치 입금"); sel.style.cssText="font:inherit;font-size:1.05rem;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)";
+    c.months.forEach(x=>{const op=el("option",null,monLbl(x.m)+" 치"); op.value=x.m; sel.append(op);}); sel.value=s.mon; sel.onchange=()=>{s.mon=sel.value;}; r.append(sel);
+  }
+  const memo=el("input"); memo.id="ledPayEdMemo"; memo.placeholder="메모 (안 써도 돼요. 예: 계좌이체)"; memo.setAttribute("aria-label","입금 메모"); memo.maxLength=30; memo.value=s.memo; memo.oninput=()=>{s.memo=memo.value;};
+  const save=el("button","linkbtn strong","고친 내용 저장"); save.type="button";
+  const no=el("button","linkbtn","그만"); no.type="button"; no.onclick=()=>{ledPayEd=null; renderLed();};
+  const run=()=>{
+    const n=ledNum(s.amt), m=s.memo.trim(), mon=post?s.mon:null; if(!n){amt.focus();return;}
+    if(n===p.amt&&m===(p.memo||"")&&(!post||mon===(p.mon||ymOf(p.at)))){ledPayEd=null; renderLed(); return;} // 바뀐 게 없어요
+    if(n!==p.amt&&!confirm(a.name+" "+shortDay(p.at)+" 입금을 고칠까요?\n"+won(p.amt)+" → "+won(n)))return;
+    ledPayEd=null;
+    ledSave(nv=>{nv.pays=nv.pays.map(x=>x.id!==p.id?x:Object.assign({},x,{amt:n,memo:m,editedAt:Date.now()},mon?{mon}:{}));},a.name+" 입금을 고쳤어요.");
+  };
+  save.onclick=run; [amt,memo].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();run();}});
+  const b=el("div","row"); b.append(save,no); box.append(r,memo,b); return box;
+}
 function renderLed(){
-  const body=$("ledBody"); body.replaceChildren();
+  const body=$("ledBody"), foc=document.activeElement&&/^ledPayEd/.test(document.activeElement.id)?document.activeElement.id:""; body.replaceChildren();
   const a=ledView&&ledAcc(ledView);
-  if(a){renderLedOne(body,a);return;}
+  if(a){renderLedOne(body,a); if(foc&&$(foc))$(foc).focus(); return;}
   ledView=null;
   body.append(el("p","calnote","종이 장부가 진짜고, 이건 확인용이에요. 과에서 주문을 넣으면 그 과 잔액에서 바로 빠져요 (💳 카드·일반 손님·배달앱 주문은 빼요). 과가 아닌 일반인도 이름으로 올릴 수 있어요 (개인). − 는 받을 돈, + 는 미리 받은 돈이에요. 학교는 후불이라 시킬 때마다 더해 쌓이고(+ 가 받을 돈) 입금하면 빠져요. 과를 누르면 입금을 적고 내역을 봐요."));
   const order=allDepts().map(ledKey);
@@ -4129,7 +4173,7 @@ function ledAmtRow(id,sign,setSign,label,go,zeroOk,post){
 }
 function renderLedOne(body,a){
   const c=ledCalc(a);
-  const back=el("button","linkbtn","← 목록"); back.type="button"; back.onclick=()=>{ledView=null;renderLed();}; back.style.justifySelf="start";
+  const back=el("button","linkbtn","← 목록"); back.type="button"; back.onclick=()=>{ledView=null;ledPayEd=null;renderLed();}; back.style.justifySelf="start";
   body.append(back);
   const head=el("div"); head.append(el("div","s",(a.org!=="기타"?a.org:"")+(a.floor?" · "+a.floor:"")),el("h3",null,a.name));
   head.querySelector("h3").style.cssText="margin:0;font-size:1.5rem";
@@ -4167,14 +4211,18 @@ function renderLedOne(body,a){
   if(monSel)pay.insertBefore(monSel,pay.children[1]);
   body.append(pay);
   // 내역
-  const hist=el("div","ledhist");
-  const row=(d,t,amt,after,cls,x,mon)=>{const r=el("div","h"+(cls?" "+cls:"")); r.append(el("span","d",d),el("span","t",t),el("span","a "+(amt==null?"":ledClsA(a,amt)),amt==null?"":ledSigned(amt)),el("span","r",after==null?"":(post&&mon?monLbl(mon)+" 합계 ":"잔액 ")+ledSigned(after))); if(x)r.querySelector(".t").append(" ",x); return r;};
-  c.fut.slice().reverse().forEach(o=>hist.append(row(shortDay(dayMs(o.day)),"📅 예약 "+(o.due?o.due+" ":"")+"· "+itemsText(o)+(post?" (그날 더해져요)":" (그날 빠져요)"),ledSg(a)*(o.total||0),null,"fut")));
+  const hist=el("div","ledhist ed");
+  const edb=(lbl,go)=>{const b=el("button","linkbtn e","고치기"); b.type="button"; b.setAttribute("aria-label",lbl+" 고치기"); b.onclick=go; return b;};
+  const edo=o=>{const b=edb(shortDay(ledAt(o))+" 주문",()=>ledEditOrder(a,o)); b.disabled=busy.has(o.id); return b;};
+  const row=(d,t,amt,after,cls,x,mon,ed)=>{const r=el("div","h"+(cls?" "+cls:"")); r.append(el("span","d",d),el("span","t",t),el("span","a "+(amt==null?"":ledClsA(a,amt)),amt==null?"":ledSigned(amt)),el("span","r",after==null?"":(post&&mon?monLbl(mon)+" 합계 ":"잔액 ")+ledSigned(after))); if(x)r.querySelector(".t").append(" ",x); if(ed)r.append(ed); return r;};
+  c.fut.slice().reverse().forEach(o=>hist.append(row(shortDay(dayMs(o.day)),"📅 예약 "+(o.due?o.due+" ":"")+"· "+itemsText(o)+(post?" (그날 더해져요)":" (그날 빠져요)"),ledSg(a)*(o.total||0),null,"fut",null,null,edo(o))));
   c.ev.slice().reverse().forEach(e=>{
-    if(e.p){const x=el("button","x","✕"); x.type="button"; x.title="잘못 적은 입금 지우기"; x.setAttribute("aria-label","이 입금 지우기");
+    if(e.p&&ledPayEd&&ledPayEd.id===e.p.id)hist.append(ledPayEditBox(a,c,e.p));
+    else if(e.p){const x=el("button","x","✕"); x.type="button"; x.title="잘못 적은 입금 지우기"; x.setAttribute("aria-label","이 입금 지우기");
       x.onclick=()=>{if(!confirm(shortDay(e.at)+" 입금 "+won(e.p.amt)+"을 지울까요?"))return; ledSave(nv=>{nv.pays=nv.pays.filter(p=>p.id!==e.p.id);},"입금 기록을 지웠어요.");};
-      hist.append(row(shortDay(e.at)+" "+hm(e.at),"💰 입금"+(post&&e.mon?" ("+monLbl(e.mon)+" 치)":"")+(e.p.memo?" · "+e.p.memo:""),e.amt,e.after,"",x,e.mon));}
-    else hist.append(row(shortDay(e.at)+" "+hm(e.at),(e.o.kind==="배달"?"배달":"포장")+" · "+itemsText(e.o),e.amt,e.after,"",null,e.mon));
+      hist.append(row(shortDay(e.at)+" "+hm(e.at),"💰 입금"+(post&&e.mon?" ("+monLbl(e.mon)+" 치)":"")+(e.p.memo?" · "+e.p.memo:""),e.amt,e.after,"",x,e.mon,
+        edb(shortDay(e.at)+" 입금",()=>{ledPayEd={id:e.p.id,amt:e.p.amt.toLocaleString("ko-KR"),memo:e.p.memo||"",mon:e.mon}; renderLed(); const i=$("ledPayEdAmt"); if(i){i.focus(); i.select();}})));}
+    else hist.append(row(shortDay(e.at)+" "+hm(e.at),(e.o.kind==="배달"?"배달":"포장")+" · "+itemsText(e.o),e.amt,e.after,"",null,e.mon,edo(e.o)));
   });
   if(c.cp&&c.cp.ord&&c.cpDay){const [,cm,cdd]=c.cpDay.split("-").map(Number); hist.append(row("~"+cm+"/"+cdd+" 전","그 전 주문 합계 (하나씩은 마감 요약·종이 장부에서)",ledSg(a)*c.cp.ord,null,""));}
   hist.append(row(shortDay(a.startAt)+" "+hm(a.startAt),post?"시작 (그때까지 쌓인 금액)":"시작 (종이 장부 잔액)",null,a.start,"",null,post?ymOf(a.startAt):null));
