@@ -263,6 +263,42 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
       });
       ok(pe.closed&&/주문 고치기/.test(pe.title)&&/총무과/.test(pe.who)&&/월 .*일 주문/.test(pe.who)&&pe.id==="y1"&&!pe.day&&!pe.created&&pe.total===15000&&pe.names.join()==="햄에그샌드위치,치킨텐더샌드위치"&&pe.done&&pe.done.sandwich===true&&!pe.out&&pe.back&&pe.editing===null,
         "지난 날 주문 고치기: 마감 요약에서 고치기 → 메뉴 더해 저장, 날짜·완료 그대로, 그날 요약으로 ("+JSON.stringify(pe)+")");
+      // 외상 잔액 내역 '고치기' (2026-12-28): 주문 줄은 주문 고치기 → 저장하면 보던 내역으로, 예약은 예약 창, 입금은 그 자리에서 금액·메모·몇 월 치
+      const le=await pg.evaluate(async()=>{
+        const wait=ms=>new Promise(r=>setTimeout(r,ms)), ups=[], H=3600e3, now=Date.now(), y=daysAgo(1), keep=led, keepDept=deptCol, keepCf=window.confirm, asked=[]; let doc=null;
+        window.confirm=m=>{asked.push(m); return true;};
+        const mk=(id,org,dept,day,at,more)=>Object.assign({id,day,createdAt:at,no:1,org,dept,floor:"",kind:"포장",items:[{name:"햄에그샌드위치",qty:1,unit:7000,st:"sandwich",opts:[],note:""}],total:7000,fee:0,done:{salad:true,sandwich:true},out:true},more);
+        const old=mk("e1","동구청","총무과",y,now-24*H), fut=mk("e2","동구청","총무과",daysAgo(-3),now-H,{reserved:true,due:"10:00",pay:"장부",out:false});
+        col={add:async()=>({id:"x"}),doc:id=>({update:async u=>{ups.push([id,u]); if(id==="e1"){Object.assign(old,u); ledRefresh();}}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
+        deptCol={doc:()=>({set:async v=>{doc=v;}})};
+        orders=[]; resOrders=[fut]; resetForm(); $("sumOverlay").hidden=true;
+        led={acc:[{k:"동구청|총무과",org:"동구청",name:"총무과",floor:"",start:100000,startAt:now-9*24*H},{k:"학교|시험학교",org:"학교",name:"시험학교",floor:"",start:0,startAt:now-70*24*H}],
+          pays:[{id:"p1",k:"동구청|총무과",amt:450000,at:now-2*24*H,memo:"계좌이체"},{id:"p2",k:"학교|시험학교",amt:30000,at:now-2*H,memo:"",mon:ymOf(now)}],cpDay:null};
+        ledOrd.set("동구청|총무과",{from:"",list:[old,fut]}); ledOrd.set("학교|시험학교",{from:"",list:[]});
+        const keepW=ledWatch; ledWatch=()=>{};
+        openLed(); ledView="동구청|총무과"; renderLed();
+        const row=t=>[...document.querySelectorAll("#ledBody .ledhist.ed .h")].find(r=>r.textContent.includes(t)), btn=t=>row(t).querySelector(".e"), big=()=>document.querySelector("#ledBody .ledbig").textContent, r={};
+        r.n=[...document.querySelectorAll("#ledBody .ledhist.ed .e")].length; r.bal0=big();
+        // 1) 지난 날 주문
+        [...document.querySelectorAll("#ledBody .ledhist.ed .h")].find(x=>/^\d+\/\d+ \d+:\d+포장/.test(x.textContent)).querySelector(".e").click();
+        r.edit=[editing,$("ledOverlay").hidden,$("fTitle").textContent];
+        openLed(); ledView="동구청|총무과"; renderLed(); btn("예약").click(); r.guard=[editing,resMode,$("ledOverlay").hidden]; closeLed(); // 고치는 중엔 다른 걸 못 열어요
+        draft.items[0].qty=2; renderPicked(); $("orderForm").requestSubmit(); for(let i=0;i<30&&!ups.length;i++)await wait(100); await wait(100);
+        r.saved=ups[0]&&[ups[0][0],ups[0][1].total]; r.back=[!$("ledOverlay").hidden,ledView,editing]; r.bal1=big();
+        // 2) 예약: 예약 창 → 닫으면 내역으로
+        btn("예약").click(); r.res=[resMode,resEditing,$("ledOverlay").hidden]; closeRes(false); r.resBack=[resMode,!$("ledOverlay").hidden,ledView];
+        // 3) 입금 금액·메모, 적는 중 다시 그려도 그대로
+        btn("입금").click(); const a=$("ledPayEdAmt"); r.pre=a.value; a.value="400000"; a.oninput(); ledRefresh(); r.keep=[$("ledPayEdAmt").value,document.activeElement===$("ledPayEdAmt")];
+        const m=$("ledPayEdMemo"); m.value="현금"; m.oninput(); document.querySelector("#ledPayEdit .strong").click(); await wait(50);
+        const p=doc.pays.find(x=>x.id==="p1"); r.pay=[p.amt,p.memo,p.at===now-2*24*H,doc.pays.length,doc.acc.length]; r.bal2=big(); r.ask=asked.slice(-1)[0]; r.closed=!$("ledPayEdit");
+        // 4) 학교(후불): 다른 달 치로
+        ledView="학교|시험학교"; renderLed(); btn("입금").click(); const s=$("ledPayEdMon"), first=s.options[0].value; s.value=first; s.onchange(); document.querySelector("#ledPayEdit .strong").click(); await wait(50);
+        r.mon=[doc.pays.find(x=>x.id==="p2").mon===first,first!==ymOf(now),doc.pays.find(x=>x.id==="p2").amt];
+        closeLed(); led=keep; deptCol=keepDept; ledWatch=keepW; window.confirm=keepCf; orders=[]; resOrders=[]; resetForm(); return r;
+      });
+      ok(le.n===3&&le.bal0==="+543,000원"&&le.edit.join()==="e1,true,주문 고치기"&&le.guard.join()==="e1,false,false"&&le.saved&&le.saved.join()==="e1,14000"&&le.back.join()==="true,동구청|총무과,"&&le.bal1==="+536,000원","외상 잔액 내역: 주문 고치기 → 저장하면 보던 내역으로, 잔액도 바뀜 ("+JSON.stringify(le)+")");
+      ok(le.res.join()==="true,e2,true"&&le.resBack.join()==="false,true,동구청|총무과","외상 잔액 내역: 예약은 예약 창에서 고치고 돌아옴");
+      ok(le.pre==="450,000"&&le.keep.join()==="400,000,true"&&le.pay.join()==="400000,현금,true,2,2"&&le.bal2==="+486,000원"&&/450,000원 → 400,000원/.test(le.ask)&&le.closed&&le.mon.join()==="true,true,30000","외상 잔액 내역: 입금 금액·메모·몇 월 치 고치기, 다시 그려도 적던 것 그대로");
       // 예약 목록에서 전표 뽑기 (2026-12-03): 🖨 전표 버튼, 오늘 아닌 예약은 전표에 날짜도
       const rp=await pg.evaluate(async()=>{
         const wait=ms=>new Promise(r=>setTimeout(r,ms)), out=[], d=daysAgo(-3);
