@@ -293,6 +293,11 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 #slip .w58 .lj{width:30mm}
 #slip .x2{font-size:2em;line-height:1.15}
 #slip .dp{overflow-wrap:anywhere;word-break:keep-all}
+#slip .qrs{display:flex;justify-content:center;gap:8mm;margin:3mm 0 1mm;text-align:center}
+#slip .w58 .qrs{gap:4mm}
+#slip .qrs svg{display:block;width:22mm;height:22mm;margin:0 auto 1mm}
+#slip .w58 .qrs svg{width:20mm;height:20mm}
+#slip .call{text-align:center;font-weight:700}
 .outbtn{flex:1;min-width:200px;padding:12px;border:0;border-radius:8px;background:var(--salad);color:var(--on-accent);font-weight:700;font-size:1.1rem}
 .orow.out{opacity:.85}
 .orow .tm{font-weight:700;font-variant-numeric:tabular-nums}
@@ -663,7 +668,7 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
     </form>
   </section>
   <section class="panel" aria-labelledby="lTitle">
-    <div class="lhead"><h2 id="lTitle">오늘 주문</h2><button type="button" class="linkbtn" id="sumBtn">📋 마감 요약 · 달력</button><button type="button" class="linkbtn" id="bkBtn" style="margin-left:0" title="주문·외상 장부를 이 컴퓨터에 저장">💾 백업</button><button type="button" class="linkbtn" id="soundBtn2" style="margin-left:0">🔔 알림음 켜기</button><button type="button" class="linkbtn" id="slipWBtn" style="margin-left:0" title="영수증 프린터 종이 폭">🖨 전표 종이 79mm</button><button type="button" class="linkbtn" id="serBtn" style="margin-left:0" title="영수증 프린터(COM4)에 연결">🔌 영수증 프린터 연결하기</button><button type="button" class="linkbtn" id="relayBtn" style="margin-left:0" title="배민·요기요·쿠팡이츠·네이버 전표를 받아 프린터로 넘기고 주문판에 넣어요">🛵 배달앱 전표 받기 꺼짐</button><span class="kf" role="group" aria-label="포장/배달만 보기"><button type="button" class="linkbtn" data-kf="">전체</button><button type="button" class="linkbtn" data-kf="포장">포장만</button><button type="button" class="linkbtn" data-kf="배달">배달만</button></span></div>
+    <div class="lhead"><h2 id="lTitle">오늘 주문</h2><button type="button" class="linkbtn" id="sumBtn">📋 마감 요약 · 달력</button><button type="button" class="linkbtn" id="bkBtn" style="margin-left:0" title="주문·외상 장부를 이 컴퓨터에 저장">💾 백업</button><button type="button" class="linkbtn" id="soundBtn2" style="margin-left:0">🔔 알림음 켜기</button><button type="button" class="linkbtn" id="slipWBtn" style="margin-left:0" title="영수증 프린터 종이 폭">🖨 전표 종이 79mm</button><button type="button" class="linkbtn" id="slipQBtn" style="margin-left:0" title="모든 전표 맨 아래에 네이버 주문·인스타 QR 찍기">🔳 전표 QR 꺼짐</button><button type="button" class="linkbtn" id="serBtn" style="margin-left:0" title="영수증 프린터(COM4)에 연결">🔌 영수증 프린터 연결하기</button><button type="button" class="linkbtn" id="relayBtn" style="margin-left:0" title="배민·요기요·쿠팡이츠·네이버 전표를 받아 프린터로 넘기고 주문판에 넣어요">🛵 배달앱 전표 받기 꺼짐</button><span class="kf" role="group" aria-label="포장/배달만 보기"><button type="button" class="linkbtn" data-kf="">전체</button><button type="button" class="linkbtn" data-kf="포장">포장만</button><button type="button" class="linkbtn" data-kf="배달">배달만</button></span></div>
     <div class="relaywarn" id="relayWarn" hidden><b>⚠️ 배달앱 전표 받기가 멈췄어요.</b> 지금은 배민·요기요·쿠팡이츠·네이버 전표가 종이로 안 나와요. <button type="button" id="relayRetry">다시 켜기</button><div class="s">급하면: 배달앱 프린터 설정을 COM4 로 돌리면 바로 원래대로 나와요.</div></div>
     <div class="olist" id="orderList"><p class="empty">오늘 들어온 주문이 아직 없어요. 왼쪽에서 첫 주문을 넣으면 여기와 태블릿에 바로 떠요.</p></div>
     <details class="done" id="outWrap" hidden>
@@ -2678,6 +2683,69 @@ let slipW="80"; try{if(localStorage.getItem("bn_slipw")==="58")slipW="58";}catch
 function slipWLabel(){$("slipWBtn").textContent="🖨 전표 종이 "+(slipW==="58"?"58":"79")+"mm";}
 $("slipWBtn").onclick=()=>{slipW=slipW==="80"?"58":"80"; try{localStorage.setItem("bn_slipw",slipW);}catch(e){} slipWLabel(); toast("전표 종이 폭을 "+(slipW==="58"?"58":"79")+"mm로 바꿨어요.");};
 slipWLabel();
+/* ---------- 전표 맨 아래 QR: 네이버 주문·인스타 (2026-12-30 선정님 요청) ----------
+   주문판 전표와, 주문판을 거쳐 가는 배달앱 전표(배민·쿠팡이츠·요기요·네이버)에 같이 찍어요.
+   이 컴퓨터에서 '🔳 전표 QR' 버튼을 켜야 나오고, 문제가 있으면 바로 끌 수 있어요 (끄면 전과 똑같이 나와요).
+   m = QR 그림 (n칸 x n줄, 16진수). url 을 바꾸면 n·m 도 새로 만들어야 해요. */
+const SLIP_QR=[
+  {name:"네이버 주문",url:"https://naver-order.invalid/",n:29,m:"fe2213f882cc3208ba7132e8ba0ca2e8babcb2e88233da08feaaabf800717000aa60d89050258a48aea38bb835a6ce10d6e35a58e9b306489ffc2c5878616050c700c7583c2dce68ae5b8598590edb50b7236f8000eb18b8fe445ad8823168d0ba88af90ba3dd1a0baa3bdc8821add90febbb918"},
+  {name:"인스타그램",url:"https://www.instagram.com/boknam5673/",n:29,m:"feac3bf882ac8a08ba7faae8bab1d2e8ba031ae8822c7a08feaaabf800ebe000b754625899ac7f886e7c63b0b8813788d73be060c1f31338aaa475b8dd8b9790eefaa4d001f38d70834fed2025e6d620575fffe00088e8f8feb2bad082c6a8d8ba014fa0baad9cc8baead528826c8950fee93850"}];
+const SLIP_CALL="단체 주문 전화 010-2589-5673";
+const slipQReady=!SLIP_QR.some(q=>q.url.includes(".invalid")); // 견본 주소(.invalid)가 남아 있으면 못 켜요: 손님 전표에 가짜 QR 이 나가지 않게
+let slipQ=false; try{slipQ=slipQReady&&localStorage.getItem("bn_slipqr")==="1";}catch(e){}
+function slipQLabel(){$("slipQBtn").textContent="🔳 전표 QR "+(slipQ?"켜짐":"꺼짐"); $("slipQBtn").classList.toggle("on",slipQ);}
+$("slipQBtn").onclick=()=>{if(!slipQReady){toast("네이버 주문 주소를 아직 안 넣어서 QR 을 켤 수 없어요."); return;} slipQ=!slipQ; try{localStorage.setItem("bn_slipqr",slipQ?"1":"0");}catch(e){} slipQLabel(); toast(slipQ?"이제 모든 전표 맨 아래에 네이버 주문·인스타 QR 이 나와요. 전표를 한 장 뽑아서 확인해 주세요.":"전표에 QR 을 안 찍어요.");};
+slipQLabel();
+const qrOn=(q,x,y)=>x>=0&&y>=0&&x<q.n&&y<q.n&&!!(parseInt(q.m.substr(y*Math.ceil(q.n/4)+(x>>2),1),16)&(8>>(x&3)));
+// 프린터용 그림: GS v 0 을 가로세로 2배(m=3)로 찍어서 보내는 글자 수를 4분의 1로 줄여요. QR 한 칸 = 6점(0.75mm), QR 하나 = 약 22mm
+const qrMid=W=>W<40?[43.5,148.5]:[67.5,187.5]; // QR 가운데 자리 (2점 단위)
+function qrBytes(W){
+  const qs=SLIP_QR.map((q,i)=>{const S=W<40&&q.n>29?2:3; return {q,S,x0:Math.round(qrMid(W)[i]-q.n*S/2)};});
+  const H=Math.max(...qs.map(a=>a.q.n*a.S)), bw=Math.ceil(Math.max(...qs.map(a=>a.x0+a.q.n*a.S))/8), out=[0x1d,0x76,0x30,3,bw,0,H,0];
+  for(let y=0;y<H;y++)for(let b=0;b<bw;b++){
+    let v=0; for(let k=0;k<8;k++){const x=b*8+k; if(qs.some(a=>x>=a.x0&&qrOn(a.q,Math.floor((x-a.x0)/a.S),Math.floor(y/a.S))))v|=0x80>>k;}
+    out.push(v);
+  }
+  return out;
+}
+let qrBlk={};
+function qrBlock(){ // 전표 끝에 붙이는 QR 한 덩어리 (글자 크기·정렬은 처음대로 돌려놓고 시작)
+  const W=slipW==="58"?32:42; if(qrBlk[W])return qrBlk[W];
+  const map=ksMap(), out=[0x1b,0x61,0, 0x1b,0x21,0, 0x1d,0x21,0, 0x1d,0x42,0, 0x1b,0x45,0, 0x1c,0x26, 0x0a]; // 요기요·쿠팡이츠는 ESC ! 로도 크기를 바꿔요
+  const txt=s=>{for(const c of s){if(c.charCodeAt(0)<0x80)out.push(c.charCodeAt(0)); else out.push(...map.get(c));}};
+  out.push(...qrBytes(W), 0x1b,0x4a,8);
+  let line=""; SLIP_QR.forEach((q,i)=>{const at=Math.round(qrMid(W)[i]/6-cw(q.name)/2); line+=" ".repeat(Math.max(1,at-cw(line)))+q.name;}); txt(line);
+  out.push(0x0a, 0x1b,0x4a,8, 0x1b,0x61,1, 0x1b,0x45,1); txt(SLIP_CALL); out.push(0x0a, 0x1b,0x45,0, 0x1b,0x61,0);
+  return qrBlk[W]=out;
+}
+// 배달앱 전표: 자르기 명령 바로 앞에 QR 을 끼워요. 전표 안의 그림(로고) 속 숫자를 자르기로 잘못 보지 않게 명령을 하나씩 짚어 가요.
+// 그림이 다음 조각까지 이어지면 남은 만큼(relay.skip) 기억해 뒀다 건너뛰어요. 이상하면 원래 전표 그대로 보내요.
+function relayQr(b){
+  if(!slipQ){relay.skip=0; return b;}
+  try{
+    const out=[], add=(x,y)=>{for(let j=x;j<y;j++)out.push(b[j]);}; let st=0, i=relay.skip||0; relay.skip=0;
+    while(i<b.length){
+      const c=b[i], d=b[i+1]; let n=1;
+      if(c===0x1b){
+        if(d===0x69||d===0x6d){add(st,i); out.push(...qrBlock(),0x1b,0x64,4); st=i; n=2;}
+        else if(d===0x40||d===0x32||d===0x3c)n=2;
+        else if(d===0x2a)n=5+((b[i+3]||0)+(b[i+4]||0)*256)*((b[i+2]===32||b[i+2]===33)?3:1);
+        else n=3;
+      }else if(c===0x1d){
+        if(d===0x56){add(st,i); out.push(...qrBlock(),0x1b,0x64,4); st=i; n=(b[i+2]===0x41||b[i+2]===0x42)?4:3;}
+        else if(d===0x4c||d===0x57)n=4;
+        else if(d===0x76&&b[i+2]===0x30)n=8+((b[i+4]||0)+(b[i+5]||0)*256)*((b[i+6]||0)+(b[i+7]||0)*256);
+        else if(d===0x6b){if(b[i+2]<=6){let j=i+3; while(j<b.length&&b[j]!==0)j++; n=j-i+1;} else n=4+(b[i+3]||0);}
+        else if(d===0x28)n=5+(b[i+3]||0)+(b[i+4]||0)*256;
+        else n=3;
+      }else if(c===0x1c)n=(d===0x21||d===0x2d)?3:2;
+      else if(c===0x10||c===0x12)n=3;
+      i+=n;
+    }
+    relay.skip=i-b.length; add(st,b.length);
+    return new Uint8Array(out);
+  }catch(e){console.warn("[전표] QR 못 붙임:",e); relay.skip=0; return b;}
+}
 // 전표의 배달·픽업 시간: 오늘이 아닌 예약 주문은 날짜도 (예약 목록에서 미리 뽑을 때, 2026-12-03)
 const slipDue=o=>(o.reserved&&o.day&&o.day!==today()?dayMD(o.day)+" ":"")+(o.due?o.due+" 까지":"미정");
 // 영수증에 찍는 날짜: 예약은 미리 받은 날이 아니라 판 날짜로. 지난 날 예약을 나중에 뽑으면 오늘이 아니라 그날 예약 시간으로 (2026-12-23)
@@ -2735,6 +2803,16 @@ function slipNode(o){
   if(o.items&&o.items.some(i=>!i.unit))w.append(el("div",null,"* 가격 없는 메뉴가 있어 금액이 다를 수 있음"));
   if(o.editedAt)w.append(rw("주문 수정",ymd(o.editedAt)+" "+hms(o.editedAt)));
   w.append(dash());
+  if(slipQ){
+    const ns="http://www.w3.org/2000/svg", box=el("div","qrs");
+    SLIP_QR.forEach(q=>{
+      const s=document.createElementNS(ns,"svg"), p=document.createElementNS(ns,"path"), one=el("div"); let d="";
+      for(let y=0;y<q.n;y++)for(let x=0;x<q.n;x++)if(qrOn(q,x,y))d+="M"+x+" "+y+"h1v1h-1z";
+      s.setAttribute("viewBox","0 0 "+q.n+" "+q.n); s.setAttribute("shape-rendering","crispEdges"); p.setAttribute("d",d); p.setAttribute("fill","#000"); s.append(p);
+      one.append(s,el("div",null,q.name)); box.append(one);
+    });
+    w.append(box,el("div","call",SLIP_CALL));
+  }
   return w;
 }
 // Slips go straight to the receipt printer on COM4 (Web Serial). Tested on the counter POS 2026-10-19: prints in ~1s.
@@ -2820,6 +2898,7 @@ function slipBytes(o){
   if(o.items&&o.items.some(i=>!i.unit))wrapLn("* 가격 없는 메뉴가 있어 금액이 다를 수 있음");
   if(o.editedAt)ln(lr("주문 수정",ymd(o.editedAt)+" "+hms(o.editedAt),W));
   dash();
+  if(slipQ)raw(...qrBlock());
   raw(0x1b,0x64,4, 0x1d,0x56,0x42,0x00); // 종이 올리고 자르기
   return new Uint8Array(out);
 }
@@ -2856,11 +2935,11 @@ async function portWrite(port,bytes){
   const op=port.open({baudRate:SER.baud});
   try{await withTO(op,SER_TO.open,"open");}
   catch(e){if(e&&e.name==="TimeoutError")op.then(()=>port.close()).catch(()=>{}); throw e;}
-  let w=null;
+  let w=null; const need=slipQ?Math.ceil(bytes.length*10000/SER.baud):0; // QR 그림이 붙으면 보내는 데 걸리는 시간만큼 더 기다려요 (9600 = 1초에 960글자)
   try{
     w=port.writable.getWriter();
-    await withTO(w.write(bytes),SER_TO.write,"write");
-    await withTO(w.close(),SER_TO.close,"flush");
+    await withTO(w.write(bytes),SER_TO.write+need,"write");
+    await withTO(w.close(),SER_TO.close+need,"flush");
   }catch(e){
     if(w)await withTO(w.abort(),1000,"abort").catch(()=>{});
     throw e;
@@ -3210,7 +3289,7 @@ async function startRelay(ask){
     }
     try{await rx.open({baudRate:9600});}
     catch(e){toast("받는 칸(COM11)을 열지 못했어요. '배달 전표 읽기 시험' 창이 열려 있으면 닫고 다시 켜 주세요.");return;}
-    relay.rx=rx; relay.tx=tx; serPort=tx; relay.buf=[]; relay.pend=[];
+    relay.rx=rx; relay.tx=tx; serPort=tx; relay.buf=[]; relay.pend=[]; relay.skip=0;
     relay.on=true; relayWant(true); await savePortIdx({tx,rx}); serLabel();
     relayRead(); relayClean();
     if(ask)toast("배달앱 전표 받기를 켰어요. 배달앱에서 '테스트 출력'을 눌러 확인해 보세요.");
@@ -3264,7 +3343,7 @@ function relayCancelBoard(){(relay.q||[]).forEach(j=>{if(!j.app&&!j.started)j.ca
 function relayFlush(){
   const n=relay.pend.reduce((s,c)=>s+c.length,0); if(!n)return;
   const b=new Uint8Array(n); let o=0; relay.pend.forEach(c=>{b.set(c,o);o+=c.length;}); relay.pend=[];
-  relayQueue(b,true).then(r=>{
+  relayQueue(relayQr(b),true).then(r=>{
     if(r!=="ok"){toast(r==="noanswer"?"⚠️ 영수증 프린터가 대답이 없어서 배달앱 전표를 못 넘겼어요. 프린터를 보고 배달앱에서 다시 뽑아 주세요.":"⚠️ 배달앱 전표를 프린터(COM4)로 못 넘겼어요. 배달앱에서 다시 뽑아 주세요."); try{playChime();}catch(e){}}
   });
 }
@@ -3274,11 +3353,11 @@ function relayGot(chunk){
   relay.buf.push(chunk);
   clearTimeout(relay.timer); relay.timer=setTimeout(relayJob,1500);
 }
-// 주문판이 뽑는 전표·장보기 전표: 배달앱 전표가 다 나간 뒤에 이어서 보내요 (섞이지 않게). 20초 넘게 못 보내면 그만둬요.
+// 주문판이 뽑는 전표·장보기 전표: 배달앱 전표가 다 나간 뒤에 이어서 보내요 (섞이지 않게). 20초(QR 켜면 35초) 넘게 못 보내면 그만둬요.
 async function relayPrint(bytes){
   for(let t=0;t<30&&Date.now()-relay.last<1200;t++)await sleep(200);
   const p=relayQueue(bytes,false);
-  try{return await withTO(p,20000,"queue");}
+  try{return await withTO(p,slipQ?35000:20000,"queue");} // QR 이 붙으면 앞 전표들이 나가는 데 더 걸려요 (한 장에 약 3초)
   catch(e){relayCancelBoard(); const stuck=/^(write|flush)/.test(serLastErr); serFail(e); return stuck?"noanswer":"busy";}
 }
 async function relayStop(broken){
