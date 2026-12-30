@@ -1051,7 +1051,8 @@ const DEPTS=[
   ["2층",["총무과","회계과","구청장실","부구청장실","국장실","상황실","대강당","소회의실"]],
   ["3층",["기획예산실","교육정책과","자치행정과","문화체육과","재난안전상황실","프레스센터","영상회의실","상설감사장","통계자료실","통신실","공무원노조사무실","공무직노조사무실","한국자유총연맹(동구지회)","예비군기동대","예비군지역대"]],
   ["4층",["공원녹지과","안전총괄과","건설과","도시과","교통행정과","교통행정과 지도계","전산실"]],
-  ["5층",["경제정책과","노사외국인지원과","관광과","해양수산과","환경위생과","중강당"]]]},
+  ["5층",["경제정책과","노사외국인지원과","관광과","해양수산과","환경위생과","중강당"]],
+  ["",["동구의회","희망돌봄과"]]]}, // 2026-12-30 장부 추가 (층은 아직 몰라요)
  {org:"동구청 별관",floors:[
   ["1층",["세무1과","세무2과","자원순환과"]],
   ["2층",["CCTV관제센터"]],
@@ -1283,16 +1284,20 @@ const norm=s=>(s||"").replace(/\s+/g,"").toLowerCase();
 const cho=s=>[...norm(s)].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c;}).join("");
 // '기타'로 직접 써서 만든 이름 → 원래 자리 (선정님 2026-11-03). 옛 주문·외상 잔액도 이 자리로 모아 봐요.
 const DEPT_ALIAS={"교통행정과 지도계":["동구청","교통행정과 지도계"],"방어진고":["학교","방어진고등학교"],"대송고":["학교","대송고등학교"],
-  "생활과학고등학교":["학교","울산생활과학고등학교"],"생과고":["학교","울산생활과학고등학교"],"생활과학고":["학교","울산생활과학고등학교"]};
+  "생활과학고등학교":["학교","울산생활과학고등학교"],"생과고":["학교","울산생활과학고등학교"],"생활과학고":["학교","울산생활과학고등학교"],
+  "동구의회":["동구청","동구의회"],"동구 의회":["동구청","동구의회"],"구의회":["동구청","동구의회"],
+  "희망돌봄과":["동구청","희망돌봄과"],"희망 돌봄과":["동구청","희망돌봄과"],"희망돌봄":["동구청","희망돌봄과"]};
+// 일반인(개인)으로 올렸던 것 중 동구청으로 옮길 곳 (선정님 2026-12-30). 다른 개인 장부는 안 건드려요.
+const PERSON_MOVE=["동구의회","희망돌봄과"];
 function deptFix(d){
-  const n=(d&&(d.name||d.dept))||"", t=(!d.org||d.org==="기타")&&DEPT_ALIAS[n.trim()];
+  const n=(d&&(d.name||d.dept))||"", al=DEPT_ALIAS[n.trim()], t=al&&(!d.org||d.org==="기타"||(d.org==="개인"&&PERSON_MOVE.includes(al[1])))?al:null;
   if(!t)return d;
   const fl=(DEPTS.find(g=>g.org===t[0])||{floors:[]}).floors.find(([f,ns])=>ns.includes(t[1]));
   return {org:t[0],name:t[1],floor:fl?fl[0]:""};
 }
 function allDepts(){
   const out=[]; DEPTS.forEach(g=>g.floors.forEach(([fl,names])=>names.forEach(n=>out.push({org:g.org,name:n,floor:fl}))));
-  customDepts.forEach(d=>{if((!d.org||d.org==="기타")&&DEPT_ALIAS[d.name])return; if(!out.some(x=>x.org===d.org&&x.name===d.name))out.push({org:d.org||"기타",name:d.name});});
+  customDepts.forEach(d=>{if(deptFix(d)!==d)return; if(!out.some(x=>x.org===d.org&&x.name===d.name))out.push({org:d.org||"기타",name:d.name});});
   return out;
 }
 function matchDepts(q){
@@ -3417,7 +3422,9 @@ window.addEventListener("afterprint",()=>setTimeout(()=>document.body.classList.
 function render(){ if(mode==="counter"){renderCounter(); renderSummary(); renderResList();} else {renderStation(mode); renderBatch();} renderFull(); try{renderBell();}catch(e){} }
 let confirmId=null;
 const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes());};
-const deptLabel=o=>o.src?o.src+(o.appNo?" "+o.appNo:""):isGuest(o)?"일반 손님"+(o.phone4?" "+o.phone4:""):[o.org&&o.org!=="기타"?o.org:"",o.dept,o.floor?"("+o.floor+")":""].filter(Boolean).join(" ");
+// 개인으로 받았던 동구의회·희망돌봄과 주문도 화면·전표엔 동구청으로 보여요 (저장된 주문은 그대로)
+const deptOf=o=>{if(!o||o.org!=="개인")return o; const f=deptFix({org:o.org,name:o.dept}); return f.org==="개인"?o:Object.assign({},o,{org:f.org,dept:f.name,floor:f.floor||""});};
+const deptLabel=o0=>{const o=deptOf(o0); return o.src?o.src+(o.appNo?" "+o.appNo:""):isGuest(o)?"일반 손님"+(o.phone4?" "+o.phone4:""):[o.org&&o.org!=="기타"?o.org:"",o.dept,o.floor?"("+o.floor+")":""].filter(Boolean).join(" ");};
 // 주문 경로: 배달앱 이름, 아니면 전화 / 매장 (via 없는 지난 주문은 전화)
 const srcOf=o=>o.src||(o.via==="매장"?"매장":"전화");
 const SRC_ORDER=["전화","매장","배민","쿠팡이츠","요기요","네이버"];
@@ -3877,13 +3884,23 @@ const ledSg=a=>ledPost(a)?1:-1; // 주문 1건이 잔액을 움직이는 방향
 const ledClsA=(a,n)=>ledPost(a)?(n>0?"neg":n<0?"pos":""):ledCls(n);
 const dayMs=d=>{const [y,m,dd]=String(d||"").split("-").map(Number); return y?new Date(y,m-1,dd).getTime():0;};
 let ledMigrated=false;
+function ledPlace(v){
+  let n=0;
+  v.acc=v.acc.slice(); v.acc.forEach((a,i)=>{
+    const f=deptFix(a), nk=f.org+"|"+f.name; if(f===a||v.acc.some(b=>b.k===nk))return; // 옮길 자리에 벌써 장부가 있으면 안 건드려요
+    v.acc[i]=Object.assign({},a,{k:nk,org:f.org,name:f.name,floor:f.floor||""}); v.pays=v.pays.map(p=>p.k===a.k?Object.assign({},p,{k:nk}):p); n++;});
+  return n;
+}
 function ledFromSnap(s){
   const d=s.docs.find(x=>x.id==="_ledger"), v=d?d.data():{};
   led={acc:Array.isArray(v.acc)?v.acc:[],pays:Array.isArray(v.pays)?v.pays:[],cpDay:v.cpDay||null};
-  // '기타'에 잘못 들어간 과를 제자리로 옮기기 (한 번만, 잔액·입금 기록은 그대로)
-  const mv=led.acc.filter(a=>{const f=deptFix(a); return f!==a&&!led.acc.some(b=>b.k===f.org+"|"+f.name);});
-  if(mv.length&&!ledMigrated&&deptCol){ledMigrated=true; setTimeout(()=>ledSave(nv=>{mv.forEach(a0=>{const a=nv.acc.find(x=>x.k===a0.k); if(!a)return; const f=deptFix(a0), nk=f.org+"|"+f.name;
-    nv.pays.forEach(p=>{if(p.k===a.k)p.k=nk;}); a.k=nk; a.org=f.org; a.name=f.name; a.floor=f.floor||"";});},mv.length+"곳을 제자리(동구청·학교)로 옮겼어요."),0);}
+  // '기타'·'개인'에 들어간 과를 제자리로 옮기기 (잔액·입금 기록은 그대로). 화면엔 바로, 저장소엔 한 번만.
+  // 저장은 저장소의 최신 장부를 다시 읽어 옮겨요 (runTransaction): 이 기기에 남은 옛 장부로 새 입금을 덮어쓰지 않게 (2026-12-30)
+  const n=ledPlace(led);
+  if(n&&!ledMigrated&&deptCol){ledMigrated=true; const ref=deptCol.doc("_ledger");
+    ref.firestore.runTransaction(async tx=>{const c=await tx.get(ref); if(!c.exists)return 0; const nv=c.data(); nv.acc=nv.acc||[]; nv.pays=nv.pays||[];
+      const m=ledPlace(nv); if(m)tx.set(ref,Object.assign(nv,{updatedAt:Date.now()})); return m;})
+    .then(m=>{if(m)toast(m+"곳을 제자리(동구청·학교)로 옮겼어요.");},e=>{ledMigrated=false; console.warn("[외상 잔액] 옮기기",e&&e.code);});}
   led.acc.forEach(ledWatch); ledRefresh(); setTimeout(ledRoll,3000);
 }
 // 잔액을 둔 과마다 그 과 주문만 따로 지켜봐요 (과 이름 하나로 찾아서 저장 공간 설정을 안 건드려도 돼요)
