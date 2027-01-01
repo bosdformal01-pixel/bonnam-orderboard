@@ -1189,7 +1189,7 @@ function renderWho(u){
   const b=el("button",null,"로그아웃"); b.type="button"; b.onclick=()=>{if(confirm("이 기기에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요."))fbAuth.signOut().then(()=>location.reload());};
   w.replaceChildren(document.createTextNode((u.email||"")+" 로 로그인됨 · "),b);
 }
-setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today())subscribe(); render(); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
+setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today()){subscribe(); dayTurn();} render(); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
 $("clock").textContent=nowHM();
 
 /* ---------- sound: one light "띠링~" ---------- */
@@ -1543,8 +1543,8 @@ function isDefSet(i,gid){
 // 드레싱 두 개(오리엔탈 + 다른 것)를 골랐으면 오리엔탈도 찍어요
 const soleInGrp=(i,o)=>!o.gid||(i.opts||[]).filter(x=>x.gid===o.gid).length===1;
 const shownOpts=i=>(i.opts||[]).filter(o=>!(isDefOpt(o)&&soleInGrp(i,o))&&!isDefSet(i,o.gid)&&!(G[o.gid]&&G[o.gid].inName));
-// same menu + same options + same request → one line with a bigger count (사장님 요청: 같은 메뉴 한 줄로)
-const itemKey=i=>JSON.stringify([i.name,i.st,MENU_IDX[i.name]?(isOldBase(i.name,i.base)?i.base:0):(i.unit||0),(i.opts||[]).map(o=>(o.gid||o.g)+"="+o.v+(o.gid==="_free"||o.p0!=null||isOldOpt(o)?"@"+(o.p||0):"")).sort(),i.note||""]);
+// same menu + same options + same request → one line with a bigger count (사장님 요청: 같은 메뉴 한 줄로). 1개 값이 다르면 따로 둬요 (합치면 금액이 바뀌어요, 2027-01-02)
+const itemKey=i=>JSON.stringify([i.name,i.st,i.unit||0,(i.opts||[]).map(o=>(o.gid||o.g)+"="+o.v+(o.gid==="_free"||o.p0!=null||isOldOpt(o)?"@"+(o.p||0):"")).sort(),i.note||""]);
 let bumpIdx=-1;
 function addDraftItem(item,skip){
   const k=itemKey(item), j=draft.items.findIndex((x,ix)=>ix!==skip&&itemKey(x)===k);
@@ -1576,15 +1576,21 @@ function renderPicked(){
     q.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();q.blur();}};
     r.append(nm,minus,q,plus); box.append(r);
   });
-  const fee=feeFor(draft.kind,total);
+  const app=appEd(), fee=app?app.fee||0:feeFor(draft.kind,total), sum=app?appTotal(app,total):total+fee;
   bumpIdx=-1;
-  $("totalRow").hidden=!draft.items.length; $("totalVal").textContent="총 "+draft.items.reduce((s,i)=>s+(i.qty||0),0)+"개 · "+won(total+fee);
-  $("totalLbl").textContent=fee?"합계 (배달비 포함)":"합계 (포스 가격 기준)";
+  $("totalRow").hidden=!draft.items.length; $("totalVal").textContent="총 "+draft.items.reduce((s,i)=>s+(i.qty||0),0)+"개 · "+won(sum);
+  $("totalLbl").textContent=app?app.src+" 전표 금액 기준":fee?"합계 (배달비 포함)":"합계 (포스 가격 기준)";
   const fl=$("feeLine"); fl.hidden=!draft.items.length||draft.kind!=="배달";
   fl.textContent=fee?"음식 "+won(total)+" + 배달비 "+won(fee)+" (4만원 미만 배달)":"4만원 이상이라 배달비 없음";
+  if(app)fl.textContent=fee?app.src+" 배달비 "+won(fee)+" 포함":app.src+" 주문이라 가게 배달비는 안 붙어요";
   if(draft.items.some(i=>!i.unit))fl.textContent+=" · 가격 없는 메뉴가 있어서 금액이 다를 수 있어요";
   ledForm();
 }
+// 배달앱 주문을 고칠 때 (2027-01-02): 손님이 앱에서 낸 금액(할인·앱 배달비 포함)이 기준이에요. 바뀐 메뉴 값만 더하고 빼요.
+// 예전엔 메모만 고쳐도 가게 배달비 3,500원이 붙고 앱 배달비·할인이 지워져서 매출이 달라졌어요.
+const foodOf=items=>(items||[]).reduce((s,i)=>s+(i.unit||0)*(i.qty||0),0);
+const appEd=()=>{const c=editing?edCur():null; return c&&c.src?c:null;};
+const appTotal=(o,food)=>Math.max(0,(o.total||0)+food-foodOf(o.items));
 // the time box starts at the current time and follows the clock until someone changes it;
 // each +button adds to what is in the box (rounded up to 5 minutes)
 let dueAuto=true;
@@ -1730,7 +1736,8 @@ $("orderForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(resMode){saveRes();return;}
   const msg=$("formMsg"); msg.className="msg";
-  if(!draft.dept){const q=$("deptSearch").value.trim(); const ex=q&&allDepts().find(d=>norm(d.name)===norm(q));
+  if(!draft.dept){const q=$("deptSearch").value.trim(); const same=q?allDepts().filter(d=>norm(d.name)===norm(q)):[], ex=same[0];
+    if(same.length>1){msg.className="msg err";msg.textContent="'"+q+"'이(가) 여러 곳이에요 ("+same.map(d=>d.org).join(", ")+"). 목록에서 골라 주세요.";openDeptList();return;}
     if(ex)pickDept(ex); else if(["일반","일반손님","손님"].includes(norm(q)))pickDept(GUEST); else if(q)pickDept({org:"기타",name:q,custom:true});}
   if(!draft.dept){msg.className="msg err";msg.textContent="어느 과인지 고르거나 '일반 손님'을 눌러 주세요.";$("deptSearch").focus();return;}
   if(!draft.items.length){msg.className="msg err";msg.textContent="메뉴를 하나 이상 골라 주세요.";return;}
@@ -1754,6 +1761,7 @@ $("orderForm").addEventListener("submit",async e=>{
     // 지난 날 주문은 이미 나간 주문이라 만들기·포장 완료는 그대로 둬요 (태블릿에 다시 뜨지 않게)
     ["salad","sandwich"].forEach(st=>{done[st]=past||sigFor(cur.items,st)===sigFor(items,st)?!!prevDone[st]:false;});
     const upd={org:body.org,dept:body.dept,floor:body.floor,guest:body.guest,due:body.due,kind:body.kind,via:body.via,card:body.card,memo:body.memo,items,total:body.total,fee:body.fee,phone4:body.phone4,phone:body.phone,editedAt:Date.now(),done};
+    if(cur.src){Object.assign(upd,{fee:cur.fee||0,total:appTotal(cur,food),card:!!cur.card}); ["org","dept","floor","guest"].forEach(k=>delete upd[k]);} // 배달앱 주문: 앱 이름과 앱 금액 그대로
     if(!past&&(!done.salad&&prevDone.salad||!done.sandwich&&prevDone.sandwich))upd.out=false;
     try{
       await fsw(col.doc(editing).update(upd));
@@ -1808,7 +1816,7 @@ function sumCancelBtn(o){
     sumDelId=null; if(editing===o.id)stopEdit();
     const past=(o.day||today())<today(), notes=[];
     if(ledCounts(o)){const a=ledAcc(ledKey({org:o.org,name:o.dept}));
-      if(a&&(o.createdAt||0)>a.startAt&&(o.day||"")<ledCpDay()&&ledCp(a))notes.push("이 주문은 외상 잔액 계산 기준일 전이라 주문판 잔액은 그대로예요");
+      if(a&&ledAt(o)>a.startAt&&(o.day||"")<ledCpDay()&&ledCp(a))notes.push("이 주문은 외상 잔액 계산 기준일 전이라 주문판 잔액은 그대로예요");
       else if(a&&ledIn(a,o))notes.push("📒 "+o.dept+" 외상 잔액에서도 빠졌어요");}
     if(o.logged)notes.push("종이 장부에 옮겨 적은 주문이에요. 장부에서도 지워 주세요");
     write(o.id,ref=>ref.delete()).then(ok=>ok&&toast((past?dayMD(o.day)+" ":"")+"주문을 취소했어요."+(notes.length?" "+notes.join(". ")+".":"")));
@@ -1861,7 +1869,7 @@ function sigFor(items,st){
     m[k]=(m[k]||0)+i.qty;});
   return JSON.stringify(Object.entries(m).sort());
 }
-function rebuildItem(i){
+function rebuildItem(i,src){
   const m=MENU_IDX[i.name];
   if(!m)return {name:i.name,qty:i.qty,st:i.st,unit:i.unit||0,opts:(i.opts||[]).slice(),note:i.note||"",base:i.unit||0,groups:[]};
   const opts=(i.opts||[]).map(o=>{
@@ -1869,7 +1877,7 @@ function rebuildItem(i){
     return Object.assign({},o,gid?{gid}:{});
   });
   const b0=(i.unit||0)-opts.reduce((s,o)=>s+(o.p||0),0); // 그때 메뉴 값
-  return {name:i.name,qty:i.qty,st:i.st,unit:i.unit||m.base,opts,note:i.note||"",base:isOldBase(i.name,b0)?b0:m.base,groups:m.groups};
+  return {name:i.name,qty:i.qty,st:i.st,unit:i.unit!=null?i.unit:m.base,opts,note:i.note||"",base:isOldBase(i.name,b0)||src&&b0>0?b0:m.base,groups:m.groups};
 }
 // a new order half-typed when 고치기 is tapped is kept aside and comes back after the edit
 let stash=null;
@@ -1880,7 +1888,7 @@ function startEdit(o){
   editing=o.id; editCur=o; editBack=null; ledBack=null;
   pickDept(isGuest(o)?GUEST:o.floor!==undefined?{org:o.org||"기타",name:o.dept||"",floor:o.floor,custom:(o.org||"기타")==="기타"}:{org:o.org||"기타",name:o.dept||""});
   $("due").value=o.due||""; dueAuto=false; renderDueChips(); setKind(o.kind||"포장"); setVia(o.via); setCard(o.card); $("phone4").value=o.phone||o.phone4||""; $("memo").value=o.memo||"";
-  draft.items=[]; (o.items||[]).map(rebuildItem).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
+  draft.items=[]; (o.items||[]).map(i=>rebuildItem(i,o.src)).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
   $("editWho").textContent=[(o.day||today())<today()?dayMD(o.day)+" 주문":"",o.due,o.dept].filter(Boolean).join(" "); $("editBar").hidden=false;
   $("fTitle").textContent="주문 고치기"; $("submitBtn").textContent="고친 내용 저장"; $("formMsg").textContent="";
   $("formPanel").scrollIntoView({behavior:"smooth",block:"start"}); renderCounter();
@@ -1962,7 +1970,7 @@ function openRes(o){
     $("resDate").value=o.day||""; $("resTime").value=o.due||""; $("resWho").value=o.who!=null?o.who:pay==="장부"||o.dept==="예약 주문"?"":(o.dept||"");
     $("resAddr").value=o.addr||""; $("resPhone").value=o.phone||""; $("memo").value=o.memo||""; setKind(o.kind||"포장"); setVia(o.via); setPay(pay==="장부"?"":pay);
     if(pay==="장부"&&o.dept)setPay(payKey({org:o.org||"기타",name:o.dept}));
-    draft.items=[]; (o.items||[]).map(rebuildItem).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
+    draft.items=[]; (o.items||[]).map(i=>rebuildItem(i)).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
   }
   updatePhoneBox(); renderResChips();
   curCat=MENU.findIndex(c=>c.hidden); renderCats(); renderMenu();
@@ -2302,6 +2310,11 @@ function setSumDay(day){
       ()=>{sumLoading=false; sumOrders=null; renderSummary();});
   }
   renderSummary();
+}
+// 켜 둔 채로 자정이 지나면: 열어 둔 마감 요약(어제)·판매 순위를 새 날짜 기준으로 다시 불러와요 (2027-01-02: 어제 매출이 0원으로 보였어요)
+function dayTurn(){
+  if(!$("sumOverlay").hidden){ if(sumView==="day")setSumDay(sumDay); else if(sumView==="rank")openRank(); }
+  ledRefresh();
 }
 function closeSummary(){$("sumOverlay").hidden=true; if(sumUnsub){sumUnsub();sumUnsub=null;} if(calUnsub){calUnsub();calUnsub=null;} stopRank();}
 
@@ -3883,7 +3896,12 @@ const ledPost=a=>!!a&&(a.post!=null?!!a.post:a.org==="학교");
 const ledSg=a=>ledPost(a)?1:-1; // 주문 1건이 잔액을 움직이는 방향
 const ledClsA=(a,n)=>ledPost(a)?(n>0?"neg":n<0?"pos":""):ledCls(n);
 const dayMs=d=>{const [y,m,dd]=String(d||"").split("-").map(Number); return y?new Date(y,m-1,dd).getTime():0;};
-let ledMigrated=false;
+let ledMigrated=false, ledRaw={acc:[],pays:[]}; // ledRaw: 저장소에 적힌 그대로 (바뀐 줄을 찾아 뺄 때 써요)
+// 두 기기가 같은 줄을 동시에 고치면 둘 다 남을 수 있어요 → 나중에 고친 것 하나만 봐요
+function ledUniq(list,id,ver){
+  const m=new Map(); list.forEach(x=>{const k=x[id]!=null?x[id]:x, y=m.get(k); if(!y||ver(x)>=ver(y))m.set(k,x);}); return [...m.values()];
+}
+const ledNorm=v=>({acc:ledUniq(Array.isArray(v.acc)?v.acc:[],"k",a=>a.startAt||0),pays:ledUniq(Array.isArray(v.pays)?v.pays:[],"id",p=>p.editedAt||0),cpDay:v.cpDay||null});
 function ledPlace(v){
   let n=0;
   v.acc=v.acc.slice(); v.acc.forEach((a,i)=>{
@@ -3893,7 +3911,7 @@ function ledPlace(v){
 }
 function ledFromSnap(s){
   const d=s.docs.find(x=>x.id==="_ledger"), v=d?d.data():{};
-  led={acc:Array.isArray(v.acc)?v.acc:[],pays:Array.isArray(v.pays)?v.pays:[],cpDay:v.cpDay||null};
+  ledRaw={acc:Array.isArray(v.acc)?v.acc:[],pays:Array.isArray(v.pays)?v.pays:[]}; led=ledNorm(v);
   // '기타'·'개인'에 들어간 과를 제자리로 옮기기 (잔액·입금 기록은 그대로). 화면엔 바로, 저장소엔 한 번만.
   // 저장은 저장소의 최신 장부를 다시 읽어 옮겨요 (runTransaction): 이 기기에 남은 옛 장부로 새 입금을 덮어쓰지 않게 (2026-12-30)
   const n=ledPlace(led);
@@ -3914,13 +3932,15 @@ function ledWatch(a){
   if(cur&&cur.sig===sig)return;
   if(cur)cur.stop();
   // 과 이름 + 예전에 '기타'로 쓴 이름 둘 다 지켜봐요
-  const names=[a.name].concat(Object.keys(DEPT_ALIAS).filter(n=>DEPT_ALIAS[n][0]===a.org&&DEPT_ALIAS[n][1]===a.name&&n!==a.name)), got={}, offs=[];
+  const names=[a.name].concat(Object.keys(DEPT_ALIAS).filter(n=>DEPT_ALIAS[n][0]===a.org&&DEPT_ALIAS[n][1]===a.name&&n!==a.name)), got={}, srv={}, offs=[];
   const w={sig,stop:()=>offs.forEach(f=>{try{f();}catch(e){}})}; ledWatching.set(a.k,w);
   names.forEach(nm=>{const q=from?col.where("dept","==",nm).where("day",">=",from):col.where("dept","==",nm);
-    offs.push(q.onSnapshot(s=>{
+    offs.push(q.onSnapshot({includeMetadataChanges:true},s=>{
       if(ledWatching.get(a.k)!==w)return;
+      srv[nm]=!s.metadata.fromCache;
+      if(got[nm]&&!s.docChanges().length){const e=ledOrd.get(a.k); if(e&&names.every(n=>got[n]))e.srv=names.every(n=>srv[n]); return;} // 내용은 그대로, 저장소 확인만 됐어요
       got[nm]=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>ledKey({org:o.org,name:o.dept})===a.k);
-      if(names.every(n=>got[n]))ledOrd.set(a.k,{from,list:[].concat(...names.map(n=>got[n]))}); ledRefresh();
+      if(names.every(n=>got[n]))ledOrd.set(a.k,{from,srv:names.every(n=>srv[n]),list:[].concat(...names.map(n=>got[n]))}); ledRefresh();
     },err=>{
       if(ledWatching.get(a.k)!==w)return; w.stop(); ledWatching.delete(a.k);
       // 색인이 없어요: 예전처럼 다 읽고, 만들기 링크를 기억해요
@@ -3928,12 +3948,15 @@ function ledWatch(a){
     }));});
 }
 // 매달: 기준일을 지난달 1일로 옮기고, 그 사이 주문 합계를 과마다 a.cp 에 더해요 (바쁜 4~7시는 피해요)
-function ledRoll(target){
+// 한 번 적으면 그 전 주문은 다시 안 읽으니, 저장소가 다 확인해 준 주문 목록(srv)으로만 계산하고 저장소의 최신 장부 위에 적어요.
+// (2027-01-02: 오랜만에 켠 기기가 느린 인터넷에서 옛 장부를 통째로 올려 입금이 사라질 수 있었어요)
+let ledRolling=false;
+async function ledRoll(target){
   target=target||monStart(1);
-  const h=new Date().getHours(); if(!deptCol||!led.acc.length||ledCpDay()>=target||(h>=16&&h<19&&!ledRoll.force))return false;
+  const h=new Date().getHours(); if(ledRolling||!deptCol||!led.acc.length||ledCpDay()>=target||(h>=16&&h<19&&!ledRoll.force))return false;
   const old=ledCpDay(), upd={};
   for(const a of led.acc){
-    const cp0=ledCp(a), got=ledOrd.get(a.k); if(!got)return false; // 아직 다 안 불러왔어요
+    const cp0=ledCp(a), got=ledOrd.get(a.k); if(!got||!got.srv)return false; // 아직 다 안 불러왔어요
     // 기준일 합계가 없으면 처음부터 다 읽은 목록으로 계산해요
     const cp=cp0||(got.from===""?{ord:0,mon:{}}:null), lo=cp0?old:""; if(!cp)return false;
     if(got.from&&got.from>old)return false;
@@ -3942,8 +3965,18 @@ function ledRoll(target){
     got.list.filter(o=>ledIn(a,o)&&(o.day||"")>=lo&&(o.day||"")<target).forEach(o=>{n.ord+=o.total||0; const m=ymOf(ledAt(o)); n.mon[m]=(n.mon[m]||0)+(o.total||0);});
     upd[a.k]=n;
   }
-  ledSave(nv=>{nv.cpDay=target; nv.acc.forEach(a=>{if(upd[a.k])a.cp=upd[a.k]; else delete a.cp;});});
-  return true;
+  const ref=deptCol.doc("_ledger"); ledRolling=true;
+  try{
+    return await ref.firestore.runTransaction(async tx=>{
+      const d=await tx.get(ref); if(!d.exists)return false;
+      const v=d.data(), nv=ledNorm(v); if((nv.cpDay||LED_CP0)!==old)return false; // 다른 기기가 벌써 옮겼어요
+      const acc=[];
+      for(const a0 of nv.acc){const a=Object.assign({},a0), u=upd[a.k]; delete a.cp; acc.push(a);
+        if(a.startAt>=dayMs(target))continue; if(!u||u.startAt!==a.startAt)return false; a.cp=u;} // 그사이 장부가 바뀌었어요 → 다음에 다시
+      tx.set(ref,Object.assign({},v,{acc,pays:nv.pays,cpDay:target,updatedAt:Date.now()})); return true;
+    });
+  }catch(e){console.warn("[외상 잔액] 기준일",e&&e.code); return false;} // 인터넷이 없으면 다음에
+  finally{ledRolling=false;}
 }
 const ledCounts=o=>!!(o&&o.dept&&!o.example&&!isGuest(o)&&!noBook(o)&&!o.src);
 const ledAt=o=>o.reserved?Math.max(o.createdAt||0,dayMs(o.day)):(o.createdAt||0);
@@ -3971,15 +4004,36 @@ function ledCalc(a){
   const months=Object.values(mo).sort((x,y)=>x.m.localeCompare(y.m)); months.forEach(x=>x.left=x.start+x.ord-x.pay);
   return {bal:M(ymOf(Date.now())).left,ev,fut:futS,months,cp,cpDay:cp.ord?cd:null};
 }
+/* 바뀐 것만 저장소에 적어요 (2027-01-02). 예전엔 장부 전체를 덮어써서, 두 기기에서 같이 적거나 끊겼던 기기가 나중에 올리면
+   다른 기기에서 적은 입금이 사라졌어요. arrayRemove/arrayUnion 은 저장소에 있는 목록에서 그 줄만 빼고 넣고, 끊겨 있어도 모아 뒀다 올려요. */
+function ledPut(o,n){
+  const ref=deptCol.doc("_ledger"), FV=firebase.firestore.FieldValue, b=ref.firestore.batch(), J=JSON.stringify, rm={}, ad={updatedAt:Date.now()}, raw={};
+  [["acc","k"],["pays","id"]].forEach(([f,id])=>{
+    const was=new Map(o[f].map(x=>[x[id],J(x)])), now=new Map(n[f].map(x=>[x[id],J(x)]));
+    const add=n[f].filter(x=>was.get(x[id])!==J(x)), chg=new Set(add.map(x=>x[id]).concat(o[f].filter(x=>!now.has(x[id])).map(x=>x[id])));
+    const del=ledRaw[f].filter(x=>chg.has(x[id]));
+    if(del.length)rm[f]=FV.arrayRemove(...del); if(add.length)ad[f]=FV.arrayUnion(...add);
+    raw[f]=ledRaw[f].filter(x=>!chg.has(x[id])).concat(add);
+  });
+  ledRaw=raw;
+  if(Object.keys(rm).length)b.set(ref,rm,{merge:true});
+  b.set(ref,ad,{merge:true}); return b.commit();
+}
 function ledSave(fn,ok){
   if(!deptCol){toast("지금은 저장이 안 돼요. 가게 구글 계정으로 로그인해 주세요.");return;}
   const nv={acc:led.acc.map(a=>Object.assign({},a)),pays:led.pays.slice(),cpDay:led.cpDay||null}; fn(nv);
-  led=nv; nv.acc.forEach(a=>{try{ledWatch(a);}catch(e){console.warn("[외상 잔액]",e);}}); ledRefresh();
-  fsw(deptCol.doc("_ledger").set(Object.assign({acc:nv.acc,pays:nv.pays,updatedAt:Date.now()},nv.cpDay?{cpDay:nv.cpDay}:{}))).then(h=>{if(ok)toast(ok+(h==="local"?" (인터넷 연결되면 올라가요)":""));}).catch(()=>toast("외상 잔액을 저장하지 못했어요. 다시 해 주세요."));
+  const put=ledPut(led,nv); led=nv; nv.acc.forEach(a=>{try{ledWatch(a);}catch(e){console.warn("[외상 잔액]",e);}}); ledRefresh();
+  fsw(put).then(h=>{if(ok)toast(ok+(h==="local"?" (인터넷 연결되면 올라가요)":""));}).catch(()=>toast("외상 잔액을 저장하지 못했어요. 다시 해 주세요."));
 }
 const ledNum=v=>parseInt(String(v||"").replace(/[^\d]/g,""),10)||0;
 function ledRefresh(){ ledForm(); if(!$("ledOverlay").hidden)renderLed(); if(!$("sumOverlay").hidden)renderSummary(); }
 
+// 이 주문이 잔액의 어디에 들어가는지: 잔액 시작 전·기준일 전 주문이면 null (잔액은 그대로), 학교는 그 주문 달의 쌓인 금액 (2027-01-02)
+function ledSlot(a,c,o){
+  const at=ledAt(o); if(at<=a.startAt||(o.day||"")<ledCpDay())return null;
+  if(!ledPost(a))return {bal:c.bal,lbl:""};
+  const m=ymOf(at), x=c.months.find(y=>y.m===m); return {bal:x?x.left:0,lbl:m===ymOf(Date.now())?"":monLbl(m)+" "};
+}
 // 주문 칸: 과를 고르면 그 과 잔액과, 이 주문을 넣은 뒤 잔액
 function ledForm(){
   const box=$("ledLine"); if(!box)return;
@@ -3989,18 +4043,20 @@ function ledForm(){
   box.hidden=false; box.replaceChildren();
   const c=ledCalc(a); if(!c){box.textContent="📒 외상 잔액 불러오는 중…";return;}
   const food=draft.items.reduce((s,i)=>s+(i.unit||0)*i.qty,0), tot=food+feeFor(draft.kind,food);
-  let delta=draft.card||resMode?0:tot;
-  if(editing){const cur=edCur(); if(cur&&ledIn(a,cur)&&(cur.day||"")<=today())delta-=cur.total||0;}
-  box.append(ledPost(a)?"📒 쌓인 외상 ":"📒 외상 잔액 ",el("span",ledClsA(a,c.bal),ledSigned(c.bal)));
+  const cur=editing?edCur():null, o=cur||(addDay?{day:addDay,createdAt:lateAt(addDay,$("due").value)}:{day:today(),createdAt:Date.now()}), sl=ledSlot(a,c,o), b0=sl?sl.bal:c.bal;
+  box.append("📒 "+(sl?sl.lbl:"")+(ledPost(a)?"쌓인 외상 ":"외상 잔액 "),el("span",ledClsA(a,b0),ledSigned(b0)));
   if(draft.card)box.append(el("span","s"," · 💳 카드라 잔액에서 안 빠져요"));
-  else if(delta){box.append(" → "+(editing?"고치면 ":"이 주문 넣으면 "),el("span",ledClsA(a,c.bal+ledSg(a)*delta),ledSigned(c.bal+ledSg(a)*delta)));}
+  if(!sl){if(!draft.card)box.append(el("span","s"," · 이 주문은 날짜가 잔액 시작일(기준일) 전이라 잔액엔 안 들어가요")); return;}
+  const delta=(draft.card?0:tot)-(cur&&ledIn(a,cur)?cur.total||0:0);
+  if(delta){box.append(" → "+(editing?"고치면 ":"이 주문 넣으면 "),el("span",ledClsA(a,b0+ledSg(a)*delta),ledSigned(b0+ledSg(a)*delta)));}
 }
 function ledAfterAdd(body){
   const a=ledAcc(ledKey({org:body.org,name:body.dept})), c=a&&ledCalc(a);
   if(!c||!ledCounts(body))return "";
   // 방금 넣은 주문이 벌써 들어와 있으면 그대로, 아니면 빼서 보여 주기
-  const bal=((ledOrd.get(a.k)||{}).list||[]).some(o=>o.createdAt===body.createdAt)?c.bal:c.bal+ledSg(a)*(body.total||0);
-  return " · 📒 "+body.dept+" 잔액 "+ledSigned(bal);
+  const sl=ledSlot(a,c,body); if(!sl)return "";
+  const bal=((ledOrd.get(a.k)||{}).list||[]).some(o=>o.createdAt===body.createdAt)?sl.bal:sl.bal+ledSg(a)*(body.total||0);
+  return " · 📒 "+body.dept+" "+sl.lbl+"잔액 "+ledSigned(bal);
 }
 
 // 전표에 찍는 잔액 (선정님 요청 2026-11-03): 이 주문까지 뺀 잔액. 나중에 다시 뽑아도 그 주문 때 잔액이 나와요.
@@ -4011,7 +4067,7 @@ function ledSlip(o){
   const c=ledCalc(a); if(!c)return "";
   // 잔액을 시작하기 전에 받은 주문 (시작 금액에 이미 들어 있음)은 지금 잔액을 찍어요 (2026-11-03: 등록하고 뽑았는데 안 나왔어요)
   const e=c.ev.find(x=>x.o&&x.o.id===o.id);
-  const bal=e?e.after:ledIn(a,o)&&(o.day||"")>=ledCpDay()?c.bal+ledSg(a)*(o.total||0):c.bal;
+  const sl=e?null:ledSlot(a,c,o), bal=e?e.after:sl?sl.bal+ledSg(a)*(o.total||0):c.bal;
   return (bal<0?"-":bal>0?"+":"")+Math.abs(bal).toLocaleString("ko-KR")+"원"; // 전표엔 +/- 만 (선정님 요청 2026-11-03)
 }
 // 마감 요약 줄: 이 주문 전 잔액과 뺀 뒤 잔액 (장부 옮겨 적기 편하게)
@@ -4033,7 +4089,7 @@ function ledPayRow(a,p){
 }
 // 📒 외상 잔액 창
 function openLed(){ledWant(); ledView=null; ledPayEd=null; ledNewDept=null; ledNewSign=-1; renderLed(); $("ledOverlay").hidden=false;}
-function closeLed(){$("ledOverlay").hidden=true; ledPayEd=null;}
+function closeLed(){$("ledOverlay").hidden=true; ledPayEd=null; ledDone();}
 /* 내역 줄마다 '고치기' (2026-12-28 선정님 요청): 주문은 주문 고치기 화면(예약은 예약 창)으로 가고, 저장하거나 그만두면 보던 내역으로 돌아와요.
    입금은 그 자리에서 금액·메모(학교는 몇 월 치인지도)를 고쳐요. 받은 시각은 그대로예요. */
 let ledPayEd=null; // 고치는 입금 {id,amt,memo,mon}. 다른 주문이 들어와 다시 그려도 적던 게 남게 여기 둬요
@@ -4072,25 +4128,33 @@ function ledPayEditBox(a,c,p){
   save.onclick=run; [amt,memo].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();run();}});
   const b=el("div","row"); b.append(save,no); box.append(r,memo,b); return box;
 }
+// 다른 주문이 들어와 창을 다시 그려도 적던 금액·고른 달이 안 지워지게 (2027-01-02: 입금 적는 중에 달이 처음 값으로 돌아갔어요)
+const LED_KEEP=["ledPayAmt","ledPayMon","ledPayMemo","ledFixAmt","ledStartAmt","ledSearch"];
+let ledDrawn="", ledFixSg=null;
+function ledKeep(){const v=(ledView||"")+"/"+(ledNewDept?ledKey(ledNewDept):""), k=v===ledDrawn?LED_KEEP.filter($).map(i=>[i,$(i).value]).filter(x=>x[1]):[]; if(v!==ledDrawn)ledFixSg=null; ledDrawn=v;
+  return ()=>k.forEach(([i,t])=>{const e=$(i); if(!e||e.value===t)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===t))return; e.value=t; if(i==="ledSearch")e.oninput(); if(i==="ledFixAmt"){const d=e.closest("details"); if(d)d.open=true;}});}
+const ledDone=()=>{ledDrawn=""; ledFixSg=null;}; // 적기를 눌렀으면 칸을 비워요
 function renderLed(){
-  const body=$("ledBody"), foc=document.activeElement&&/^ledPayEd/.test(document.activeElement.id)?document.activeElement.id:""; body.replaceChildren();
+  const body=$("ledBody"), foc=document.activeElement&&/^led(Pay|FixAmt|StartAmt|Search)/.test(document.activeElement.id)?document.activeElement.id:"", back=ledKeep(); body.replaceChildren();
   const a=ledView&&ledAcc(ledView);
-  if(a){renderLedOne(body,a); if(foc&&$(foc))$(foc).focus(); return;}
+  if(a){renderLedOne(body,a); back(); if(foc&&$(foc))$(foc).focus(); return;}
   ledView=null;
   body.append(el("p","calnote","종이 장부가 진짜고, 이건 확인용이에요. 과에서 주문을 넣으면 그 과 잔액에서 바로 빠져요 (💳 카드·일반 손님·배달앱 주문은 빼요). 과가 아닌 일반인도 이름으로 올릴 수 있어요 (개인). − 는 받을 돈, + 는 미리 받은 돈이에요. 학교는 후불이라 시킬 때마다 더해 쌓이고(+ 가 받을 돈) 입금하면 빠져요. 과를 누르면 입금을 적고 내역을 봐요."));
   const order=allDepts().map(ledKey);
   const accs=led.acc.slice().sort((x,y)=>{const i=order.indexOf(x.k),j=order.indexOf(y.k);return (i<0?1e9:i)-(j<0?1e9:j)||x.name.localeCompare(y.name);});
   if(!accs.length)body.append(el("p","empty","아직 잔액을 적어 둔 곳이 없어요. 위에서 과나 이름을 찾아 지금 종이 장부 잔액을 적어 주세요."));
   else{
-    let owe=0, n=0; const list=el("div"); let lastOrg=null;
+    let owe=0, n=0, old=0, on=0; const list=el("div"); let lastOrg=null;
     accs.forEach(a=>{
       const c=ledCalc(a);
       if(a.org!==lastOrg){list.append(el("div","ledgrp",a.org));lastOrg=a.org;}
       const b=el("button","ledrow"); b.type="button"; b.append(el("span","n",a.name)); if(a.floor)b.append(el("span","fl",a.floor));
+      // 학교는 이번 달 금액만 크게 보여서, 달이 바뀌면 지난달에 덜 받은 돈이 목록에서 안 보였어요 (2027-01-02)
+      const ol=c&&c.months?c.months.filter(m=>m.m<ymOf(Date.now())&&m.left).reduce((s,m)=>s+m.left,0):0; if(ol>0){old+=ol;on++; b.append(el("span","fl","지난달까지 "+won(ol)+" 남음"));}
       b.append(el("span","b "+(c?ledClsA(a,c.bal):""),c?ledSigned(c.bal):"…")); b.onclick=()=>{ledView=a.k;renderLed();}; list.append(b);
       const ow=c?(ledPost(a)?c.bal:-c.bal):0; if(ow>0){owe+=ow;n++;}
     });
-    body.append(el("div","s",n?"받을 돈 합계 "+won(owe)+" ("+n+"곳)":"받을 돈이 있는 과가 없어요."),list);
+    body.append(el("div","s",n?"받을 돈 합계 "+won(owe)+" ("+n+"곳)":"받을 돈이 있는 과가 없어요."),...(on?[el("div","s","학교 지난달까지 덜 받은 돈은 따로 "+won(old)+" ("+on+"곳)")]:[]),list);
   }
   // 새 과 잔액 시작하기
   const box=el("div","ledbox"); box.append(el("h3",null,"+ 과·개인 잔액 시작하기"));
@@ -4112,7 +4176,7 @@ function renderLed(){
     const post=ledPost({org:d.org||"기타"});
     box.append(top, el("div","s",post?"학교는 후불 장부예요. 지금까지 쌓인 금액을 적어 주세요 (없으면 0). 앞으로 주문하면 더해지고, 입금하면 빠져요.":(d.org===PERSON?"일반인 장부예요. 과처럼 미리 받은 돈에서 주문하면 빠지고, 입금하면 더해져요. 지금 종이 장부 잔액을 적어 주세요 (없으면 0). 주문 받을 때 이름으로 찾아 고르면 돼요.":"지금 종이 장부에 적힌 이 과 잔액을 적어 주세요. 지금부터 넣는 주문과 입금이 여기서 더하고 빠져요.")));
     box.append(ledAmtRow("ledStartAmt",post?1:ledNewSign,v=>ledNewSign=v,"시작하기",(amt,sign)=>{
-      const k=ledKey(d); if(ledAcc(k))return;
+      const k=ledKey(d); if(ledAcc(k))return; ledDone();
       ledSave(nv=>nv.acc.push({k,org:d.org||"기타",name:d.name,floor:d.floor||"",start:sign*amt,startAt:Date.now()}),d.name+" 잔액을 "+ledSigned(sign*amt)+"으로 시작했어요.");
       if(d.org===PERSON)ledAddPerson(d.name);
       ledNewDept=null; ledView=k; renderLed();
@@ -4121,7 +4185,7 @@ function renderLed(){
   if(ledNoIdx&&ledIdxUrl){const n=el("div","ledbox"); n.append(el("div","s","⚠️ 저장소 읽기를 줄이는 설정(색인)이 아직 없어요. 가게 구글 계정으로 아래 링크를 열고 '색인 만들기'(저장)를 눌러 주세요. 몇 분 뒤 저절로 적용돼요."));
     const a=el("a","linkbtn strong","색인 만들기 열기"); a.href=ledIdxUrl; a.target="_blank"; a.rel="noopener"; a.style.justifySelf="start"; n.append(a); body.prepend(n);}
   body.prepend(box); // 과 잔액 시작하기는 맨 위 (선정님 요청 2026-11-03)
-  body.append(ledBulkBox());
+  body.append(ledBulkBox()); back(); if(foc&&$(foc))$(foc).focus();
 }
 // 📋 장부 현황 한꺼번에 맞추기 (선정님 요청 2026-11-03): "도시과 +148,500" 처럼 한 줄에 하나씩 붙여 넣으면
 // 같은 과는 그대로, 다른 과는 그 금액으로 다시 맞추고, 처음 보는 과는 그 금액으로 시작해요.
@@ -4222,8 +4286,8 @@ function renderLedOne(body,a){
     const m=memo.value.trim(), mon=monSel?monSel.value:null;
     const cur=post?(c.months.find(x=>x.m===mon)||{left:0}).left:c.bal, nxt=post?cur-amt:cur+amt;
     if(!confirm(a.name+"에서 "+won(amt)+(post?" ("+monLbl(mon)+" 치)":"")+" 받은 걸 적을까요?\n"+(post?monLbl(mon)+" 남은 금액 ":"잔액 ")+ledSigned(cur)+" → "+ledSigned(nxt)))return;
-    const p={id:"p"+Date.now().toString(36),k:a.k,amt,at:Date.now(),memo:m}; if(mon)p.mon=mon;
-    ledSave(nv=>nv.pays.push(p),a.name+" 입금 "+won(amt)+" 적었어요.");
+    const p={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:a.k,amt,at:Date.now(),memo:m}; if(mon)p.mon=mon;
+    ledDone(); ledSave(nv=>nv.pays.push(p),a.name+" 입금 "+won(amt)+" 적었어요.");
   }),memo);
   if(monSel)pay.insertBefore(monSel,pay.children[1]);
   body.append(pay);
@@ -4246,11 +4310,11 @@ function renderLedOne(body,a){
   const hw=el("div"); hw.append(el("div","sec","내역 (최근 것이 위)"),hist); body.append(hw);
   // 종이 장부와 맞추기 / 그만 보기
   const fix=el("details","ledbox"); const sm=el("summary",null,"✏ 종이 장부와 금액이 다를 때 (잔액 다시 맞추기)"); fix.append(sm);
-  let sg=post?(c.bal<0?-1:1):(c.bal>0?1:-1);
+  let sg=ledFixSg&&ledFixSg.k===a.k?ledFixSg.v:post?(c.bal<0?-1:1):(c.bal>0?1:-1);
   fix.append(el("div","s",post?"이번 달 쌓인 금액을 적으면 여기서부터 다시 계산해요. 지금까지 내역과 지난달 금액은 안 보이게 돼요.":"종이 장부의 지금 잔액을 적으면 여기서부터 다시 계산해요. 지금까지 내역은 안 보이게 돼요."),
-    ledAmtRow("ledFixAmt",sg,v=>sg=v,"이 금액으로 맞추기",(amt,sign)=>{
+    ledAmtRow("ledFixAmt",sg,v=>{sg=v; ledFixSg={k:a.k,v};},"이 금액으로 맞추기",(amt,sign)=>{
       if(!confirm(a.name+" 잔액을 "+ledSigned(sign*amt)+"으로 맞출까요?"))return;
-      ledSave(nv=>{const x=nv.acc.find(y=>y.k===a.k); if(x){x.start=sign*amt; x.startAt=Date.now();}},a.name+" 잔액을 "+ledSigned(sign*amt)+"으로 맞췄어요.");
+      ledDone(); ledSave(nv=>{const x=nv.acc.find(y=>y.k===a.k); if(x){x.start=sign*amt; x.startAt=Date.now();}},a.name+" 잔액을 "+ledSigned(sign*amt)+"으로 맞췄어요.");
     },true,post));
   const stop=el("button","linkbtn",a.org===PERSON?"이 사람 잔액 그만 보기":"이 과 잔액 그만 보기"); stop.type="button"; stop.style.justifySelf="start";
   stop.onclick=()=>{if(!confirm(a.name+" 잔액과 입금 기록을 지울까요? (주문은 그대로 남아요)"))return; ledSave(nv=>{nv.acc=nv.acc.filter(y=>y.k!==a.k); nv.pays=nv.pays.filter(p=>p.k!==a.k);},a.name+" 잔액을 지웠어요.");
