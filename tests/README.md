@@ -10,6 +10,14 @@ SEED=777 node tests/relay-e2e.js . out 200
 
 주문판의 전표 읽기(parseSlip, appItem)를 고친 뒤에는 꼭 돌려서 모두 '성공'인지 봐요.
 
+## 바쁜 시간
+
+```
+node tests/rush.js             # 누르거나 적는 중에 새 주문이 와도 잘못 눌리거나 지워지지 않는지, 새로고침 뒤 첫 주문에 소리가 나는지 (약 10초)
+```
+
+화면 다시 그리기(render, putCards, live)나 저장소 지켜보기(subscribe)를 고친 뒤에 꼭 돌려요.
+
 ## 쿠팡이츠·요기요 모든 조합
 
 ```
