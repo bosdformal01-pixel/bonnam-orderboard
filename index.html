@@ -231,6 +231,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .lhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .relaywarn{background:var(--late-soft);border:2px solid var(--late);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:1.05rem}
 .relaywarn button{font:inherit;font-weight:700;margin-left:8px;padding:6px 12px;border-radius:8px;border:0;background:var(--btn);color:var(--btn-ink);cursor:pointer}
+.relaywarn .m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0} .relaywarn .m+.m{margin-top:8px;border-top:1px solid var(--late);padding-top:8px} .relaywarn .m span{flex:1 1 260px}
 .relaywarn .s{margin-top:4px;font-size:.95rem}
 .apptag{display:inline-block;padding:1px 9px;border-radius:999px;background:#5b6470;color:#fff;font-size:.85rem;font-weight:700;white-space:nowrap;line-height:1.5}
 /* 주문 경로 색 딱지 (2026-10-22 선정님 요청): 앱마다 그 앱 색깔 */
@@ -664,6 +665,7 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
   </section>
   <section class="panel" aria-labelledby="lTitle">
     <div class="lhead"><h2 id="lTitle">오늘 주문</h2><button type="button" class="linkbtn" id="sumBtn">📋 마감 요약 · 달력</button><button type="button" class="linkbtn" id="bkBtn" style="margin-left:0" title="주문·외상 장부를 이 컴퓨터에 저장">💾 백업</button><button type="button" class="linkbtn" id="soundBtn2" style="margin-left:0">🔔 알림음 켜기</button><button type="button" class="linkbtn" id="slipWBtn" style="margin-left:0" title="영수증 프린터 종이 폭">🖨 전표 종이 79mm</button><button type="button" class="linkbtn" id="serBtn" style="margin-left:0" title="영수증 프린터(COM4)에 연결">🔌 영수증 프린터 연결하기</button><button type="button" class="linkbtn" id="relayBtn" style="margin-left:0" title="배민·요기요·쿠팡이츠·네이버 전표를 받아 프린터로 넘기고 주문판에 넣어요">🛵 배달앱 전표 받기 꺼짐</button><span class="kf" role="group" aria-label="포장/배달만 보기"><button type="button" class="linkbtn" data-kf="">전체</button><button type="button" class="linkbtn" data-kf="포장">포장만</button><button type="button" class="linkbtn" data-kf="배달">배달만</button></span></div>
+    <div class="relaywarn" id="relayMiss" role="alert" hidden></div>
     <div class="relaywarn" id="relayWarn" hidden><b>⚠️ 배달앱 전표 받기가 멈췄어요.</b> 지금은 배민·요기요·쿠팡이츠·네이버 전표가 종이로 안 나와요. <button type="button" id="relayRetry">다시 켜기</button><div class="s">급하면: 배달앱 프린터 설정을 COM4 로 돌리면 바로 원래대로 나와요.</div></div>
     <div class="olist" id="orderList"><p class="empty">오늘 들어온 주문이 아직 없어요. 왼쪽에서 첫 주문을 넣으면 여기와 태블릿에 바로 떠요.</p></div>
     <details class="done" id="outWrap" hidden>
@@ -2979,38 +2981,52 @@ async function printOutNow(mkBytes,mkNode,onOk,what){ // what: "전표를" 처�
    COM4 는 보낼 때만 잠깐 열어요. 네이버 주문 프로그램도 2026-10-28부터 COM10 으로 보내요 (Port 옆 '+' 목록에 COM10 이 있어요).
    카운터 크롬 주문판이 꺼져 있으면 배달 전표가 안 나와요 → 급하면 배달앱 프린터를 COM4 로 돌리면 원래대로. ---------- */
 // ---- 배달앱 전표 읽기 (글자만). 같은 코드를 시험(node)에서도 써요.
-// 전표 한 장씩 자르기: 자르기 명령(GS V)에서 나눠요.
+// 프린터 명령이 몇 바이트인지 (명령이 아니면 0). 명령 속 숫자를 글자나 자르기로 잘못 보지 않게 자르기·글자 읽기가 같이 써요.
+function escLen(b,i){
+  const c=b[i], d=b[i+1], n=k=>b[i+k]||0;
+  if(c===0x1b){
+    if([0x40,0x32,0x3c,0x69,0x6d,0x4c,0x53,0x0c].includes(d))return 2;
+    if(d===0x2a)return 5+(n(3)+n(4)*256)*((n(2)===32||n(2)===33)?3:1);
+    if(d===0x24||d===0x5c||d===0x63)return 4;
+    if(d===0x70)return 5; // 돈통 열기
+    if(d===0x44){let j=i+2; while(j<b.length&&j<i+34&&b[j]!==0)j++; return j-i+1;} // 탭 자리
+    return 3;}
+  if(c===0x1d){
+    if(d===0x56)return n(2)>=0x41?4:3;
+    if(d===0x4c||d===0x57||d===0x24||d===0x5c)return 4;
+    if(d===0x76&&n(2)===0x30)return 8+(n(4)+n(5)*256)*(n(6)+n(7)*256);
+    if(d===0x6b){if(n(2)<=6){let j=i+3; while(j<b.length&&b[j]!==0)j++; return j-i+1;} return 4+n(3);}
+    if(d===0x28)return 5+n(3)+n(4)*256;
+    if(d===0x38)return 7+n(3)+n(4)*256+n(5)*65536;
+    return 3;}
+  if(c===0x1c)return d===0x21||d===0x2d||d===0x57?3:2;
+  if(c===0x10||c===0x12)return 3;
+  return 0;
+}
+// 전표 한 장씩 자르기: 자르기 명령에서 나눠요. 요기요·네이버는 GS V, 배민·쿠팡이츠는 ESC i 를 보내요.
+// (2027-01: 예전엔 GS V 만 봐서, 배민·쿠팡이츠 전표 두 장이 잇달아 오면 한 장으로 읽고 뒤 주문을 통째로 놓쳤어요)
 function escSplit(b){
-  const parts=[]; let st=0;
-  for(let i=0;i<b.length;i++){
-    if(b[i]===0x1d&&b[i+1]===0x56){const m=b[i+2]; const end=i+((m===0x41||m===0x42||m===65||m===66)?4:3); parts.push(b.slice(st,end)); st=end; i=end-1;}
+  const parts=[]; let st=0; parts.open=null; // open: 아직 자르기 명령이 안 온 마지막 조각
+  for(let i=0;i<b.length;){
+    const n=escLen(b,i)||1;
+    if((b[i]===0x1d&&b[i+1]===0x56)||(b[i]===0x1b&&(b[i+1]===0x69||b[i+1]===0x6d))){parts.push(b.slice(st,i+n)); st=i+n;}
+    i+=n;
   }
-  if(st<b.length)parts.push(b.slice(st));
+  if(st<b.length)parts.push(parts.open=b.slice(st));
   return parts;
 }
 // 프린터 명령을 걸러내고 글자만 (EUC-KR). 0x00 은 요기요가 글자 사이에 넣어요.
 function escText(b){
   const out=[];
-  for(let i=0;i<b.length;i++){
-    const c=b[i];
-    if(c===0x1b){const d=b[i+1];
-      if(d===0x40||d===0x32||d===0x3c||d===0x69||d===0x6d)i+=1;
-      else if(d===0x2a){const m=b[i+2],nL=b[i+3]||0,nH=b[i+4]||0;i+=4+(nL+nH*256)*((m===32||m===33)?3:1);}
-      else i+=2;
-      continue;}
-    if(c===0x1d){const d=b[i+1];
-      if(d===0x56)i+=(b[i+2]===0x41||b[i+2]===0x42)?3:2;
-      else if(d===0x4c||d===0x57)i+=3;
-      else if(d===0x76&&b[i+2]===0x30){const xL=b[i+4],xH=b[i+5],yL=b[i+6],yH=b[i+7];i+=7+(xL+xH*256)*(yL+yH*256);}
-      else if(d===0x6b){const m=b[i+2];if(m<=6){let j=i+3;while(j<b.length&&b[j]!==0)j++;i=j;}else i+=3+(b[i+3]||0);}
-      else if(d===0x28){const pL=b[i+3]||0,pH=b[i+4]||0;i+=4+pL+pH*256;}
-      else i+=2;
-      continue;}
-    if(c===0x1c){const d=b[i+1];i+=(d===0x21||d===0x2d)?2:1;continue;}
-    if(c===0x10||c===0x12){i+=2;continue;}
-    if(c===0x0a||c>=0x20)out.push(c);
+  for(let i=0;i<b.length;){
+    const n=escLen(b,i), c=b[i]; if(n){i+=n; continue;} i++;
+    if(c===0x09)out.push(0x20,0x20); // 탭
+    else if(c===0x0d){let j=i; while(b[j]===0)j++; if(b[j]!==0x0a&&b[j]!==0x0d&&out[out.length-1]!==0x0a)out.push(0x0a);} // 줄바꿈을 CR 하나로만 보내도 줄을 나눠요
+    else if(c===0x0a||c>=0x20)out.push(c);
   }
-  return new TextDecoder("euc-kr").decode(new Uint8Array(out));
+  const u=new Uint8Array(out);
+  if(out.some(c=>c>=0x80)){try{return new TextDecoder("utf-8",{fatal:true}).decode(u);}catch(e){}} // 앱이 글자 방식을 UTF-8 로 바꿔도 읽어요
+  return new TextDecoder("euc-kr").decode(u);
 }
 const slipNum=s=>parseInt(String(s||"").replace(/[^\d-]/g,""),10)||0;
 function slipHM(s){
@@ -3022,20 +3038,31 @@ function slipHM(s){
 // 전표 글자 → {src, test, no, kind, addr, phone, memo, due, items:[{name,qty,price,opts:[{v,p}]}], fee, total}
 function parseSlip(text){
   const lines=text.split("\n").map(l=>l.replace(/\s+$/,"")), head=lines.slice(0,6).join(" ");
-  const isDash=l=>/^\s*[-=─━_]{8,}\s*$/.test(l);
+  // 구분선: 같은 기호가 길게 이어진 줄 (한두 글자 깨졌거나 기호가 바뀌어도)
+  const isDash=l=>{const t=l.replace(/\s/g,""); if(t.length<8)return /^[-=─━_*~.·]{4,}$/.test(t); const c=t[t.length>>1]; return /[^\p{L}\p{N}]/u.test(c)&&t.split(c).length-1>=t.length*.7;};
   const all=lines.join("\n");
   const r={src:"배달앱",test:false,no:"",kind:"배달",addr:"",phone:"",memo:"",due:"",items:[],fee:0,total:0,menuSum:0,cnt:0,warn:[],check:"",raw:text.trim()};
-  if(/coupang\s*eats|쿠팡\s*이츠/i.test(all))r.src="쿠팡이츠";
+  // 손님 요청에 다른 앱 이름이 있어도 헷갈리지 않게 맨 위 몇 줄을 먼저 봐요
+  if(lines.slice(0,6).some(l=>/^\s*(배달|포장|픽업)\s*주문\s*전표\s*$/.test(l)))r.src="배민";
+  else if(/coupang\s*eats|쿠팡\s*이츠/i.test(head))r.src="쿠팡이츠";
   else if(/네이버|naver|스마트\s*주문/i.test(head))r.src="네이버"; // 네이버 주문 (포장·테이블 미리주문), 2026-10-22
   else if(/요기요|yogiyo/i.test(head))r.src="요기요";
+  else if(/(배달|포장|픽업)\s*주문\s*전표/.test(head))r.src="배민";
+  else if(/coupang\s*eats|쿠팡\s*이츠/i.test(all))r.src="쿠팡이츠";
   else if(/배달의\s*민족|배민|baemin|(배달|포장|픽업)\s*주문\s*전표|안심번호는 주문접수/i.test(all))r.src="배민";
   else if(/요기요/.test(all))r.src="요기요";
   // 네이버 주문 전표에는 '네이버' 글자가 없어요 (2026-10-28 사진): "픽업번호 : 1 / 유형 : 포장주문 / 주문접수시간 : …"
   if(r.src==="배달앱"&&/^\s*유형\s*[:：]\s*\S|주문\s*접수\s*시간\s*[:：]|픽업\s*번호\s*[:：]/m.test(head))r.src="네이버";
   r.test=/\[\s*테스트\s*\]|테스트를 완료|테스트 가게|테스트 출력|Plain Text/.test(all);
   // 네이버 테스트 출력·QR 전표처럼 메뉴 칸이 없는 네이버 전표는 주문이 아니에요 (2026-10-28 테스트가 '전표 확인 필요'로 들어옴)
-  if(r.src==="네이버"&&!lines.some(l=>/메뉴/.test(l)&&/수량/.test(l)))r.test=true;
+  // (단, 픽업번호·접수시간·합계 가 있으면 진짜 주문이라 버리지 않고 '전표 확인 필요'로 넣어요: 머리글이 바뀌어도 조용히 안 사라지게 2027-01)
+  const HEAD=/^\s*\[?\s*(주문\s*)?(메뉴|상품|품목|제품|음식|내역)\s*명?\s{2,}.*(수량|개수|갯수)/;
+  let hi=lines.findIndex(l=>HEAD.test(l)); if(hi<0)hi=lines.findIndex(l=>/메뉴|주문\s*내역/.test(l)&&/수량/.test(l));
+  if(r.src==="배달앱"&&hi>=0&&/내역/.test(lines[hi]))r.src="배민"; // 앞이 잘린 새 배민 전표
+  if(r.src==="네이버"&&hi<0&&!/픽업\s*번호\s*[:：]?\s*\d|주문\s*접수\s*시간\s*[:：]|^\s*(합\s*계|주문\s*금액)\s*[:：]?\s*[\d,]+/m.test(all))r.test=true;
+  r.cancel=/주문\s*취소|취소\s*(전표|주문|접수)/.test(head);
   const no=all.match(/주문\s*번호\s*[:：]?\s*(#?[0-9A-Za-z-]{2,20})/); if(no)r.no=no[1];
+  if(!r.no&&r.src==="배민"){const m=all.match(/주문\s*번호\s*[:：]\s*(\w( \w){3})\s*$/m); if(m)r.no=m[1].replace(/ /g,"");} // 뒤가 끊긴 새 배민 전표: 맨 위 "N V 8 5"
   if(!r.no&&r.src==="네이버"){ // 픽업번호는 날마다 1부터라 접수 시각을 같이 붙여요: "픽업 1 (15:47)"
     const pn=all.match(/픽업\s*번호\s*[:：]\s*(\d{1,4})/), at=all.match(/주문\s*접수\s*시간\s*[:：]\s*[\d-]*\s*(\d{1,2}):(\d{2})/);
     if(pn)r.no="픽업 "+pn[1]+(at?" ("+at[1].padStart(2,"0")+":"+at[2]+")":"");}
@@ -3045,7 +3072,7 @@ function parseSlip(text){
   const grab=(re)=>{ // 제목 줄 다음부터 구분선 전까지
     const i=lines.findIndex(l=>re.test(l)); if(i<0)return [];
     const first=lines[i].replace(re,"").replace(/^\s*[:：]\s*/,"").trim(), out=first?[first]:[];
-    const stop=/^\s*(배달\s*(주소|예정|시간)|도착|픽업|주소|연락처|전화|안심|결제|주문\s*(번호|일자|시간|매장)|메뉴|요청\s*사항)/;
+    const stop=/^\s*(배달\s*(주소|예정|시간)|도착|픽업|주소|연락처|전화|안심|결제|거래\s*일시|기기\s*정보|주문\s*(번호|일자|일시|시간|매장|가게)|메뉴|요청\s*사항)/;
     for(let j=i+1;j<lines.length&&!isDash(lines[j])&&lines[j].trim()&&!stop.test(lines[j]);j++)out.push(lines[j].trim());
     return out;};
   const ad=grab(/^\s*(배달\s*주소|주소)\s*[:：]?/);
@@ -3059,11 +3086,15 @@ function parseSlip(text){
   r.memo=tags.concat(memo).join(" / ").slice(0,200);
   const due=lines.find(l=>/(배달\s*시간|도착\s*예정|픽업\s*시간|배달\s*예정|조리\s*완료)/.test(l)); if(due)r.due=slipHM(due.replace(/^.*?(시간|예정|완료)\s*[:：]?/,""));
   lines.forEach(l=>{const m=l.match(/^\s*(합\s*계|주문\s*금액|결제\s*금액|총\s*결제\s*금액|총\s*금액|총\s*주문\s*금액)\s*[:：]?\s*(?:\d{1,3}\s+)?(-?[\d,]+)\s*원?\s*$/); if(m)r.total=Math.max(r.total,slipNum(m[2]));
-    const ms=l.match(/^\s*(주문\s*금액|합\s*계)\s*[:：]?\s*(?:(\d{1,3})\s+)?(-?[\d,]+)\s*원?\s*$/); if(ms&&!r.menuSum){r.menuSum=slipNum(ms[3]); if(ms[2])r.cnt=+ms[2];}
+    const ms=l.match(/^\s*(주문\s*금액|합\s*계)\s*[:：]?\s*(?:(\d{1,3})\s+)?(-?[\d,]+)\s*원?\s*$/); if(ms&&!r.menuSum){r.menuSum=slipNum(ms[3]); r.sumOk=true; r.sumAll=/합/.test(ms[1]); if(ms[2])r.cnt=+ms[2];}
     const f=l.match(/^\s*배달\s*(료|팁|비)\s*[:：]?\s*([\d,]+)\s*원?\s*$/); if(f)r.fee=slipNum(f[2]);});
   // 메뉴 줄: "메뉴(명) 수량 금액" 머리줄 다음부터
   // 2026-12-10 '배민주문접수'로 바뀐 뒤 배민 머리줄은 "주문내역  수량  금액(원)", 옵션 금액은 "+0", "+1,000" 처럼 '+'가 붙어요.
-  let i=lines.findIndex(l=>/메뉴|주문\s*내역/.test(l)&&/수량/.test(l));
+  // 2027-01: 머리줄 이름이 또 바뀌어 못 찾으면 "이름  수량  금액" 모양의 첫 줄부터 읽고, 모양이 바뀐 것 같다고 꼭 알려요.
+  const META=/번호|주소|연락처|전화|일시|일자|시간|날짜|매장|가게|금액|합\s*계|배달\s*(료|팁|비)|결제|^\s*\(/;
+  let i=hi;
+  if(i<0&&!r.test){const k=lines.findIndex(l=>/^\S.*\S\s+\d{1,3}\s+(0|\d{1,3}(,\d{3})+|\d{3,6})\s*원?\s*$/.test(l)&&!META.test(l)); if(k>0){i=k-1; while(i>0&&lines[i].trim()&&!isDash(lines[i]))i--; r.warn.push("전표 모양이 바뀐 것 같아요");}}
+  const priced=i>=0&&(hi<0||!/수량\s*$/.test(lines[i])), bm2=r.src==="배민"&&(hi>=0&&/내역/.test(lines[hi])||lines.some(l=>/^\s*└.*\s\+[\d,]+$|주문\s*번호\s*[:：]\s*\w( \w){3}\s*$/.test(l))); // bm2: 새 '배민주문접수' 전표 (수량은 늘 이름 첫 줄에)
   if(i>=0){
     i++; if(i<lines.length&&isDash(lines[i]))i++;
     let cur=null;
@@ -3071,20 +3102,28 @@ function parseSlip(text){
     //   1인세트 (샌드위치반+샐러드반+음료) (1인분)
     //                                   1  11,000
     // 숫자만 있는 줄은 바로 앞 줄(메뉴 이름 또는 옵션)의 수량·금액이에요.
+    // 수량·금액 모양이 조금 바뀌어도 같은 모양으로 맞춰요: "x2  16,000" "2개  16,000원" "₩16,000" → "2  16,000", "[옵션] 이름" → "└ 이름"
+    const tidy=l=>l.replace(/[₩￦\\]\s*(?=\d[\d,]*\s*원?\s*$)/,"").replace(/^\s*\[옵션\]\s*/,"└ ")
+      .replace(r.src==="배민"&&/^\s*([-+ㄴ└·ㆍ•▶▷→>*]|\?\s|\[옵션\])|^\s{2,}/.test(l)?/$^/:/\s(?:[xX×]\s?(\d{1,3})|(\d{1,3})\s?(?:개|EA|ea)|\((\d{1,3})\))\s+(0|\d{1,3}(?:,\d{3})+|\d{3,6})\s*원?\s*$/,(t,a,b,c,p)=>"  "+(a||b||c)+"  "+p);
     const numOnly=l=>l.match(/^\s*(?:(\d{1,3})\s+)?(-?\d{1,3}(?:,\d{3})+|-?\d+)\s*원?\s*$/);
-    const isEnd=l=>isDash(l)||/^\s*(배달\s*(료|팁|비)|합\s*계|주문\s*금액|결제\s*금액|총|할인|쿠폰|\[)/.test(l);
+    // '할인 음료', '쿠폰 쿠키', '총각김치' 처럼 수량·금액이 있는 메뉴는 메뉴 끝이 아니에요
+    const isEnd=l=>isDash(l)||/^\s*(배달\s*(료|팁|비)|합\s*계|주문\s*금액|결제\s*금액|총\s*(결제|주문)?\s*(금액|합계|수량))/.test(l)||/^\s*(총|할인|쿠폰|\[)/.test(l)&&!/\S\s+\d{1,3}\s+[\d,]+\s*원?\s*$/.test(l);
     const nextAt=k=>{for(let j=k+1;j<lines.length;j++)if(lines[j].trim())return j; return -1;};
-    const nextLine=k=>{const j=nextAt(k); return j<0?"":lines[j];};
-    const qtyLine=l=>!/^\s*[-+ㄴ└·>*]/.test(l)&&/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/.test(l);
+    const nextLine=k=>{const j=nextAt(k); return j<0?"":tidy(lines[j]);};
+    const MARK=/^\s*([-+ㄴ└·ㆍ•▶▷→>*]|\?\s)\s*/;
+    // 옵션 줄인지: 줄 앞 표시. 배민은 옵션이 늘 └ 라서, └ 를 쓰는 전표의 "+ 음료 2개) (2인분)" 같은 '+' 줄은 윗줄 이름의 뒷부분이에요
+    let corner=false; if(r.src==="배민")for(let j=i;j<lines.length&&!isDash(lines[j]);j++)if(/^\s*[└ㄴ]/.test(lines[j]))corner=true;
+    const isOpt=l=>corner?/^\s*[└ㄴ]/.test(l):/^\s*([-+ㄴ└·ㆍ•▶▷→>*]|\?\s)/.test(l)&&!(r.src==="배민"&&/^\s*\+.*\S\s+\d{1,3}\s+[\d,]+\s*원?\s*$/.test(l));
+    const qtyLine=l=>!isOpt(l)&&/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/.test(l);
     let pre="", curAt=-1, optAt=-1, lastAt=-1;
     // 메뉴 이름 앞 꼬리표 "[new] 치폴레 새우&크래미 샌드위치" (2026-10-26 쿠팡이츠): '['로 시작해도 메뉴 끝이 아니에요.
     // 꼬리표 뒤에 글자가 이어질 때만 떼고, "[요기패스X 적용 주문]" 처럼 줄 전체가 괄호면 그대로 메뉴 끝이에요.
-    const tagRe=/^\s*\[[^\]]{1,12}\]\s*(?=\S)/;
+    const tagRe=/^\s*\[[^\]]{1,30}\]\s*(?=\S)/;
     for(;i<lines.length;i++){
-      let l=lines[i]; if(!l.trim())continue;
+      let l=tidy(lines[i]); if(!l.trim())continue;
       const raw=l.trim(), prevAt=lastAt; lastAt=i;
       // 꼬리표만 따로 한 줄 ("[new]" 다음 줄에 이름·수량): 꼬리표는 건너뛰어요
-      if(/^\s*\[[^\]]{1,12}\]\s*$/.test(l)){const nx=nextLine(i); if(nx&&!isEnd(nx)&&(qtyLine(nx)||/^\S/.test(nx)&&!numOnly(nx)&&!/^[-+ㄴ└·>*]/.test(nx)))continue;}
+      if(/^\s*\[[^\]]{1,12}\]\s*$/.test(l)){const nx=nextLine(i); if(nx&&!isEnd(nx)&&(qtyLine(nx)||/^\S/.test(nx)&&!numOnly(nx)&&!/^[-+ㄴ└·ㆍ•▶▷→>*]/.test(nx)))continue;}
       let tagged=false; if(tagRe.test(l)){l=l.replace(tagRe,""); tagged=true;}
       if(isEnd(l))break;
       const nm=numOnly(l);
@@ -3092,12 +3131,14 @@ function parseSlip(text){
       if(nm&&tagged&&nm[1]){if(cur){delete cur.wrap; delete cur.cut;} cur={name:"",qty:Math.max(1,+nm[1]),price:slipNum(nm[2]),opts:[],cut:true}; r.items.push(cur); curAt=i; continue;}
       if(nm){ // 앞 줄에서 넘어온 수량·금액
         const last=cur&&cur.opts[cur.opts.length-1];
-        if(cur&&cur.wrap){cur.qty=Math.max(1,+(nm[1]||1)); cur.price=slipNum(nm[2]); delete cur.wrap;}
+        if(cur&&cur.wrap){cur.qty=Math.max(1,+(nm[1]||1)); cur.price=slipNum(nm[2]); if(!nm[1])r.warn.push("'"+cur.name+"' 수량을 못 읽었어요"); delete cur.wrap;}
         else if(last&&!last.p)last.p=slipNum(nm[2]);
         continue;
       }
-      const m=l.match(/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/);
-      const mark=/^\s*[-+ㄴ└·>*]/.test(l);
+      let m=l.match(/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/);
+      // 이름이 숫자로 끝나고 금액이 없는 요기요 줄 ("- 샷 2          1"): 넓게 띄운 마지막 숫자가 수량이에요
+      if(m&&m[3]&&r.src==="요기요"){const g=l.match(/^(.*\S \d{1,3})\s{2,}(\d{1,3})$/); if(g)m=[l,g[1],g[2]];}
+      const mark=isOpt(l);
       // 이름 뒷부분만 다음 줄로 넘어온 줄 (수량·금액은 윗줄에 있어요). 줄 맨 앞부터 쓰고 수량이 없어요.
       //   [new] 치폴레 새우&크래미     1    9,000     (2026-10-26 쿠팡이츠)
       //   샌드위치
@@ -3113,7 +3154,7 @@ function parseSlip(text){
       //      세요)
       // 바로 윗줄이 옵션이고, 이 줄은 옵션 표시(+ - └)가 없고, 윗줄 괄호를 닫거나 / 윗줄이 칸을 꽉 채웠고 이 줄이 들여 써 있으면 이어 붙여요.
       {const lo=cur&&cur.opts[cur.opts.length-1];
-        if(lo&&optAt===prevAt&&!/^\s*[-+ㄴ└·>*]/.test(l)){
+        if(lo&&optAt===prevAt&&!/^\s*[-+ㄴ└·ㆍ•▶▷→>*]/.test(l)){
           const t=l.trim(), tm=t.match(/^(.*?\S)\s+(\d{1,3})\s+(-?[\d,]+)\s*원?$/), tx=tm?tm[1]:t;
           const open=(lo.v.match(/\(/g)||[]).length>(lo.v.match(/\)/g)||[]).length;
           const closes=open&&/\)/.test(tx)&&!/\(/.test(tx.split(")")[0])&&cw(tx)<=30;
@@ -3121,12 +3162,12 @@ function parseSlip(text){
           const indented=(lo.cut||r.src==="쿠팡이츠")&&(!m||lo.nonum)&&/^\s{2,}/.test(l)&&cw(tx)<=30;
           if(closes||indented){lo.v+=(r.src==="쿠팡이츠"||r.src==="요기요"?"":" ")+tx; if(tm&&!lo.p)lo.p=slipNum(tm[3]); delete lo.cut; delete lo.nonum; optAt=i; continue;}
         }}
-      const yo=r.src==="요기요";
-      if(!m&&!pre&&(yo?!/^\s*-\s/.test(l):(/^\S/.test(l)&&!/^[-+ㄴ└·>*]\s/.test(l)))){
+      const yo=r.src==="요기요"||bm2;
+      if(!m&&!pre&&(yo?!mark&&!/\s\+[\d,]+$/.test(l)||/^\+/.test(l)&&!/\s\+?[\d,]+$/.test(l):(/^\S/.test(l)&&!/^[-+ㄴ└·ㆍ•▶▷→>*]\s/.test(l)))){
         const t0=l.trim(), nx=nextLine(i), nxTaken=nx&&!isEnd(nx)&&(numOnly(nx)||qtyLine(nx)), ok=yo||!nxTaken||cw(raw)<=14, sep=yo?(/^\s/.test(l)?" ":""):" ";
         const lo=cur&&cur.opts[cur.opts.length-1];
         if(ok&&lo&&lo.cut&&optAt===prevAt){lo.v+=(r.src==="쿠팡이츠"?" ":sep)+t0; delete lo.cut; continue;}
-        if((ok||cur&&cur.name==="")&&cur&&!cur.wrap&&!cur.opts.length&&curAt===prevAt&&cur.cut){cur.name=(cur.name+sep+t0).trim(); delete cur.cut; continue;}
+        if((ok||cur&&cur.name==="")&&cur&&!cur.wrap&&!cur.opts.length&&curAt===prevAt&&cur.cut){cur.name=(cur.name+sep+t0).trim(); if(yo&&cw(t0)>=18)curAt=i; else delete cur.cut; continue;}
       }
       if(!m&&!mark&&!/^\s{2,}/.test(l)){ // 수량 없는 이름 줄 (옵션 표시 └ - + 가 없으면 메뉴예요)
         const l0=l.replace(/^new\s*\/\/\s*/i,"").trim(), nx=nextLine(i), name=(pre.endsWith("\u0000")?pre.slice(0,-1)+l0:(pre+" "+l0)).trim();
@@ -3138,42 +3179,67 @@ function parseSlip(text){
         if(nx&&!isEnd(nx)&&qtyLine(nx)){pre=name+(cw(l)>=40?"\u0000":""); continue;}
         // 이름 두 줄 + 수량·금액 셋째 줄: 다음 줄도 수량 없는 이름이고 그다음이 숫자만 있는 줄
         const j2=nextAt(i), n2=j2<0?"":nextLine(j2);
-        if(nx&&!isEnd(nx)&&/^\S/.test(nx)&&!/^[-+ㄴ└·>*]/.test(nx)&&!numOnly(nx)&&!qtyLine(nx)&&n2&&numOnly(n2)){pre=name+(cw(l)>=40?"\u0000":""); continue;}
+        if(nx&&!isEnd(nx)&&/^\S/.test(nx)&&!/^[-+ㄴ└·ㆍ•▶▷→>*]/.test(nx)&&!numOnly(nx)&&!qtyLine(nx)&&n2&&numOnly(n2)){pre=name+(cw(l)>=40?"\u0000":""); continue;}
         // 수량·금액을 못 찾은 메뉴: 앞 메뉴에 붙이지 않고 따로 넣고, 확인하라고 알려요
         cur={name,qty:1,price:0,opts:[]}; r.items.push(cur); r.warn.push("'"+name+"' 수량·금액을 못 읽었어요"); continue;
       }
-      const opt=/^\s*([-+ㄴ└·>*]|\s{2,})/.test(l);
-      const name=(m?m[1]:l).replace(/^\s*[-+ㄴ└·>*]\s*/,"").replace(/^new\s*\/\/\s*/i,"").trim();
+      const opt=mark||/^\s{2,}/.test(l)&&!/^\s*\+/.test(l);
+      const name=(m?m[1]:l).replace(opt?MARK:/^\s+/,"").replace(/^new\s*\/\/\s*/i,"").trim();
       if(!name)continue;
       if(opt&&cur){ // 옵션 줄: 배민은 "ㄴ 아보카도추가   2,500" 처럼 금액만 있어요
-        const t=l.replace(/^\s*[-+ㄴ└·>*]\s*/,"").trim(), two=t.match(/^(.*?\S)\s+(\d{1,3})\s+(-?[\d,]+)\s*원?$/), one=t.match(/^(.*?\S)\s+([-+]?[\d,]+)\s*원?$/);
+        const t=l.replace(MARK,"").trim(), two0=t.match(/^(.*?\S)(\s+)(\d{1,3})(\s+)(-?[\d,]+)\s*원?$/),
+          // "샷 2        500" 처럼 이름이 숫자로 끝나면 (한 칸 띄움 + 그 뒤 넓게) 앞 숫자는 이름이에요. 쿠팡이츠·네이버는 수량이 늘 있어서 그대로
+          two=two0&&!((r.src==="배민"||r.src==="요기요")&&two0[2].length<2&&two0[4].length>1)?[t,two0[1],two0[3],two0[5]]:null, one=t.match(/^(.*?\S)\s+([-+]?[\d,]+)\s*원?$/);
         const o=two?{v:two[1],p:slipNum(two[3])}:one?{v:one[1],p:r.src==="배민"?slipNum(one[2]):0}:{v:name,p:0,nonum:true};
         if((two||one)&&cw(o.v)>=24)o.cut=true; // 옵션 이름 칸이 꽉 찼으면 다음 줄에 이어질 수 있어요
         cur.opts.push(o); optAt=i; continue;}
       if(!m){ if(cur)cur.opts.push({v:name,p:0}); continue; }
       if(cur){delete cur.wrap; delete cur.cut;}
-      cur={name:(pre.endsWith("\u0000")?pre.slice(0,-1)+name:(pre+" "+name)).trim(),qty:Math.max(1,+m[2]),price:m[3]?slipNum(m[3]):0,opts:[]}; r.items.push(cur); pre=""; curAt=i;
+      cur={name:(pre.endsWith("\u0000")?pre.slice(0,-1)+name:(pre+" "+name)).trim(),qty:Math.max(1,+m[2]),price:m[3]?slipNum(m[3]):0,opts:[]}; r.items.push(cur); pre="";
+      if(priced&&!m[3])r.warn.push("'"+cur.name+"' 금액을 못 읽었어요"); curAt=i;
       if(cw(m[1])>=18||r.src==="쿠팡이츠"||r.src==="요기요")cur.cut=true; // 이름 칸이 꽉 찼으면 다음 줄에 이름이 이어질 수 있어요 (쿠팡이츠·요기요 메뉴는 늘 수량이 있어서 언제나)
     }
     r.items.forEach(it=>{if(it.wrap)r.warn.push("'"+it.name+"' 수량·금액을 못 읽었어요"); delete it.wrap; delete it.cut; it.opts.forEach(o=>{delete o.cut; delete o.nonum;});});
     // 스스로 맞춰 보기 (2026-10-25): 전표의 '주문금액 (개수) 금액'과 읽은 메뉴를 비교해서 다르면 확인하라고 알려요
     const amt=r.items.reduce((s,it)=>s+(it.price||0)+it.opts.reduce((t,o)=>t+(o.p||0),0),0);
     const qty=r.items.reduce((s,it)=>s+it.qty,0);
+    // 할인이 있으면 합계에서 할인을 뺀 값과도 맞춰 봐요 (요기요는 합계 하나에 배달료·할인이 다 들어 있어요)
+    const offs=[/^\s*(?!└)[^\d-]*할인[^\d-]*-\s*([\d,]+)\s*원?\s*$/,/할인[^\d-]*-\s*([\d,]+)\s*원?\s*$/].map(re=>lines.reduce((s,l)=>{const m=l.match(re); return s+(m?slipNum(m[1]):0);},0));
+    const sums=[0].concat(offs).flatMap(d=>r.sumAll?[amt-d,amt+r.fee-d]:[amt-d]);
     if(r.cnt&&r.cnt!==qty&&r.cnt!==r.items.length)r.warn.push("전표 메뉴 "+r.cnt+"개인데 "+qty+"개만 읽었어요");
-    if(r.menuSum&&amt!==r.menuSum&&amt+r.fee!==r.menuSum)r.warn.push("전표 금액 "+r.menuSum.toLocaleString("ko-KR")+"원과 읽은 금액 "+amt.toLocaleString("ko-KR")+"원이 달라요");
+    if(r.sumOk&&!sums.includes(r.menuSum))r.warn.push("전표 금액 "+r.menuSum.toLocaleString("ko-KR")+"원과 읽은 금액 "+amt.toLocaleString("ko-KR")+"원이 달라요");
+  }
+  // 조용히 틀리지 않게 (2027-01): 맞춰 볼 합계가 없거나(전표가 끊김), 글자가 깨졌거나, 수량으로 금액이 안 나눠지면 알려요
+  if(r.items.length&&!r.test){
+    if(priced&&!r.sumOk)r.warn.push("전표 합계를 못 읽었어요. 전표가 끊겼을 수 있어요");
+    if(r.items.some(i=>/\ufffd|^[!"#$%&'*+,\-.\/:;<=>?@\\^_`{|}~]|^\S{1,2}[+└]\s/.test(i.name)||i.opts.some(o=>/\ufffd/.test(o.v))))r.warn.push("글자가 깨져 들어왔어요");
+    r.items.forEach(it=>{const u=it.price/it.qty, mi=MENU_IDX[appMenuName(it.name)], b=mi&&pkey(it.name)===pkey(appMenuName(it.name))?mi.base:0; // 주문판 값과 2.5배 넘게 차이 나면 수량을 잘못 읽은 거예요
+      if(u%1||(b>=1000&&u&&(u>b*2.5||u<b*.4)))r.warn.push("'"+it.name+"' 수량·금액이 이상해요");});
+    if(!r.no)r.warn.push("주문번호를 못 읽었어요");
   }
   if(!r.items.length&&!r.test)r.warn.push("메뉴를 못 읽었어요");
   r.check=[...new Set(r.warn)].join(" · ");
   return r;
 }
 // 한 번에 들어온 전표 묶음 → 주문들 (고객용·매장용처럼 같은 주문 두 장은 하나로)
+// 읽다가 오류가 나도 버리지 않고 '전표 확인 필요'로 들어가게 (2027-01)
+function readSlip(text){
+  try{return parseSlip(text);}
+  catch(e){return {src:"배달앱",test:false,no:"",kind:"배달",addr:"",phone:"",memo:"",due:"",items:[],fee:0,total:0,raw:text.trim(),check:"전표를 읽다가 오류가 났어요"};}
+}
+// 같은 번호인데 메뉴도 금액도 다르면 다른 주문이에요 (앱이 바뀌어 엉뚱한 글자를 번호로 읽어도 주문을 버리지 않게)
+const slipSig=p=>p.items.map(i=>nsp(i.name)+"*"+i.qty).sort().join("|");
+const slipDiffers=(a,b)=>!!(a.total&&b.total&&a.total!==b.total&&a.sig&&b.sig&&a.sig!==b.sig);
 function slipsFrom(bytes){
-  const got=escSplit(bytes).map(escText).filter(t=>t.trim()).map(parseSlip);
+  const got=escSplit(bytes).map(escText).filter(t=>t.trim()).map(readSlip);
   const out=[];
   got.forEach(p=>{
-    const same=p.no&&out.find(o=>o.src===p.src&&o.no===p.no);
+    p.sig=slipSig(p);
+    const same=p.no&&out.find(o=>o.src===p.src&&o.no===p.no&&!o.cancel===!p.cancel&&!slipDiffers(o,p));
     if(!same){out.push(p);return;}
-    if(p.items.length>same.items.length||(p.items.some(i=>i.price)&&!same.items.some(i=>i.price))){const keep=Object.assign({},same); Object.assign(same,p); ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=keep[k];});}
+    // 두 장 중 경고 없이 읽힌 쪽, 금액이 있는 쪽을 써요
+    const has=q=>q.items.some(i=>i.price);
+    if((same.check&&!p.check&&p.items.length&&has(p)>=has(same))||p.items.length>same.items.length&&has(p)>=has(same)||(has(p)&&!has(same))){const keep=Object.assign({},same); Object.assign(same,p); ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=keep[k];});}
     else ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=p[k];});
     same.raw+="\n\n"+p.raw;
   });
@@ -3270,7 +3336,7 @@ function relayFlush(){
   const n=relay.pend.reduce((s,c)=>s+c.length,0); if(!n)return;
   const b=new Uint8Array(n); let o=0; relay.pend.forEach(c=>{b.set(c,o);o+=c.length;}); relay.pend=[];
   relayQueue(b,true).then(r=>{
-    if(r!=="ok"){toast(r==="noanswer"?"⚠️ 영수증 프린터가 대답이 없어서 배달앱 전표를 못 넘겼어요. 프린터를 보고 배달앱에서 다시 뽑아 주세요.":"⚠️ 배달앱 전표를 프린터(COM4)로 못 넘겼어요. 배달앱에서 다시 뽑아 주세요."); try{playChime();}catch(e){}}
+    if(r!=="ok")relayAlert("배달앱 전표가 종이로 안 나왔어요. "+(r==="noanswer"?"영수증 프린터가 대답이 없어요. 프린터를 보고 ":"프린터(COM4)로 못 넘겼어요. ")+"배달앱에서 다시 뽑아 주세요.");
   });
 }
 function relayGot(chunk){
@@ -3292,14 +3358,40 @@ async function relayStop(broken){
   try{if(relay.reader)await relay.reader.cancel();}catch(e){}
   await sleep(50);
   clearTimeout(relay.ptimer); relayFlush(); // 받아 둔 전표는 마저 프린터로
+  clearTimeout(relay.timer); relayJob(true); // 주문판에도 마저 (2027-01: 예전엔 막 받은 전표가 주문판에 안 들어갔어요)
   if(relay.rx)await relay.rx.close().catch(()=>{});
   relayLabel(); serLabel();
   if(broken&&was){toast("⚠️ 배달앱 전표 받기가 멈췄어요. '다시 켜기'를 눌러 주세요."); try{playChime();}catch(e){}}
   else if(!broken)toast("배달앱 전표 받기를 껐어요. 배달앱 프린터 설정을 COM4 로 돌려야 전표가 나와요.");
 }
-function relayJob(){
-  const n=relay.buf.reduce((s,c)=>s+c.length,0), b=new Uint8Array(n); let o=0; relay.buf.forEach(c=>{b.set(c,o);o+=c.length;}); relay.buf=[];
-  let got=[]; try{got=slipsFrom(b);}catch(e){return;}
+// 배달앱 전표에서 사람이 꼭 봐야 하는 일: 잠깐 뜨는 글(toast)은 바쁠 때 놓쳐서, '확인했어요'를 누를 때까지 주문 목록 위에 남겨요 (2027-01)
+var relayMisses=[];
+function relayAlert(text){
+  const id="rl:"+Date.now()+":"+relayMisses.length; relayMisses.push({id,text,at:Date.now()});
+  bellAdd({id,kind:"relay",text}); renderBell(); toast("⚠️ "+text); try{playChime();}catch(e){}
+}
+function renderMiss(){
+  const box=$("relayMiss"); if(!box||mode!=="counter")return;
+  const row=(text,...bs)=>{const d=el("div","m"); d.append(el("span",null,text),...bs.map(([t,f])=>{const b=el("button",null,t); b.type="button"; b.onclick=f; return b;})); return d;};
+  const bad=orders.filter(o=>o.from==="relay"&&o.check&&!o.checkOk&&!o.out);
+  box.replaceChildren(...(relayMisses||[]).map(m=>row("⚠️ "+hm(m.at)+" "+m.text,["확인했어요",()=>{relayMisses=relayMisses.filter(x=>x!==m); renderMiss();}])),
+    ...bad.map(o=>row("⚠️ "+o.src+(o.appNo?" "+o.appNo:"")+(o.no?" (#"+o.no+")":"")+" 주문을 종이 전표와 맞춰 보세요: "+o.check,["주문 보기",()=>openFull(o.id)],["확인했어요",()=>setCheckOk(o,true)])));
+  box.hidden=!box.children.length;
+}
+// 전표 끝(자르기 명령)이 아직 안 온 조각은 바로 읽지 않고 더 기다려요: 다 읽히면 4.5초, 덜 온 것 같으면 8초 (2027-01: 예전엔 1.5초만 끊겨도 반쪽만 읽었어요)
+function relayJob(force){
+  const n=relay.buf.reduce((s,c)=>s+c.length,0); let b=new Uint8Array(n), o=0; relay.buf.forEach(c=>{b.set(c,o);o+=c.length;}); relay.buf=[];
+  let got=[], pics=0;
+  try{
+    const open=escSplit(b).open;
+    if(open&&force!==true&&escText(open).trim()){
+      const p=readSlip(escText(open)), ok=p.test||(p.items.length&&!p.check);
+      if(Date.now()-relay.last<(ok?4500:8000)){relay.buf=[open]; b=b.slice(0,b.length-open.length); clearTimeout(relay.timer); relay.timer=setTimeout(relayJob,1000);}
+    }
+    got=slipsFrom(b);
+    pics=escSplit(b).filter(x=>{if(escText(x).trim())return false; for(let i=0;i<x.length;){const k=escLen(x,i)||1; if(k>200)return true; i+=k;} return false;}).length;
+  }catch(e){relayAlert("배달앱 전표를 읽다가 오류가 났어요. 종이 전표를 보고 주문이 들어왔는지 확인해 주세요."); return;}
+  if(pics)relayAlert("글자 없이 그림으로만 된 전표가 와서 못 읽었어요. 종이가 주문이면 직접 넣어 주세요.");
   if(!got.length)return;
   const real=got.filter(p=>!p.test);
   if(!real.length){toast("🛵 "+got[0].src+" 테스트 전표를 받아서 프린터로 넘겼어요. 잘 돼요! (주문판엔 안 넣어요)");return;}
@@ -3377,20 +3469,47 @@ function appItem(it){
   if(price)r.unit=Math.round(price/Math.max(1,r.qty));
   return {name:r.name,qty:r.qty,st:r.st,unit:r.unit||0,opts:ro,note:r.note||""};
 }
-async function addAppOrder(p){
-  if(!col){toast("🛵 "+p.src+" 전표는 프린터로 넘겼지만, 로그인이 안 돼 있어 주문판엔 못 넣었어요.");return;}
-  if(p.no&&orders.some(o=>o.src===p.src&&o.appNo===p.no)){toast("🛵 "+p.src+" "+p.no+" 는 이미 들어온 주문이라 다시 넣지 않았어요.");return;}
+// 배달앱 주문은 한 건씩 차례로 저장해요 (2027-01: 두 장이 같이 오면 주문번호 # 가 겹쳤어요).
+// 새로고침 직후라 로그인·오늘 주문 목록이 아직이면 기다렸다가 넣어요 (예전엔 그때 온 주문을 버렸어요).
+let appQ=Promise.resolve(), appLast={at:0,no:0};
+function addAppOrder(p){
+  const who=p.src+" "+(p.no||"주문"); p.at=Date.now();
+  const t=setTimeout(()=>{if(!col)relayAlert(who+": 로그인이 안 돼 있어 주문판에 아직 못 넣었어요. 로그인하면 저절로 들어가요. 그동안 종이 전표를 봐 주세요.");},10000);
+  appQ=appQ.then(async()=>{
+    for(let k=0;!col||(dbReady&&firstSnap&&!orders.length&&k<20);k++)await sleep(250);
+    clearTimeout(t); await appOrderIn(p);
+  }).catch(()=>{clearTimeout(t); relayAlert(who+" 주문을 주문판에 넣지 못했어요. 종이 전표를 보고 직접 넣어 주세요.");});
+  return appQ;
+}
+const sameAppNo=(o,p)=>o.src===p.src&&(p.no?o.appNo===p.no||(p.src==="배민"&&!!o.appNo&&Math.min(o.appNo.length,p.no.length)===4&&(o.appNo.endsWith(p.no)||p.no.endsWith(o.appNo))):!o.appNo&&!!o.raw&&o.raw===(p.raw||"").slice(0,4000));
+async function appOrderIn(p){
+  const who=p.src+" "+(p.no||"주문");
   relayClean();
   const items=p.items.map(appItem);
   if(!items.length)items.push({name:"전표 확인 필요 (메뉴를 못 읽었어요)",qty:1,st:"both",unit:0,opts:[],note:""});
   const food=items.reduce((s,i)=>s+i.unit*i.qty,0), digits=(p.phone||"").replace(/\D/g,"");
-  const body={day:today(),createdAt:Date.now(),no:nextNo(),org:"",dept:p.src,floor:"",guest:true,src:p.src,appNo:p.no||"",
+  const body={day:today(),createdAt:p.at||Date.now(),no:0,org:"",dept:p.src,floor:"",guest:true,src:p.src,appNo:p.no||"",
     due:p.due||"",kind:p.kind,memo:p.memo||"",items,fee:p.fee||0,total:p.total||food+(p.fee||0),
-    phone4:digits.slice(-4),phone:p.phone||"",addr:p.addr||"",raw:(p.raw||"").slice(0,4000),from:"relay",check:p.check||"",printedAt:Date.now(),done:{salad:false,sandwich:false}};
-  try{await fsw(col.add(body));
-    if(body.check){toast("⚠️ "+p.src+" 주문이 들어왔는데 전표와 다를 수 있어요. 종이 전표와 맞춰 보세요. ("+body.check+")"); try{playChime();}catch(e){}}
-    else toast("🛵 "+p.src+" 주문이 주문판에 들어왔어요.");}
-  catch(e){toast("🛵 "+p.src+" 주문을 주문판에 넣지 못했어요. 종이 전표를 보고 직접 넣어 주세요.");}
+    phone4:digits.slice(-4),phone:p.phone||"",addr:p.addr||"",raw:(p.raw||"").slice(0,4000),sig:(p.sig||"").slice(0,600),from:"relay",check:p.check||"",printedAt:Date.now(),done:{salad:false,sandwich:false}};
+  const same=orders.filter(o=>sameAppNo(o,p)), cur=same[0];
+  if(p.cancel){
+    relayAlert(who+" 취소 전표가 온 것 같아요. 종이를 보고, 취소가 맞으면 주문판에서 그 주문을 취소해 주세요.");
+    if(cur)return; body.check=["취소 전표 같아요",body.check].filter(Boolean).join(" · ");
+  } else if(cur){
+    // 반쪽만 읽혔던 주문을 배달앱에서 다시 뽑으면 새로 읽은 것으로 고쳐요 (손으로 고쳤거나 확인했거나 나간 주문은 그대로)
+    if(cur.check&&!cur.checkOk&&!cur.editedAt&&!cur.out&&!p.check&&p.items.length){
+      const {items,fee,total,memo,due,kind,phone,phone4,addr,raw,sig,appNo,done}=body;
+      if(await write(cur.id,ref=>ref.update({items,fee,total,memo,due,kind,phone,phone4,addr,raw,sig,appNo,done,check:"",editedAt:Date.now()})))toast("🛵 "+who+" 주문을 다시 뽑은 전표로 고쳤어요.");
+      else relayAlert(who+" 주문을 다시 뽑은 전표로 고치지 못했어요. 종이 전표를 보고 고쳐 주세요.");
+      return;}
+    if(!same.every(o=>slipDiffers(o,body))){toast("🛵 "+who+" 는 이미 들어온 주문이라 다시 넣지 않았어요.");return;}
+    if(p.check){relayAlert(who+" 번호로 내용이 다른 전표가 또 왔어요 ("+p.check+"). 종이 전표를 보고 다른 주문이면 직접 넣어 주세요.");return;}
+    body.check="같은 번호로 내용이 다른 주문이 또 왔어요";
+  }
+  body.no=Math.max(nextNo(),Date.now()-appLast.at<10000?appLast.no+1:0); appLast={at:Date.now(),no:body.no}; // 방금 넣은 주문이 목록에 아직 안 떴어도 번호가 안 겹치게
+  await fsw(col.add(body));
+  if(body.check){toast("⚠️ "+p.src+" 주문이 들어왔는데 전표와 다를 수 있어요. 종이 전표와 맞춰 보세요. ("+body.check+")"); try{playChime();}catch(e){}}
+  else toast("🛵 "+p.src+" 주문이 주문판에 들어왔어요.");
 }
 // 손님 주소·전화번호·전표 글자는 하루만: 지난 날 배달앱 주문에서 지워요
 let relayCleaned=false;
@@ -3481,7 +3600,7 @@ function bellSync(){ // 오늘 주문 중 전표 확인 경고가 있는 것
   });
 }
 function renderBell(){
-  bellSync();
+  bellSync(); renderMiss();
   const unread=bellNotes.filter(n=>!n.read).length, bn=$("bellN");
   if(bn){bn.hidden=!unread; bn.textContent=unread>9?"9+":String(unread);}
   const box=$("bellList"); if(!box||$("bellPanel").hidden)return;
