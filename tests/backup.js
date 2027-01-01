@@ -55,6 +55,11 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
   eq(r.month,[9,false],"달 백업: 그 달 9건, 배달앱 손님 주소 없음"); eq(r.full,[true,1],"전체 백업: 모든 주문, 주소는 오늘 배달 것만");
   eq(r.scrub,[false,"010",2,1,true],"지난 날 백업 파일: 배달앱 손님 주소·전화만 지우고 나머지는 그대로"); eq(r.prune,[0,true],"30일 지난 백업은 지우고 다른 파일은 안 건드림");
   eq(r.cleanOff,null,"끊겼을 때: 손님 주소 지우기를 한 걸로 안 적음"); eq(r.cleanOn,[false,false,true,true],"연결되면 지난 날 것만 지움");
+  // 7) 진짜 subscribe() 가 '다 받았다'(bkGot) 표시를 하는지: 빠지면 백업이 조용히 멈춰요 (다른 수정과 합칠 때 빠지지 않게 지켜요)
+  const sub=await pg.evaluate(async()=>{
+    const cbs=[], q={where:()=>q,onSnapshot:(a,b)=>{cbs.push(typeof a==="function"?a:b); return ()=>{};}}, s={docs:[],metadata:{fromCache:false},docChanges:()=>[]};
+    col=q; Object.assign(bkGot,{o:true,r:true}); subscribe(); const before=[bkGot.o,bkGot.r]; cbs.forEach(f=>f(s)); return [before,[bkGot.o,bkGot.r]];});
+  eq(sub,[[false,false],[true,true]],"주문·예약 목록을 받으면 백업을 시작해요");
   const esc=await pg.evaluate(()=>{const mk=s=>slipBytes({id:"z",day:today(),createdAt:1,no:1,org:"기타",dept:"과"+s,kind:"배달",memo:s,items:[{name:"메뉴"+s,qty:1,unit:1,st:"both",opts:[{g:"a",v:s}],note:s}],total:1,addr:s,phone:s}); const n=x=>[...x].filter(c=>c<32&&c!==10).length; return [n(mk("")),n(mk("\x1bp\x00\x1dV\x00"))];});
   ok(esc[0]===esc[1],"이름에 섞인 프린터 명령 글자는 프린터로 안 보내요 ("+esc+")");
   ok(!errs.length,"화면 오류 없음"+(errs.length?" — "+errs.join(" | "):""));
