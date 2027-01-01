@@ -3937,7 +3937,7 @@ function ledWatch(a){
   names.forEach(nm=>{const q=from?col.where("dept","==",nm).where("day",">=",from):col.where("dept","==",nm);
     offs.push(q.onSnapshot({includeMetadataChanges:true},s=>{
       if(ledWatching.get(a.k)!==w)return;
-      srv[nm]=!s.metadata.fromCache;
+      srv[nm]=!(s.metadata&&s.metadata.fromCache);
       if(got[nm]&&!s.docChanges().length){const e=ledOrd.get(a.k); if(e&&names.every(n=>got[n]))e.srv=names.every(n=>srv[n]); return;} // 내용은 그대로, 저장소 확인만 됐어요
       got[nm]=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>ledKey({org:o.org,name:o.dept})===a.k);
       if(names.every(n=>got[n]))ledOrd.set(a.k,{from,srv:names.every(n=>srv[n]),list:[].concat(...names.map(n=>got[n]))}); ledRefresh();
