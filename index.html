@@ -4135,9 +4135,10 @@ function ledKeep(){const v=(ledView||"")+"/"+(ledNewDept?ledKey(ledNewDept):""),
   return ()=>k.forEach(([i,t])=>{const e=$(i); if(!e||e.value===t)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===t))return; e.value=t; if(i==="ledSearch")e.oninput(); if(i==="ledFixAmt"){const d=e.closest("details"); if(d)d.open=true;}});}
 const ledDone=()=>{ledDrawn=""; ledFixSg=null;}; // 적기를 눌렀으면 칸을 비워요
 function renderLed(){
-  const body=$("ledBody"), foc=document.activeElement&&/^led(Pay|FixAmt|StartAmt|Search)/.test(document.activeElement.id)?document.activeElement.id:"", back=ledKeep(); body.replaceChildren();
+  const body=$("ledBody"), ae=document.activeElement, foc=ae&&/^led(Pay|FixAmt|StartAmt|Search|Bulk)/.test(ae.id)?[ae.id,ae.selectionStart,ae.selectionEnd]:null, keep=ledKeep(); body.replaceChildren();
+  const back=()=>{keep(); const e=foc&&$(foc[0]); if(e){e.focus(); try{if(foc[1]!=null)e.setSelectionRange(foc[1],foc[2]);}catch(x){}}}; // 치던 자리(커서)도 그대로
   const a=ledView&&ledAcc(ledView);
-  if(a){renderLedOne(body,a); back(); if(foc&&$(foc))$(foc).focus(); return;}
+  if(a){renderLedOne(body,a); back(); return;}
   ledView=null;
   body.append(el("p","calnote","종이 장부가 진짜고, 이건 확인용이에요. 과에서 주문을 넣으면 그 과 잔액에서 바로 빠져요 (💳 카드·일반 손님·배달앱 주문은 빼요). 과가 아닌 일반인도 이름으로 올릴 수 있어요 (개인). − 는 받을 돈, + 는 미리 받은 돈이에요. 학교는 후불이라 시킬 때마다 더해 쌓이고(+ 가 받을 돈) 입금하면 빠져요. 과를 누르면 입금을 적고 내역을 봐요."));
   const order=allDepts().map(ledKey);
@@ -4185,7 +4186,7 @@ function renderLed(){
   if(ledNoIdx&&ledIdxUrl){const n=el("div","ledbox"); n.append(el("div","s","⚠️ 저장소 읽기를 줄이는 설정(색인)이 아직 없어요. 가게 구글 계정으로 아래 링크를 열고 '색인 만들기'(저장)를 눌러 주세요. 몇 분 뒤 저절로 적용돼요."));
     const a=el("a","linkbtn strong","색인 만들기 열기"); a.href=ledIdxUrl; a.target="_blank"; a.rel="noopener"; a.style.justifySelf="start"; n.append(a); body.prepend(n);}
   body.prepend(box); // 과 잔액 시작하기는 맨 위 (선정님 요청 2026-11-03)
-  body.append(ledBulkBox()); back(); if(foc&&$(foc))$(foc).focus();
+  body.append(ledBulkBox()); back();
 }
 // 📋 장부 현황 한꺼번에 맞추기 (선정님 요청 2026-11-03): "도시과 +148,500" 처럼 한 줄에 하나씩 붙여 넣으면
 // 같은 과는 그대로, 다른 과는 그 금액으로 다시 맞추고, 처음 보는 과는 그 금액으로 시작해요.
