@@ -126,9 +126,9 @@ async function mix(s,SEED,N,conc){ const r=rng(SEED);
   else {sim+=r.i(1,9)*60e3+r.i(1,59999); for(const d of devs)await d.ev(v=>window.__setOff(v),off());}
   if(opN%25===0){await settle(); for(const d of devs)await d.ev(()=>{ledRoll.force=true; return ledRoll();}); await new Promise(x=>setTimeout(x,15)); const ld=s.ledger(); cp=ld&&ld.cpDay||null;}
   try{
-   if(conc){ if(r()<.1){const d=r.p(devs); await d.net(d.offline);} if(r()<.5)await Promise.all(devs.map(d=>op(d,used))); else await op(r.p(devs),used); }
+   if(conc){ if(r()<.1){const d=r.p(devs); await d.net(d.offline);} if(r()<.5){const rs=await Promise.allSettled(devs.map(d=>op(d,used))), x=rs.find(y=>y.status==='rejected'); if(x)throw x.reason;} else await op(r.p(devs),used); }
    else {await op(r.p(devs),used); await settle();}
-  }catch(e){ if(conc&&/(오늘 주문에|줄|목록에|내역에|예약|입금) 없음/.test(e.message)){cnt.못봄=(cnt.못봄||0)+1; for(const d of devs)await d.ev(()=>{if(typeof editing!=='undefined'&&editing)stopEdit(); closeRes(true); closeSummary(); closeLed(); document.getElementById('resListOverlay').hidden=true;}); continue;} err('동작 실패',{m:String(e.message).split('\n')[0],log:log.slice(-3)}); if(bad.length>12)break; for(const d of devs)if(!d.offline)await d.reload(); }
+  }catch(e){ if(conc&&/(오늘 주문에|줄|목록에|내역에( 주문)?|예약|입금) 없음/.test(e.message)){cnt.못봄=(cnt.못봄||0)+1; for(const d of devs)await d.ev(()=>{if(typeof editing!=='undefined'&&editing)stopEdit(); closeRes(true); closeSummary(); closeLed(); document.getElementById('resListOverlay').hidden=true;}); continue;} err('동작 실패',{m:String(e.message).split('\n')[0],log:log.slice(-3)}); if(bad.length>12)break; for(const d of devs)if(!d.offline)await d.reload(); }
   if(opN%(conc?10:6)===0){if(await check(opN%30===0)==='stop')break;}
   if(bad.length>15)break;
  }

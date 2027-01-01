@@ -37,7 +37,7 @@
     get:async()=>snapDoc(p,view.get(p)),onSnapshot:(a,b)=>listen({doc:p,find:()=>view.has(p)?[[p,view.get(p)]]:[]},a,b)});
   const query=(c,fl)=>({where:(f,o,v)=>query(c,fl.concat([[f,o,v]])),get:async()=>{const docs=find(c,fl).map(([p,d])=>snapDoc(p,d)); return {docs,size:docs.length,forEach:f=>docs.forEach(f)};},onSnapshot:(a,b)=>listen({find:()=>find(c,fl)},a,b)});
   const coll=c=>Object.assign(query(c,[]),{doc:id=>docRef(c+"/"+(id||window.__dev+(++nid))),add:async v=>{const r=docRef(c+"/"+window.__dev+Date.now().toString(36)+(++nid)); await r.set(v); return r;}});
-  const fs={settings(){},enablePersistence:async()=>{},collection:coll,
+  const fs={peek:memo=>([...view].find(([p,d])=>p.startsWith("orders/")&&d.memo===memo)||[])[1],settings(){},enablePersistence:async()=>{},collection:coll,
     waitForPendingWrites:async()=>{while(queue.length)await new Promise(r=>setTimeout(r,2));},
     batch:()=>{const w=[]; return {set(r,v,o){w.push({p:r.path,t:o&&o.merge?"merge":"set",v:clean(v)}); return this;},update(r,v){w.push({p:r.path,t:"update",v:clean(v)}); return this;},delete(r){w.push({p:r.path,t:"del"}); return this;},commit:()=>write(w)};},
     async runTransaction(f){ for(let i=0;i<5;i++){ if(offline)throw Object.assign(new Error("offline"),{code:"unavailable"}); const s=await window.__srv({do:"read"}), m=new Map(s.all), w=[];
