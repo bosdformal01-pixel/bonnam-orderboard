@@ -283,10 +283,13 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         const mk=(id,org,dept,day,at,more)=>Object.assign({id,day,createdAt:at,no:1,org,dept,floor:"",kind:"포장",items:[{name:"햄에그샌드위치",qty:1,unit:7000,st:"sandwich",opts:[],note:""}],total:7000,fee:0,done:{salad:true,sandwich:true},out:true},more);
         const old=mk("e1","동구청","총무과",y,now-24*H), fut=mk("e2","동구청","총무과",daysAgo(-3),now-H,{reserved:true,due:"10:00",pay:"장부",out:false});
         col={add:async()=>({id:"x"}),doc:id=>({update:async u=>{ups.push([id,u]); if(id==="e1"){Object.assign(old,u); ledRefresh();}}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
-        deptCol={doc:()=>({set:async v=>{doc=v;}})};
+        // 바뀐 줄만 빼고 넣는 저장 (2027-01-02 ledPut) 흉내
+        const keepFb=window.firebase; window.firebase={firestore:{FieldValue:{arrayUnion:(...v)=>({add:v}),arrayRemove:(...v)=>({rm:v})}}};
+        const ledRef={firestore:{batch:()=>{const w=[]; return {set:(r,v)=>w.push(v),commit:async()=>w.forEach(v=>["acc","pays"].forEach(f=>{if(!v[f])return; doc[f]=v[f].rm?doc[f].filter(x=>!v[f].rm.some(y=>JSON.stringify(x)===JSON.stringify(y))):doc[f].concat(v[f].add);}))};}}}; deptCol={doc:()=>ledRef};
         orders=[]; resOrders=[fut]; resetForm(); $("sumOverlay").hidden=true;
         led={acc:[{k:"동구청|총무과",org:"동구청",name:"총무과",floor:"",start:100000,startAt:now-9*24*H},{k:"학교|시험학교",org:"학교",name:"시험학교",floor:"",start:0,startAt:now-70*24*H}],
           pays:[{id:"p1",k:"동구청|총무과",amt:450000,at:now-2*24*H,memo:"계좌이체"},{id:"p2",k:"학교|시험학교",amt:30000,at:now-2*H,memo:"",mon:ymOf(now)}],cpDay:null};
+        doc={acc:led.acc.slice(),pays:led.pays.slice()}; ledRaw={acc:led.acc.slice(),pays:led.pays.slice()};
         ledOrd.set("동구청|총무과",{from:"",list:[old,fut]}); ledOrd.set("학교|시험학교",{from:"",list:[]});
         const keepW=ledWatch; ledWatch=()=>{};
         openLed(); ledView="동구청|총무과"; renderLed();
@@ -307,11 +310,35 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         // 4) 학교(후불): 다른 달 치로
         ledView="학교|시험학교"; renderLed(); btn("입금").click(); const s=$("ledPayEdMon"), first=s.options[0].value; s.value=first; s.onchange(); document.querySelector("#ledPayEdit .strong").click(); await wait(50);
         r.mon=[doc.pays.find(x=>x.id==="p2").mon===first,first!==ymOf(now),doc.pays.find(x=>x.id==="p2").amt];
-        closeLed(); led=keep; deptCol=keepDept; ledWatch=keepW; window.confirm=keepCf; orders=[]; resOrders=[]; resetForm(); return r;
+        closeLed(); led=keep; deptCol=keepDept; window.firebase=keepFb; ledRaw={acc:[],pays:[]}; ledWatch=keepW; window.confirm=keepCf; orders=[]; resOrders=[]; resetForm(); return r;
       });
       ok(le.n===3&&le.bal0==="+543,000원"&&le.edit.join()==="e1,true,주문 고치기"&&le.guard.join()==="e1,false,false"&&le.saved&&le.saved.join()==="e1,14000"&&le.back.join()==="true,동구청|총무과,"&&le.bal1==="+536,000원","외상 잔액 내역: 주문 고치기 → 저장하면 보던 내역으로, 잔액도 바뀜 ("+JSON.stringify(le)+")");
       ok(le.res.join()==="true,e2,true"&&le.resBack.join()==="false,true,동구청|총무과","외상 잔액 내역: 예약은 예약 창에서 고치고 돌아옴");
       ok(le.pre==="450,000"&&le.keep.join()==="400,000,true"&&le.pay.join()==="400000,현금,true,2,2"&&le.bal2==="+486,000원"&&/450,000원 → 400,000원/.test(le.ask)&&le.closed&&le.mon.join()==="true,true,30000","외상 잔액 내역: 입금 금액·메모·몇 월 치 고치기, 다시 그려도 적던 것 그대로");
+      // 개인으로 올린 동구의회·희망돌봄과를 동구청 장부로 (2026-12-30): 잔액·입금·예전 주문 그대로, 다른 개인은 안 건드림, 저장소의 최신 장부로 저장
+      const mv=await pg.evaluate(async()=>{
+        const wait=ms=>new Promise(r=>setTimeout(r,ms)), clone=x=>JSON.parse(JSON.stringify(x)), now=Date.now(), H=3600e3, keep=led, keepDept=deptCol, keepCol=col, keepC=customDepts, r={}; let sets=0;
+        const ac=(org,name,start)=>({k:org+"|"+name,org,name,floor:"",start,startAt:now-5*H});
+        const cache={acc:[ac("개인","동구의회",300000),ac("개인","희망돌봄과",-20000),ac("개인","홍길동",50000),ac("개인","생과고",10000),ac("동구청","총무과",1000)],pays:[{id:"a",k:"개인|동구의회",amt:100000,at:now-4*H,memo:""}],cpDay:null};
+        const server=clone(cache); server.pays.push({id:"b",k:"개인|희망돌봄과",amt:70000,at:now-H,memo:"새 입금"}); let doc=server; // 이 기기엔 아직 없는 입금
+        const o=(id,org,dept,total)=>({id,day:today(),createdAt:now-2*H,no:1,org,dept,floor:"",kind:"포장",items:[],total});
+        const all=[o("o1","개인","동구의회",30000),o("o2","동구청","동구의회",5000),o("o3","개인","희망돌봄과",8000),o("o4","개인","홍길동",7000)];
+        const q=f=>({where:(a,op,v)=>q(op==="=="?x=>f(x)&&x[a]===v:op==="in"?x=>f(x)&&v.includes(x[a]):x=>f(x)&&x[a]>=v),onSnapshot:(a,b)=>{const cb=typeof a==="function"?a:b; setTimeout(()=>cb({docs:all.filter(f).map(x=>({id:x.id,data:()=>x}))}),0); return ()=>{};},get:async()=>({docs:[]})});
+        col=q(()=>true); const ref={set:async()=>{sets++;}}; ref.firestore={runTransaction:async f=>f({get:async()=>({exists:true,data:()=>clone(doc)}),set:(x,v)=>{sets++; doc=clone(v);}})}; deptCol={doc:()=>ref,add:async()=>({id:"d"})};
+        customDepts=[{_id:"1",org:"개인",name:"동구의회"},{_id:"2",org:"개인",name:"희망돌봄과"},{_id:"3",org:"개인",name:"홍길동"}];
+        ledMigrated=false; ledFromSnap({docs:[{id:"_ledger",data:()=>clone(cache)}]}); r.now=led.acc.map(a=>a.k).join(); await wait(60);
+        r.saved=doc.acc.map(a=>a.k+":"+a.start).join(); r.pays=doc.pays.map(p=>p.id+":"+p.k+":"+p.amt).join(); r.sets=sets;
+        ledFromSnap({docs:[{id:"_ledger",data:()=>clone(doc)}]}); await wait(60); r.again=sets;
+        const bal=k=>ledCalc(ledAcc(k)).bal; r.bal=[bal("동구청|동구의회"),bal("동구청|희망돌봄과"),bal("개인|홍길동")];
+        r.find=["동구의회","희망돌봄","ㅎㅁㄷㅂ"].map(t=>matchDepts(t).filter(d=>/동구의회|희망돌봄과/.test(d.name)).map(d=>d.org+" "+d.name).join("+")); r.person=matchDepts("홍길동").map(d=>d.org).join();
+        r.label=[deptLabel(all[0]),deptLabel(all[3])]; pickDept({org:"개인",name:"희망돌봄과"}); r.pick=draft.dept.org+"|"+draft.dept.name; resetForm();
+        r.post=ledPost(ledAcc("동구청|동구의회"));
+        led=keep; deptCol=keepDept; col=keepCol; customDepts=keepC; ledMigrated=false; ledWatching.clear(); ledOrd.clear(); return r;
+      });
+      const K="동구청|동구의회,동구청|희망돌봄과,개인|홍길동,개인|생과고,동구청|총무과";
+      ok(mv.now===K&&mv.saved==="동구청|동구의회:300000,동구청|희망돌봄과:-20000,개인|홍길동:50000,개인|생과고:10000,동구청|총무과:1000"&&mv.pays==="a:동구청|동구의회:100000,b:동구청|희망돌봄과:70000"&&mv.sets===1&&mv.again===1,"개인 → 동구청 장부: 두 곳만 옮기고, 다른 기기에서 넣은 입금도 안 잃고, 한 번만 저장 ("+JSON.stringify(mv)+")");
+      ok(mv.bal.join()==="365000,42000,43000"&&!mv.post,"개인 → 동구청 장부: 예전(개인)·새(동구청) 주문 다 세어 잔액 그대로");
+      ok(mv.find.join()==="동구청 동구의회,동구청 희망돌봄과,동구청 희망돌봄과"&&mv.person==="개인"&&mv.label.join()==="동구청 동구의회,개인 홍길동"&&mv.pick==="동구청|희망돌봄과","개인 → 동구청 장부: 과 찾기에 한 번만, 주문·전표엔 동구청으로");
       // 예약 목록에서 전표 뽑기 (2026-12-03): 🖨 전표 버튼, 오늘 아닌 예약은 전표에 날짜도
       const rp=await pg.evaluate(async()=>{
         const wait=ms=>new Promise(r=>setTimeout(r,ms)), out=[], d=daysAgo(-3);

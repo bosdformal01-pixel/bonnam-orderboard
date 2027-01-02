@@ -46,7 +46,7 @@ button{cursor:pointer}
 .bell.ring{animation:bellr 1s ease-in-out 3}
 @keyframes bellr{0%,100%{transform:rotate(0)}25%{transform:rotate(-15deg)}75%{transform:rotate(15deg)}}
 .topr{margin-left:auto;display:flex;align-items:center;gap:10px}.topr .clock{margin-left:0}
-.bellpanel{position:fixed;top:64px;right:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 12px}
+.bellpanel{position:fixed;top:64px;right:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--paper);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 12px}
 .bphead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.bphead b{margin-right:auto;font-size:1.1rem}
 .bnote{border-top:1px solid var(--line,#eee);padding:8px 0;display:flex;gap:8px;align-items:flex-start}
 .bnote.unread .bt{font-weight:700}.bnote .bt{flex:1;overflow-wrap:anywhere}.bnote .bm{color:var(--muted,#777);font-size:.85rem;margin-top:2px}
@@ -66,8 +66,8 @@ button{cursor:pointer}
 .pqwarn .row{display:flex;gap:8px;align-items:stretch}
 .pqwarn .submit{flex:1;width:auto;font-size:1rem;padding:10px}
 .pqwarn .submit.sure{background:var(--late);color:var(--on-accent)}
-.pqbadge{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:57;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100vw - 32px)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100% - 32px)}
+.pqbadge{pointer-events:none;position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:57;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100% - 32px);pointer-events:none}
 main{max-width:1280px;margin:0 auto}
 
 /* counter */
@@ -231,6 +231,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .lhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .relaywarn{background:var(--late-soft);border:2px solid var(--late);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:1.05rem}
 .relaywarn button{font:inherit;font-weight:700;margin-left:8px;padding:6px 12px;border-radius:8px;border:0;background:var(--btn);color:var(--btn-ink);cursor:pointer}
+.relaywarn .m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0} .relaywarn .m+.m{margin-top:8px;border-top:1px solid var(--late);padding-top:8px} .relaywarn .m span{flex:1 1 260px}
 .relaywarn .s{margin-top:4px;font-size:.95rem}
 .apptag{display:inline-block;padding:1px 9px;border-radius:999px;background:#5b6470;color:#fff;font-size:.85rem;font-weight:700;white-space:nowrap;line-height:1.5}
 /* 주문 경로 색 딱지 (2026-10-22 선정님 요청): 앱마다 그 앱 색깔 */
@@ -340,6 +341,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .pov .pr input{width:6em;text-align:right;font-variant-numeric:tabular-nums}
 .pov .pr.chg{background:#fff1b8;border-radius:8px;padding:2px 6px}
 .pov .pr .was{color:var(--muted);font-size:.8rem}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pov{background:var(--bg)} :root:not([data-theme="light"]) .pov .pr.chg{background:var(--sand-soft)}}
 .pov .note{color:var(--muted);font-size:.8rem}
 .chip small s{opacity:.6;margin-left:3px}
 #optAdd{position:sticky;bottom:8px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
@@ -355,7 +357,8 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .ticket.new{box-shadow:0 0 0 4px var(--stc)}
 @media (prefers-reduced-motion:no-preference){.ticket.new{animation:pulse 1.2s ease-in-out 3}}
 @keyframes pulse{50%{box-shadow:0 0 0 10px transparent}}
-.ticket .due{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-right:64px}
+.ticket .due{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ticket .kind+.due{margin-top:9px} /* '25분 지남' 이 오른쪽 위 주문번호 딱지와 겹쳐서 조금 내려요 */
 .ticket .due b{font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
 .ticket .due span{font-weight:700;color:var(--muted)}
 .ticket.late .due span{color:var(--late)}
@@ -430,14 +433,14 @@ details.done summary{cursor:pointer;font-weight:600;color:var(--muted);margin-bo
 :root[data-theme="dark"]{--res:#b39cf5;--res-soft:#2a2340}
 .fhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .fhead h2{margin:0!important}
-.fhead .resbtn{background:var(--res);border-color:var(--res);color:#fff;font-size:1rem;padding:7px 14px}
+.fhead .resbtn{background:var(--res);border-color:var(--res);color:var(--on-accent);font-size:1rem;padding:7px 14px}
 .resbox select{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:1.2rem;font-variant-numeric:tabular-nums}
 input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:1.2rem;font-variant-numeric:tabular-nums}
 .resbox{border:2px solid var(--res);background:var(--res-soft);border-radius:10px;padding:12px 12px 0;margin-bottom:14px}
 .resbox .chips{margin-top:2px}
 .reshint{font-weight:700;color:var(--res);min-height:1.5em}
 .resbox input.need{border-color:var(--late);background:var(--late-soft)}
-.restag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.8rem;font-weight:800;background:var(--res);color:#fff;white-space:nowrap}
+.restag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.8rem;font-weight:800;background:var(--res);color:var(--on-accent);white-space:nowrap}
 .ticket.isres{border-color:var(--res)}
 .chk{background:#fde8e6;color:#b42318;border:2px solid #e5484d;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;overflow-wrap:anywhere}
 .chk button{margin-left:8px}
@@ -669,6 +672,7 @@ input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:
   </section>
   <section class="panel" aria-labelledby="lTitle">
     <div class="lhead"><h2 id="lTitle">오늘 주문</h2><button type="button" class="linkbtn" id="sumBtn">📋 마감 요약 · 달력</button><button type="button" class="linkbtn" id="bkBtn" style="margin-left:0" title="주문·외상 장부를 이 컴퓨터에 저장">💾 백업</button><button type="button" class="linkbtn" id="soundBtn2" style="margin-left:0">🔔 알림음 켜기</button><button type="button" class="linkbtn" id="slipWBtn" style="margin-left:0" title="영수증 프린터 종이 폭">🖨 전표 종이 79mm</button><button type="button" class="linkbtn" id="slipQBtn" style="margin-left:0" title="모든 전표 맨 아래에 네이버 주문·인스타 QR 찍기">🔳 전표 QR 꺼짐</button><button type="button" class="linkbtn" id="serBtn" style="margin-left:0" title="영수증 프린터(COM4)에 연결">🔌 영수증 프린터 연결하기</button><button type="button" class="linkbtn" id="relayBtn" style="margin-left:0" title="배민·요기요·쿠팡이츠·네이버 전표를 받아 프린터로 넘기고 주문판에 넣어요">🛵 배달앱 전표 받기 꺼짐</button><span class="kf" role="group" aria-label="포장/배달만 보기"><button type="button" class="linkbtn" data-kf="">전체</button><button type="button" class="linkbtn" data-kf="포장">포장만</button><button type="button" class="linkbtn" data-kf="배달">배달만</button></span></div>
+    <div class="relaywarn" id="relayMiss" role="alert" hidden></div>
     <div class="relaywarn" id="relayWarn" hidden><b>⚠️ 배달앱 전표 받기가 멈췄어요.</b> 지금은 배민·요기요·쿠팡이츠·네이버 전표가 종이로 안 나와요. <button type="button" id="relayRetry">다시 켜기</button><div class="s">급하면: 배달앱 프린터 설정을 COM4 로 돌리면 바로 원래대로 나와요.</div></div>
     <div class="olist" id="orderList"><p class="empty">오늘 들어온 주문이 아직 없어요. 왼쪽에서 첫 주문을 넣으면 여기와 태블릿에 바로 떠요.</p></div>
     <details class="done" id="outWrap" hidden>
@@ -1056,7 +1060,8 @@ const DEPTS=[
   ["2층",["총무과","회계과","구청장실","부구청장실","국장실","상황실","대강당","소회의실"]],
   ["3층",["기획예산실","교육정책과","자치행정과","문화체육과","재난안전상황실","프레스센터","영상회의실","상설감사장","통계자료실","통신실","공무원노조사무실","공무직노조사무실","한국자유총연맹(동구지회)","예비군기동대","예비군지역대"]],
   ["4층",["공원녹지과","안전총괄과","건설과","도시과","교통행정과","교통행정과 지도계","전산실"]],
-  ["5층",["경제정책과","노사외국인지원과","관광과","해양수산과","환경위생과","중강당"]]]},
+  ["5층",["경제정책과","노사외국인지원과","관광과","해양수산과","환경위생과","중강당"]],
+  ["",["동구의회","희망돌봄과"]]]}, // 2026-12-30 장부 추가 (층은 아직 몰라요)
  {org:"동구청 별관",floors:[
   ["1층",["세무1과","세무2과","자원순환과"]],
   ["2층",["CCTV관제센터"]],
@@ -1092,8 +1097,43 @@ const minsTo=hm=>{if(!hm)return null;const[h,m]=hm.split(":").map(Number);const 
 function fsw(p,ms){return new Promise((res,rej)=>{let done=false; const t=setTimeout(()=>{if(!done){done=true;res("local");netCheck();}},ms||2500);
   Promise.resolve(p).then(()=>{if(!done){done=true;clearTimeout(t);res("ok");}},e=>{if(!done){done=true;clearTimeout(t);rej(e);} else toast("⚠️ 이 기기에 저장해 둔 변경을 저장소에 올리지 못했어요. 주문을 다시 확인해 주세요.");});});}
 const LOCAL_NOTE=" (인터넷이 끊겨 이 컴퓨터에 먼저 저장했어요. 연결되면 태블릿에 떠요)";
+/* ---------- 바쁠 때 화면이 바뀌어도 잘못 눌리지 않게 (2027-01-02) ----------
+   1) 누르고 있는 동안 새 주문이 오면 화면은 손을 뗀 뒤에 다시 그려요. 전에는 누르던 단추가 사라져서 눌러도 아무 일이 없었어요.
+   2) 카드가 막 밀려 올라온 자리를 누르면 (0.35초 안) 다른 주문이 눌리는 거라 한 번 걸러요.
+   3) 안 바뀐 카드는 그대로 두고 바뀐 것만 갈아 끼워요 (느린 태블릿에서 훨씬 빨라요). */
+const SHIFT_MS=350;
+let downAt=0, pressing=false, liveT=0; const liveQ=new Set();
+document.addEventListener("pointerdown",()=>{downAt=Date.now(); pressing=true;},true);
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{pressing=false;},30),true));
+// 저장소에서 온 소식으로 다시 그릴 때는 이걸로. 안 누르고 있으면 바로, 누르는 중이면 손 뗀 뒤 (길어도 1.5초)
+function live(fn){ if(pressing&&Date.now()-downAt<1500){liveQ.add(fn); if(!liveT)liveT=setTimeout(liveRun,40);} else fn(); }
+function liveRun(){ liveT=0; if(pressing&&Date.now()-downAt<1500){liveT=setTimeout(liveRun,40);return;} const q=[...liveQ]; liveQ.clear(); q.forEach(f=>f()); }
+const tooFast=(e,at)=>!!(e&&e.isTrusted&&Date.now()-at<450); // '한 번 더' 단추를 더블클릭으로 지나치지 않게
+// nodes 를 box 에 넣되, 같은 주문(_k)이고 내용(_v)과 모양이 그대로면 있던 카드를 그대로 써요
+const card=(n,k,v)=>{n._k=k; n._v=JSON.stringify(v||null); return n;};
+const samePos=(c,w)=>{const b=c.getBoundingClientRect(); return !!w&&Math.abs(w[0]-b.left)<=12&&Math.abs(w[1]-b.top)<=12;};
+function putCards(box,nodes){
+  const old=new Map(); [...box.children].forEach(c=>{if(c._k)old.set(c._k,c);});
+  const was=new Map(); if(box.offsetParent)old.forEach((c,k)=>{const b=c.getBoundingClientRect(); was.set(k,[b.left,b.top]);});
+  const next=nodes.map(n=>{const c=n._k&&old.get(n._k); return c&&c!==n&&c._v===n._v&&c.isEqualNode(n)?c:n;}), keep=new Set(next);
+  [...box.childNodes].forEach(c=>{if(!keep.has(c))c.remove();});
+  let at=box.firstChild; next.forEach(n=>{if(n===at)at=at.nextSibling; else box.insertBefore(n,at);});
+  // 카드 자리가 정말 바뀌었을 때만 적어 둬요. 잇달아 바뀌면 처음 자리를 기억해요
+  if(was.size&&next.some(c=>c._k&&!samePos(c,was.get(c._k)))){const p=box._shift, now=Date.now(); box._shift={at:now,was:p&&now-p.at<SHIFT_MS?new Map([...was,...p.was]):was};}
+}
+document.addEventListener("click",e=>{
+  if(!e.isTrusted||!e.detail||!e.target.closest)return; // 키보드로 누른 건 그대로
+  const bt=e.target.closest("button"); if(!bt)return; let bad=false;
+  const ov=bt.closest(".overlay"); if(ov&&ov._at&&downAt-ov._at<SHIFT_MS+100)bad=true; // 저절로 뜬 창이 손가락 밑에 온 것
+  let c=bt; while(c&&!c._k)c=c.parentElement;
+  const sh=c&&c.parentElement&&c.parentElement._shift;
+  if(sh&&downAt>=sh.at&&downAt-sh.at<SHIFT_MS&&!samePos(c,sh.was.get(c._k)))bad=true;
+  const fp=bt.closest("#formPanel"); if(fp&&fp._shift&&downAt>=fp._shift&&downAt-fp._shift<SHIFT_MS)bad=true;
+  if(bad){e.preventDefault(); e.stopPropagation(); toast("화면이 막 바뀌어서 안 눌렀어요. 한 번 더 눌러 주세요.");}
+},true);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,3500);}
 
+const bkGot={o:false,r:false,d:false}; // 오늘 주문·예약·장부를 다 받았는지 (다 받기 전엔 백업 파일을 덮어쓰지 않아요)
 let bkDepts=[]; // 백업용: depts 모음 문서 전부 (외상 장부 _ledger, 재료 구매 _shopping 포함)
 let mode="counter", orders=[], customDepts=[], col=null, deptCol=null, dbReady=false, unsub=null, subDay=null;
 let firstSnap=true; const newIds=new Map(), lastEdit=new Map(), readyNew=new Map(); let readySet=new Set(); let sound=false;
@@ -1122,7 +1162,10 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
 
 /* ---------- db ---------- */
 /* 인터넷 끊김 알림 (안정성 2026-11-04): 끊겨도 주문은 이 기기에 저장돼요. 안 올라간 주문 수를 보여 줘요. */
-let netUnsub=null, netPend=0, netCache=false, netSince=0;
+let netUnsub=null, netPend=0, netCache=false, netSince=0, netNoDisk=false;
+// 안 올라간 수: 오늘 주문 + 예약 + 외상 장부·이름·메뉴 (2027-01-02: 예전엔 오늘 주문만 세서, 끊긴 동안 넣은 예약·입금은 안 보였어요)
+const netCnt={}; let netDeptOn=false;
+function netWatch(k,q){return q.onSnapshot({includeMetadataChanges:true},s=>{netCnt[k]=s.docs.filter(d=>d.metadata.hasPendingWrites).length; netPend=Object.values(netCnt).reduce((a,b)=>a+b,0); if(k==="day")netCache=!!s.metadata.fromCache; netCheck();},()=>{});}
 function netCheck(){
   const w=$("netWarn"); if(!w)return;
   const off=!navigator.onLine||(dbReady&&netCache);
@@ -1131,7 +1174,7 @@ function netCheck(){
   w.hidden=!(show||pend); if(w.hidden)return;
   w.replaceChildren();
   if(show){w.append("⚠️ 인터넷이 끊겼어요"+(netPend?" · 안 올라간 주문·변경 "+netPend+"건":""),
-    el("div","s","주문은 계속 넣어도 돼요. 이 컴퓨터에 저장해 두고, 연결되면 저절로 올라가요. 그동안 태블릿에는 새 주문이 안 떠요. 바에는 종이 전표로 알려 주세요."));}
+    el("div","s","주문은 계속 넣어도 돼요. 이 컴퓨터에 저장해 두고, 연결되면 저절로 올라가요. 그동안 태블릿에는 새 주문이 안 떠요. 바에는 종이 전표로 알려 주세요."+(netNoDisk?" ❗ 이 창은 저장을 못 하는 상태라, 연결될 때까지 닫거나 새로고침하지 마세요.":"")));}
   else w.append("⏳ 저장소에 올리는 중 · "+netPend+"건");
 }
 window.addEventListener("online",netCheck); window.addEventListener("offline",netCheck); setInterval(netCheck,5000);
@@ -1139,17 +1182,22 @@ function showConn(t){const c=$("conn");c.hidden=!t;c.textContent=t||"";}
 function subscribe(){
   if(!col)return;
   if(unsub)unsub();
-  subDay=today(); firstSnap=true;
+  subDay=today(); firstSnap=true; bkGot.o=bkGot.r=false;
   // 예약 주문: 내일부터의 주문 (그날이 되면 위 '오늘 주문'에 자동으로 들어와요)
   if(resUnsub)resUnsub();
   resUnsub=col.where("day",">",subDay).onSnapshot(snap=>{
-    resOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>o.reserved);
-    renderResList(); checkRemind();
+    resOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>o.reserved); bkGot.r=true;
+    live(renderResList); checkRemind();
   },()=>{});
   if(netUnsub)netUnsub();
-  netUnsub=col.where("day","==",subDay).onSnapshot({includeMetadataChanges:true},s=>{netPend=s.docs.filter(d=>d.metadata.hasPendingWrites).length; netCache=!!s.metadata.fromCache; netCheck();},()=>{});
-  unsub=col.where("day","==",subDay).onSnapshot(snap=>{
-    const now=Date.now(); let ring=false, say="";
+  const nu=[netWatch("day",col.where("day","==",subDay)),netWatch("res",col.where("day",">",subDay))]; netUnsub=()=>nu.forEach(f=>f());
+  if(deptCol&&!netDeptOn){netDeptOn=true; netWatch("dept",deptCol);}
+  let seen=false;
+  unsub=col.where("day","==",subDay).onSnapshot({includeMetadataChanges:true},snap=>{
+    // 새로고침하면 목록이 기기에 저장된 것에서 먼저 떠요. 저장소 목록이 그것과 똑같으면 '확인됐다'는 소식만 오는데, 예전엔 그걸 안 받아서
+    // 새로고침 뒤 첫 새 주문에 소리가 안 났어요 (2027-01-02). 내용이 그대로면 확인만 하고 다시 그리지 않아요.
+    if(seen&&!snap.docChanges().length){if(!snap.metadata.fromCache)firstSnap=false; return;}
+    seen=true; const now=Date.now(); let ring=false, say="";
     // the first snapshots can come from cache; only ring for changes after the server's full list arrived
     if(!firstSnap)snap.docChanges().forEach(ch=>{
       if(ch.doc.metadata.hasPendingWrites)return;
@@ -1157,13 +1205,13 @@ function subscribe(){
       if(ch.type==="added"&&!d.late){newIds.set(ch.doc.id,now);ring=true;say="주문이요";}  // new order from another screen: every screen rings
       if(ch.type==="modified"&&d.editedAt&&d.editedAt!==lastEdit.get(ch.doc.id)){newIds.set(ch.doc.id,now);if(mode!=="counter"){ring=true;if(!say)say="주문 바뀌었어요";}}
     });
-    orders=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    orders=snap.docs.map(d=>Object.assign({id:d.id},d.data())); bkGot.o=true;
     const nowReady=new Set(orders.filter(isReady).map(o=>o.id));
     if(!firstSnap)nowReady.forEach(id=>{if(!readySet.has(id)){readyNew.set(id,now);if(mode==="counter")ring=true;}});
     readySet=nowReady; orders.forEach(o=>lastEdit.set(o.id,o.editedAt||0));
     if(ring){if(mode!=="counter")playOrderSound(say||"주문이요"); else playChime();}
     if(!snap.metadata||!snap.metadata.fromCache)firstSnap=false;
-    showConn(""); render();
+    showConn(""); live(render);
   },err=>showConn(err&&err.code==="permission-denied"?"이 구글 계정은 주문판을 쓸 수 없어요. 아래에서 로그아웃하고 가게 계정으로 로그인해 주세요.":"주문 목록 연결이 끊겼어요. 페이지를 새로고침해 주세요. ("+(err&&err.code)+")"));
 }
 // 주문 저장: 구글 Firebase (가게 구글 계정으로 로그인한 기기만 읽고 쓸 수 있어요)
@@ -1173,7 +1221,9 @@ let fbAuth=null;
   if(!window.firebase||!cfg||!cfg.apiKey){showConn("저장 공간 설정(config.js)이 아직 없어요.");return;}
   firebase.initializeApp(cfg); fbAuth=firebase.auth(); const fs=firebase.firestore(); try{fs.settings({ignoreUndefinedProperties:true});}catch(e){}
   // 인터넷이 끊겨도 주문을 이 기기에 먼저 저장하고, 연결되면 저절로 올려요 (안정성 2026-11-04). 새로고침해도 안 사라져요.
-  try{fs.enablePersistence({synchronizeTabs:true}).catch(e=>console.warn("[오프라인 저장]",e&&e.code));}catch(e){}
+  try{fs.enablePersistence({synchronizeTabs:true}).catch(e=>{netNoDisk=true; console.warn("[오프라인 저장]",e&&e.code);});}catch(e){netNoDisk=true;}
+  // 컴퓨터 저장 공간이 모자랄 때 크롬이 안 올라간 주문을 지우지 않게 부탁해요 (2027-01-02)
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){}
   let started=false;
   $("loginBtn").onclick=async()=>{
     const pv=new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({prompt:"select_account"});
@@ -1184,16 +1234,16 @@ let fbAuth=null;
     if(!u||started)return; started=true;
     col=fs.collection("orders"); deptCol=fs.collection("depts"); dbReady=true; subscribe();
     shopSubscribe(); meSubscribe();
-    deptCol.onSnapshot(s=>{bkDepts=s.docs.map(d=>({id:d.id,data:d.data()})); customDepts=s.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(d=>d&&d.name); ledFromSnap(s);},()=>{});
+    deptCol.onSnapshot(s=>{bkDepts=s.docs.map(d=>({id:d.id,data:d.data()})); bkGot.d=true; customDepts=s.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(d=>d&&d.name); ledFromSnap(s);},()=>{});
   });
 })();
 function renderWho(u){
   let w=$("whoami"); if(!w){w=el("div","whoami");w.id="whoami";document.body.append(w);}
   if(!u){w.replaceChildren();return;}
-  const b=el("button",null,"로그아웃"); b.type="button"; b.onclick=()=>{if(confirm("이 기기에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요."))fbAuth.signOut().then(()=>location.reload());};
+  const b=el("button",null,"로그아웃"); b.type="button"; b.onclick=()=>{if(confirm((netPend?"⚠️ 아직 안 올라간 주문·변경이 "+netPend+"건 있어요. 인터넷이 연결되고 다 올라간 뒤에 로그아웃하는 게 좋아요.\n\n":"")+"이 기기에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요."))fbAuth.signOut().then(()=>location.reload());};
   w.replaceChildren(document.createTextNode((u.email||"")+" 로 로그인됨 · "),b);
 }
-setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today())subscribe(); render(); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
+setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today()){subscribe(); dayTurn();} live(render); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
 $("clock").textContent=nowHM();
 
 /* ---------- sound: one light "띠링~" ---------- */
@@ -1288,17 +1338,23 @@ const norm=s=>(s||"").replace(/\s+/g,"").toLowerCase();
 const cho=s=>[...norm(s)].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c;}).join("");
 // '기타'로 직접 써서 만든 이름 → 원래 자리 (선정님 2026-11-03). 옛 주문·외상 잔액도 이 자리로 모아 봐요.
 const DEPT_ALIAS={"교통행정과 지도계":["동구청","교통행정과 지도계"],"방어진고":["학교","방어진고등학교"],"대송고":["학교","대송고등학교"],
-  "생활과학고등학교":["학교","울산생활과학고등학교"],"생과고":["학교","울산생활과학고등학교"],"생활과학고":["학교","울산생활과학고등학교"]};
+  "생활과학고등학교":["학교","울산생활과학고등학교"],"생과고":["학교","울산생활과학고등학교"],"생활과학고":["학교","울산생활과학고등학교"],
+  "동구의회":["동구청","동구의회"],"동구 의회":["동구청","동구의회"],"구의회":["동구청","동구의회"],
+  "희망돌봄과":["동구청","희망돌봄과"],"희망 돌봄과":["동구청","희망돌봄과"],"희망돌봄":["동구청","희망돌봄과"]};
+// 일반인(개인)으로 올렸던 것 중 동구청으로 옮길 곳 (선정님 2026-12-30). 다른 개인 장부는 안 건드려요.
+const PERSON_MOVE=["동구의회","희망돌봄과"];
 function deptFix(d){
-  const n=(d&&(d.name||d.dept))||"", t=(!d.org||d.org==="기타")&&DEPT_ALIAS[n.trim()];
+  const n=(d&&(d.name||d.dept))||"", al=DEPT_ALIAS[n.trim()], t=al&&(!d.org||d.org==="기타"||(d.org==="개인"&&PERSON_MOVE.includes(al[1])))?al:null;
   if(!t)return d;
   const fl=(DEPTS.find(g=>g.org===t[0])||{floors:[]}).floors.find(([f,ns])=>ns.includes(t[1]));
   return {org:t[0],name:t[1],floor:fl?fl[0]:""};
 }
+let deptsMemo=null; // 과 목록은 주문마다 여러 번 찾아서, 바뀌기 전까지 한 번만 만들어요
 function allDepts(){
+  if(deptsMemo&&deptsMemo.by===customDepts)return deptsMemo.out.slice();
   const out=[]; DEPTS.forEach(g=>g.floors.forEach(([fl,names])=>names.forEach(n=>out.push({org:g.org,name:n,floor:fl}))));
-  customDepts.forEach(d=>{if((!d.org||d.org==="기타")&&DEPT_ALIAS[d.name])return; if(!out.some(x=>x.org===d.org&&x.name===d.name))out.push({org:d.org||"기타",name:d.name});});
-  return out;
+  customDepts.forEach(d=>{if(deptFix(d)!==d)return; if(!out.some(x=>x.org===d.org&&x.name===d.name))out.push({org:d.org||"기타",name:d.name});});
+  deptsMemo={by:customDepts,out}; return out.slice();
 }
 function matchDepts(q){
   const nq=norm(q), onlyCho=/^[ㄱ-ㅎ]+$/.test(nq); // 초성만 쓰면 초성으로, 글자를 쓰면 글자로 찾기
@@ -1361,11 +1417,13 @@ function recentDepts(){
 }
 function saveRecent(d){if(d.guest)return;try{const a=JSON.parse(localStorage.getItem("bn_depts2")||"[]").filter(x=>!(x.org===d.org&&x.name===d.name));a.unshift({org:d.org,name:d.name});localStorage.setItem("bn_depts2",JSON.stringify(a.slice(0,20)));}catch(e){}}
 function renderRecent(){
-  const box=$("deptRecent"); box.replaceChildren();
-  const g=el("button","chip guest","일반 손님 (장부 없음)"); g.type="button"; g.onclick=()=>pickDept(GUEST); box.append(g);
-  const r=recentDepts(); if(!r.length)return;
-  box.append(el("span","lbl","최근:"));
-  r.forEach(d=>{const b=el("button","chip",d.name);b.type="button";b.onclick=()=>pickDept(d);box.append(b);});
+  const box=$("deptRecent");
+  // 주문을 적는 중에는 '최근' 줄을 그대로 둬요. 새 주문이 올 때마다 줄 수가 바뀌어 메뉴 단추가 위아래로 밀렸어요 (2027-01-02)
+  if(box.childNodes.length&&(draft.dept||draft.items.length||editing||$("deptSearch").value.trim()))return;
+  const g=el("button","chip guest","일반 손님 (장부 없음)"); g.type="button"; g.onclick=()=>pickDept(GUEST);
+  const r=recentDepts(), h0=box.offsetHeight;
+  putCards(box,[card(g,"guest")].concat(r.length?[card(el("span","lbl","최근:"),"lbl")]:[],r.map(d=>{const b=el("button","chip",d.name); b.type="button"; b.onclick=()=>pickDept(d); return card(b,d.org+"|"+d.name,d);})));
+  if(h0&&box.offsetHeight!==h0)$("formPanel")._shift=Date.now();
 }
 
 /* ---------- menu + option sheet ---------- */
@@ -1543,8 +1601,8 @@ function isDefSet(i,gid){
 // 드레싱 두 개(오리엔탈 + 다른 것)를 골랐으면 오리엔탈도 찍어요
 const soleInGrp=(i,o)=>!o.gid||(i.opts||[]).filter(x=>x.gid===o.gid).length===1;
 const shownOpts=i=>(i.opts||[]).filter(o=>!(isDefOpt(o)&&soleInGrp(i,o))&&!isDefSet(i,o.gid)&&!(G[o.gid]&&G[o.gid].inName));
-// same menu + same options + same request → one line with a bigger count (사장님 요청: 같은 메뉴 한 줄로)
-const itemKey=i=>JSON.stringify([i.name,i.st,MENU_IDX[i.name]?(isOldBase(i.name,i.base)?i.base:0):(i.unit||0),(i.opts||[]).map(o=>(o.gid||o.g)+"="+o.v+(o.gid==="_free"||o.p0!=null||isOldOpt(o)?"@"+(o.p||0):"")).sort(),i.note||""]);
+// same menu + same options + same request → one line with a bigger count (사장님 요청: 같은 메뉴 한 줄로). 1개 값이 다르면 따로 둬요 (합치면 금액이 바뀌어요, 2027-01-02)
+const itemKey=i=>JSON.stringify([i.name,i.st,i.unit||0,(i.opts||[]).map(o=>(o.gid||o.g)+"="+o.v+(o.gid==="_free"||o.p0!=null||isOldOpt(o)?"@"+(o.p||0):"")).sort(),i.note||""]);
 let bumpIdx=-1;
 function addDraftItem(item,skip){
   const k=itemKey(item), j=draft.items.findIndex((x,ix)=>ix!==skip&&itemKey(x)===k);
@@ -1576,15 +1634,21 @@ function renderPicked(){
     q.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();q.blur();}};
     r.append(nm,minus,q,plus); box.append(r);
   });
-  const fee=feeFor(draft.kind,total);
+  const app=appEd(), fee=app?app.fee||0:feeFor(draft.kind,total), sum=app?appTotal(app,total):total+fee;
   bumpIdx=-1;
-  $("totalRow").hidden=!draft.items.length; $("totalVal").textContent="총 "+draft.items.reduce((s,i)=>s+(i.qty||0),0)+"개 · "+won(total+fee);
-  $("totalLbl").textContent=fee?"합계 (배달비 포함)":"합계 (포스 가격 기준)";
+  $("totalRow").hidden=!draft.items.length; $("totalVal").textContent="총 "+draft.items.reduce((s,i)=>s+(i.qty||0),0)+"개 · "+won(sum);
+  $("totalLbl").textContent=app?app.src+" 전표 금액 기준":fee?"합계 (배달비 포함)":"합계 (포스 가격 기준)";
   const fl=$("feeLine"); fl.hidden=!draft.items.length||draft.kind!=="배달";
   fl.textContent=fee?"음식 "+won(total)+" + 배달비 "+won(fee)+" (4만원 미만 배달)":"4만원 이상이라 배달비 없음";
+  if(app)fl.textContent=fee?app.src+" 배달비 "+won(fee)+" 포함":app.src+" 주문이라 가게 배달비는 안 붙어요";
   if(draft.items.some(i=>!i.unit))fl.textContent+=" · 가격 없는 메뉴가 있어서 금액이 다를 수 있어요";
   ledForm();
 }
+// 배달앱 주문을 고칠 때 (2027-01-02): 손님이 앱에서 낸 금액(할인·앱 배달비 포함)이 기준이에요. 바뀐 메뉴 값만 더하고 빼요.
+// 예전엔 메모만 고쳐도 가게 배달비 3,500원이 붙고 앱 배달비·할인이 지워져서 매출이 달라졌어요.
+const foodOf=items=>(items||[]).reduce((s,i)=>s+(i.unit||0)*(i.qty||0),0);
+const appEd=()=>{const c=editing?edCur():null; return c&&c.src?c:null;};
+const appTotal=(o,food)=>Math.max(0,(o.total||0)+food-foodOf(o.items));
 // the time box starts at the current time and follows the clock until someone changes it;
 // each +button adds to what is in the box (rounded up to 5 minutes)
 let dueAuto=true;
@@ -1730,7 +1794,8 @@ $("orderForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(resMode){saveRes();return;}
   const msg=$("formMsg"); msg.className="msg";
-  if(!draft.dept){const q=$("deptSearch").value.trim(); const ex=q&&allDepts().find(d=>norm(d.name)===norm(q));
+  if(!draft.dept){const q=$("deptSearch").value.trim(); const same=q?allDepts().filter(d=>norm(d.name)===norm(q)):[], ex=same[0];
+    if(same.length>1){msg.className="msg err";msg.textContent="'"+q+"'이(가) 여러 곳이에요 ("+same.map(d=>d.org).join(", ")+"). 목록에서 골라 주세요.";openDeptList();return;}
     if(ex)pickDept(ex); else if(["일반","일반손님","손님"].includes(norm(q)))pickDept(GUEST); else if(q)pickDept({org:"기타",name:q,custom:true});}
   if(!draft.dept){msg.className="msg err";msg.textContent="어느 과인지 고르거나 '일반 손님'을 눌러 주세요.";$("deptSearch").focus();return;}
   if(!draft.items.length){msg.className="msg err";msg.textContent="메뉴를 하나 이상 골라 주세요.";return;}
@@ -1754,6 +1819,7 @@ $("orderForm").addEventListener("submit",async e=>{
     // 지난 날 주문은 이미 나간 주문이라 만들기·포장 완료는 그대로 둬요 (태블릿에 다시 뜨지 않게)
     ["salad","sandwich"].forEach(st=>{done[st]=past||sigFor(cur.items,st)===sigFor(items,st)?!!prevDone[st]:false;});
     const upd={org:body.org,dept:body.dept,floor:body.floor,guest:body.guest,due:body.due,kind:body.kind,via:body.via,card:body.card,memo:body.memo,items,total:body.total,fee:body.fee,phone4:body.phone4,phone:body.phone,editedAt:Date.now(),done};
+    if(cur.src){Object.assign(upd,{fee:cur.fee||0,total:appTotal(cur,food),card:!!cur.card}); ["org","dept","floor","guest"].forEach(k=>delete upd[k]);} // 배달앱 주문: 앱 이름과 앱 금액 그대로
     if(!past&&(!done.salad&&prevDone.salad||!done.sandwich&&prevDone.sandwich))upd.out=false;
     try{
       await fsw(col.doc(editing).update(upd));
@@ -1799,16 +1865,17 @@ function sumEdit(o){
 }
 /* ---------- 마감 요약에서 주문 취소 (2026-12-16 선정님 요청: 전날 주문도 취소할 수 있게) ----------
    두 번 눌러야 지워져요. 지우면 그 과 외상 잔액에서도 빠져요 (잔액 계산 기준일 전 주문이면 잔액은 그대로라 알려 줘요). */
-let sumDelId=null;
+let sumDelId=null, sumDelAt=0;
 function sumCancelBtn(o){
   if(o.example)return null;
   const b=el("button","linkbtn danger",sumDelId===o.id?"정말 지울까요? 한 번 더":"주문 취소"); b.type="button"; b.disabled=busy.has(o.id);
-  b.onclick=()=>{
-    if(sumDelId!==o.id){sumDelId=o.id; renderSummary(); setTimeout(()=>{if(sumDelId===o.id){sumDelId=null; renderSummary();}},4000); return;}
+  b.onclick=e=>{
+    if(sumDelId!==o.id){sumDelId=o.id; sumDelAt=Date.now(); renderSummary(); setTimeout(()=>{if(sumDelId===o.id){sumDelId=null; live(renderSummary);}},4000); return;}
+    if(tooFast(e,sumDelAt))return;
     sumDelId=null; if(editing===o.id)stopEdit();
     const past=(o.day||today())<today(), notes=[];
     if(ledCounts(o)){const a=ledAcc(ledKey({org:o.org,name:o.dept}));
-      if(a&&(o.createdAt||0)>a.startAt&&(o.day||"")<ledCpDay()&&ledCp(a))notes.push("이 주문은 외상 잔액 계산 기준일 전이라 주문판 잔액은 그대로예요");
+      if(a&&ledAt(o)>a.startAt&&(o.day||"")<ledCpDay()&&ledCp(a))notes.push("이 주문은 외상 잔액 계산 기준일 전이라 주문판 잔액은 그대로예요");
       else if(a&&ledIn(a,o))notes.push("📒 "+o.dept+" 외상 잔액에서도 빠졌어요");}
     if(o.logged)notes.push("종이 장부에 옮겨 적은 주문이에요. 장부에서도 지워 주세요");
     write(o.id,ref=>ref.delete()).then(ok=>ok&&toast((past?dayMD(o.day)+" ":"")+"주문을 취소했어요."+(notes.length?" "+notes.join(". ")+".":"")));
@@ -1861,7 +1928,7 @@ function sigFor(items,st){
     m[k]=(m[k]||0)+i.qty;});
   return JSON.stringify(Object.entries(m).sort());
 }
-function rebuildItem(i){
+function rebuildItem(i,src){
   const m=MENU_IDX[i.name];
   if(!m)return {name:i.name,qty:i.qty,st:i.st,unit:i.unit||0,opts:(i.opts||[]).slice(),note:i.note||"",base:i.unit||0,groups:[]};
   const opts=(i.opts||[]).map(o=>{
@@ -1869,7 +1936,7 @@ function rebuildItem(i){
     return Object.assign({},o,gid?{gid}:{});
   });
   const b0=(i.unit||0)-opts.reduce((s,o)=>s+(o.p||0),0); // 그때 메뉴 값
-  return {name:i.name,qty:i.qty,st:i.st,unit:i.unit||m.base,opts,note:i.note||"",base:isOldBase(i.name,b0)?b0:m.base,groups:m.groups};
+  return {name:i.name,qty:i.qty,st:i.st,unit:i.unit!=null?i.unit:m.base,opts,note:i.note||"",base:isOldBase(i.name,b0)||src&&b0>0?b0:m.base,groups:m.groups};
 }
 // a new order half-typed when 고치기 is tapped is kept aside and comes back after the edit
 let stash=null;
@@ -1880,7 +1947,7 @@ function startEdit(o){
   editing=o.id; editCur=o; editBack=null; ledBack=null;
   pickDept(isGuest(o)?GUEST:o.floor!==undefined?{org:o.org||"기타",name:o.dept||"",floor:o.floor,custom:(o.org||"기타")==="기타"}:{org:o.org||"기타",name:o.dept||""});
   $("due").value=o.due||""; dueAuto=false; renderDueChips(); setKind(o.kind||"포장"); setVia(o.via); setCard(o.card); $("phone4").value=o.phone||o.phone4||""; $("memo").value=o.memo||"";
-  draft.items=[]; (o.items||[]).map(rebuildItem).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
+  draft.items=[]; (o.items||[]).map(i=>rebuildItem(i,o.src)).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
   $("editWho").textContent=[(o.day||today())<today()?dayMD(o.day)+" 주문":"",o.due,o.dept].filter(Boolean).join(" "); $("editBar").hidden=false;
   $("fTitle").textContent="주문 고치기"; $("submitBtn").textContent="고친 내용 저장"; $("formMsg").textContent="";
   $("formPanel").scrollIntoView({behavior:"smooth",block:"start"}); renderCounter();
@@ -1962,7 +2029,7 @@ function openRes(o){
     $("resDate").value=o.day||""; $("resTime").value=o.due||""; $("resWho").value=o.who!=null?o.who:pay==="장부"||o.dept==="예약 주문"?"":(o.dept||"");
     $("resAddr").value=o.addr||""; $("resPhone").value=o.phone||""; $("memo").value=o.memo||""; setKind(o.kind||"포장"); setVia(o.via); setPay(pay==="장부"?"":pay);
     if(pay==="장부"&&o.dept)setPay(payKey({org:o.org||"기타",name:o.dept}));
-    draft.items=[]; (o.items||[]).map(rebuildItem).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
+    draft.items=[]; (o.items||[]).map(i=>rebuildItem(i)).forEach(i=>addDraftItem(i)); bumpIdx=-1; renderPicked();
   }
   updatePhoneBox(); renderResChips();
   curCat=MENU.findIndex(c=>c.hidden); renderCats(); renderMenu();
@@ -2140,8 +2207,8 @@ function openPeak(stage){
 function checkPeak(){
   renderAppStat();
   if(mode!=="counter"||!$("peakOverlay").hidden||!$("remindOverlay").hidden)return;
-  if(offUntil&&!offAlerted&&Date.now()>=offUntil){offAlerted=true; saveOff(); openPeak("restart"); playChime(); return;}
-  if(!offUntil&&nowMin()>=hmMin(PEAK.stop)&&nowMin()<hmMin(PEAK.stop)+60&&!peakSeen().includes("a")){setSeen("a"); openPeak("stop");}
+  if(offUntil&&!offAlerted&&Date.now()>=offUntil){offAlerted=true; saveOff(); openPeak("restart"); $("peakOverlay")._at=Date.now(); playChime(); return;}
+  if(!offUntil&&nowMin()>=hmMin(PEAK.stop)&&nowMin()<hmMin(PEAK.stop)+60&&!peakSeen().includes("a")){setSeen("a"); openPeak("stop"); $("peakOverlay")._at=Date.now();}
 }
 $("peakOk").onclick=()=>{$("peakOverlay").hidden=true;};
 
@@ -2160,7 +2227,7 @@ function checkCoupang(){
     const who="쿠팡이츠"+(o.appNo?" "+o.appNo:"")+(o.no?" (#"+o.no+")":"");
     bellAdd({id:"cp5:"+o.id,kind:"coupang",oid:o.id,text:who+" 주문 수락한 지 5분 됐어요."});
     return el("div",null,"🛵 "+who+" · "+hm(o.createdAt)+" 수락 (전표 나온 때)");}));
-  $("cpOverlay").hidden=false; renderBell(); playChime();
+  if($("cpOverlay").hidden)$("cpOverlay")._at=Date.now(); $("cpOverlay").hidden=false; renderBell(); playChime();
 }
 $("cpOk").onclick=()=>{$("cpOverlay").hidden=true;};
 setInterval(()=>{if(mode==="counter"){if(offUntil)renderAppStat(); if(offUntil&&!offAlerted&&Date.now()>=offUntil)checkPeak(); checkCoupang();}},1000);
@@ -2290,6 +2357,18 @@ function signText(o){if(o.src)return (o.kind==="배달"?"배달":"포장")+" · 
 const dayStr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const daysAgo=n=>{const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-n); return dayStr(d);};
 let sumDay=null, sumOrders=[], sumUnsub=null, sumLoading=false;
+/* 매출을 보는 창(지난 날 요약·달력·판매 순위)은 저장소가 다 확인해 준 목록으로만 그려요 (2027-01-02).
+   이 기기에는 외상 장부용 전화 주문만 미리 받아져 있어서, 처음 몇 초 동안 배달앱·일반 손님이 빠진 적은 금액이 다인 것처럼 보였어요.
+   인터넷이 없거나 너무 느리면 있는 만큼 보여 주고 알려 줘요. */
+function wholeSnap(q,cb,err){
+  let shown=false, hold=null, t=null;
+  const off=q.onSnapshot({includeMetadataChanges:true},s=>{
+    if(!shown&&s.metadata&&s.metadata.fromCache){hold=s; if(!t)t=setTimeout(()=>{if(shown)return; shown=true; cb(hold); toast("⚠️ 인터넷이 안 돼서 이 기기에 남은 주문만 보여요. 금액이 모자랄 수 있어요.");},navigator.onLine===false?0:7000); return;}
+    clearTimeout(t); if(shown&&s.docChanges&&!s.docChanges().length)return; // 내용은 그대로
+    shown=true; cb(s);
+  },e=>{clearTimeout(t); err(e);});
+  return ()=>{clearTimeout(t); shown=true; off();};
+}
 function setSumDay(day){
   if(!day)day=today();
   sumView="day"; if(calUnsub){calUnsub();calUnsub=null;} stopRank();
@@ -2298,10 +2377,15 @@ function setSumDay(day){
   sumOrders=[]; sumLoading=false;
   if(day!==today()&&col){
     sumLoading=true;
-    sumUnsub=col.where("day","==",day).onSnapshot(snap=>{sumOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())); sumLoading=false; renderSummary();},
+    sumUnsub=wholeSnap(col.where("day","==",day),snap=>{sumOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())); sumLoading=false; renderSummary();},
       ()=>{sumLoading=false; sumOrders=null; renderSummary();});
   }
   renderSummary();
+}
+// 켜 둔 채로 자정이 지나면: 열어 둔 마감 요약(어제)·판매 순위를 새 날짜 기준으로 다시 불러와요 (2027-01-02: 어제 매출이 0원으로 보였어요)
+function dayTurn(){
+  if(!$("sumOverlay").hidden){ if(sumView==="day")setSumDay(sumDay); else if(sumView==="rank")openRank(); }
+  ledRefresh();
 }
 function closeSummary(){$("sumOverlay").hidden=true; if(sumUnsub){sumUnsub();sumUnsub=null;} if(calUnsub){calUnsub();calUnsub=null;} stopRank();}
 
@@ -2312,7 +2396,7 @@ function openCal(ym){
   if(sumUnsub){sumUnsub();sumUnsub=null;}
   if(calUnsub){calUnsub();calUnsub=null;} stopRank();
   calOrders=null;
-  if(col)calUnsub=col.where("day",">=",calYM+"-01").where("day","<=",calYM+"-31").onSnapshot(
+  if(col)calUnsub=wholeSnap(col.where("day",">=",calYM+"-01").where("day","<=",calYM+"-31"),
     snap=>{calOrders=snap.docs.map(d=>d.data()); renderSummary();},()=>{calOrders=false; renderSummary();});
   else calOrders=[];
   renderSummary();
@@ -2371,7 +2455,7 @@ function openRank(per){
   sumView="rank"; rankAll=false;
   if(sumUnsub){sumUnsub();sumUnsub=null;} if(calUnsub){calUnsub();calUnsub=null;} stopRank();
   rankRange=rankPeriod(rankPer); rankOrders=null;
-  if(col)rankUnsub=col.where("day",">=",rankRange.from).where("day","<=",rankRange.to).onSnapshot(
+  if(col)rankUnsub=wholeSnap(col.where("day",">=",rankRange.from).where("day","<=",rankRange.to),
     snap=>{rankOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example); renderSummary();},()=>{rankOrders=false; renderSummary();});
   else rankOrders=[];
   renderSummary();
@@ -2445,8 +2529,8 @@ async function downloadExcel(){
 $("xlBtn").onclick=downloadExcel;
 $("sumBookOnly").onclick=()=>{sumBookOnly=!sumBookOnly; try{localStorage.setItem("bn_sumbook",sumBookOnly?"1":"0");}catch(e){} renderSummary();};
 let sumNbOpen=false, sumBookOnly=false; try{sumBookOnly=localStorage.getItem("bn_sumbook")==="1";}catch(e){}
-function renderSummary(){
-  if($("sumOverlay").hidden)return;
+function renderSummary(){ if($("sumOverlay").hidden)return; ledMemo=new Map(); try{renderSummary0();}finally{ledMemo=null;} }
+function renderSummary0(){
   const cal=sumView==="cal", rk=sumView==="rank";
   $("calBox").hidden=!cal; $("rankBox").hidden=!rk; $("sumTop").hidden=cal||rk; $("sumRows").hidden=cal||rk; $("sumBookWrap").hidden=cal||rk||(sumDay&&sumDay>today()); $("sumBookOnly").setAttribute("aria-pressed",String(sumBookOnly)); $("calOpen").setAttribute("aria-pressed",String(cal)); $("rankOpen").setAttribute("aria-pressed",String(rk));
   if(rk){$("deptWrap").hidden=true; document.querySelectorAll("[data-sday]").forEach(b=>b.setAttribute("aria-pressed","false")); renderRank(); return;}
@@ -2498,7 +2582,7 @@ function renderSummary(){
     if(!nb){const cb=sumCancelBtn(o); if(cb)ac.append(cb);}
     r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)), ac);
     const lb=ledRowBal(o); if(lb){r.classList.add("hasled"); const b=el("div","led"); b.append(el("div","k","원래 잔액"),el("div","o",ledSigned(lb.before)),el("div","k","바뀐 잔액"),el("div","n "+ledClsA(lb.a,lb.after),ledSigned(lb.after))); r.append(b);}
-    return r;};
+    return card(r,o.id,o);};
   let parts;
   if(sumBookOnly){
     // 장부 주문만 볼 때는 받은 순서로, 그날 받은 입금도 그 자리에 끼워서 (위에서 아래로 그대로 옮겨 적게, 2026-11-03)
@@ -2510,7 +2594,7 @@ function renderSummary(){
   if(!sumBookOnly&&leftB.length){parts.push(el("div","sec",isToday?"아직 안 나간 주문":"'포장 완료'를 안 누른 주문")); leftB.forEach(o=>parts.push(row(o)));}
   if(!parts.length&&sumBookOnly)rows.replaceChildren(el("p","empty","장부 정리할 주문이 없어요."));
   else if(!parts.length)rows.replaceChildren(el("p","empty",cards.length||cashes.length?"장부 정리할 주문이 없어요. (카드·현금 주문만 있어요)":isToday?"오늘 주문이 아직 없어요.":"이 날 주문이 없어요."));
-  else rows.replaceChildren(...parts);
+  else putCards(rows,parts);
   // 카드·현금 주문은 장부 정리 목록엔 없지만, 영수증은 나중에 필요할 수 있어서 접어 둔 칸으로 (2026-12-23)
   const nbs=gone.concat(left).filter(noBook);
   if(nbs.length&&!sumBookOnly){const d=el("details","sumnb"); d.open=sumNbOpen; d.ontoggle=()=>{sumNbOpen=d.open;};
@@ -2529,6 +2613,8 @@ function closeFormOverlay(){ if($("formPanel").parentElement!==$("counterView"))
 $("openForm").onclick=openFormOverlay;
 $("closeForm").onclick=closeFormOverlay;
 document.addEventListener("keydown",e=>{ if(e.key!=="Escape")return;
+  if(!$("cpOverlay").hidden){$("cpOverlay").hidden=true;return;}
+  if(!$("peakOverlay").hidden){$("peakOverlay").hidden=true;return;} // 맨 위에 뜬 창부터 닫아요
   if(!$("remindOverlay").hidden){$("remindOverlay").hidden=true;return;}
   if(!$("kindOverlay").hidden){closeKind();return;}
   if(!$("optOverlay").hidden){$("optOverlay").hidden=true;sheet=null;return;}
@@ -2666,7 +2752,7 @@ const busy=new Set();
 async function write(id,fn){
   if(busy.has(id))return false; busy.add(id); render(); let ok=false;
   try{await fsw(fn(col.doc(id))); ok=true;}catch(e){toast("저장하지 못했어요. 다시 눌러 주세요.");}
-  finally{busy.delete(id); render();}
+  finally{busy.delete(id); live(render);}
   return ok;
 }
 
@@ -2719,28 +2805,15 @@ function qrBlock(){ // 전표 끝에 붙이는 QR 한 덩어리 (글자 크기·
   return qrBlk[W]=out;
 }
 // 배달앱 전표: 자르기 명령 바로 앞에 QR 을 끼워요. 전표 안의 그림(로고) 속 숫자를 자르기로 잘못 보지 않게 명령을 하나씩 짚어 가요.
-// 그림이 다음 조각까지 이어지면 남은 만큼(relay.skip) 기억해 뒀다 건너뛰어요. 이상하면 원래 전표 그대로 보내요.
+// (명령 길이는 escLen) 그림이 다음 조각까지 이어지면 남은 만큼(relay.skip) 기억해 뒀다 건너뛰어요. 이상하면 원래 전표 그대로 보내요.
 function relayQr(b){
   if(!slipQ){relay.skip=0; return b;}
   try{
     const out=[], add=(x,y)=>{for(let j=x;j<y;j++)out.push(b[j]);}; let st=0, i=relay.skip||0; relay.skip=0;
     while(i<b.length){
-      const c=b[i], d=b[i+1]; let n=1;
-      if(c===0x1b){
-        if(d===0x69||d===0x6d){add(st,i); out.push(...qrBlock(),0x1b,0x64,4); st=i; n=2;}
-        else if(d===0x40||d===0x32||d===0x3c)n=2;
-        else if(d===0x2a)n=5+((b[i+3]||0)+(b[i+4]||0)*256)*((b[i+2]===32||b[i+2]===33)?3:1);
-        else n=3;
-      }else if(c===0x1d){
-        if(d===0x56){add(st,i); out.push(...qrBlock(),0x1b,0x64,4); st=i; n=(b[i+2]===0x41||b[i+2]===0x42)?4:3;}
-        else if(d===0x4c||d===0x57)n=4;
-        else if(d===0x76&&b[i+2]===0x30)n=8+((b[i+4]||0)+(b[i+5]||0)*256)*((b[i+6]||0)+(b[i+7]||0)*256);
-        else if(d===0x6b){if(b[i+2]<=6){let j=i+3; while(j<b.length&&b[j]!==0)j++; n=j-i+1;} else n=4+(b[i+3]||0);}
-        else if(d===0x28)n=5+(b[i+3]||0)+(b[i+4]||0)*256;
-        else n=3;
-      }else if(c===0x1c)n=(d===0x21||d===0x2d)?3:2;
-      else if(c===0x10||c===0x12)n=3;
-      i+=n;
+      const c=b[i], d=b[i+1];
+      if((c===0x1d&&d===0x56)||(c===0x1b&&(d===0x69||d===0x6d))){add(st,i); out.push(...qrBlock(),0x1b,0x64,4); st=i;}
+      i+=escLen(b,i)||1;
     }
     relay.skip=i-b.length; add(st,b.length);
     return new Uint8Array(out);
@@ -2864,7 +2937,7 @@ function slipBytes(o){
   const ymd=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
   const hms=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());};
   const raw=(...b)=>out.push(...b);
-  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x80)out.push(k); else{const m=map.get(c)||(c==="‑"||c==="–"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
+  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x20&&k!==0x0a||k===0x7f)continue; if(k<0x80)out.push(k); else{const m=map.get(c)||(c==="‑"||c==="–"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
   const ln=(s="")=>{txt(s);raw(0x0a);};
   const dash=()=>ln("-".repeat(W));
   const wrapLn=(s,ind="")=>wrapW(s,W-cw(ind)).forEach((t,i)=>ln((i?ind:"")+t));
@@ -3008,8 +3081,9 @@ function pqWarn(){
   h.recent.forEach(l=>{const o=orders.find(x=>x.id===l.id); ul.append(line(o||l.o||{items:[]},hm(l.at)+" 뽑음"));});
   ul.append(line(pqCur(h.o),"지금 누름"));
   const go=el("button","submit","확인했어요, 뽑기"); go.type="button"; go.id="pqGo";
-  go.onclick=()=>{
-    if(!pq.sure){pq.sure=true; go.textContent="정말 뽑을까요? 한 번 더 누르기"; go.classList.add("sure"); return;}
+  go.onclick=e=>{
+    if(!pq.sure){pq.sure=true; pq.sureAt=Date.now(); go.textContent="정말 뽑을까요? 한 번 더 누르기"; go.classList.add("sure"); return;}
+    if(tooFast(e,pq.sureAt))return;
     pq.held.shift(); pqLogAdd(h.k,h.o,h.job); pqAdd(h.job); toast(h.job.what+" 확인하고 줄에 넣었어요."); pqWarn();
   };
   const no=el("button","linkbtn","안 뽑기"); no.type="button"; no.id="pqNo";
@@ -3053,38 +3127,52 @@ async function printOutNow(mkBytes,mkNode,onOk,what){ // what: "전표를" 처�
    COM4 는 보낼 때만 잠깐 열어요. 네이버 주문 프로그램도 2026-10-28부터 COM10 으로 보내요 (Port 옆 '+' 목록에 COM10 이 있어요).
    카운터 크롬 주문판이 꺼져 있으면 배달 전표가 안 나와요 → 급하면 배달앱 프린터를 COM4 로 돌리면 원래대로. ---------- */
 // ---- 배달앱 전표 읽기 (글자만). 같은 코드를 시험(node)에서도 써요.
-// 전표 한 장씩 자르기: 자르기 명령(GS V)에서 나눠요.
+// 프린터 명령이 몇 바이트인지 (명령이 아니면 0). 명령 속 숫자를 글자나 자르기로 잘못 보지 않게 자르기·글자 읽기가 같이 써요.
+function escLen(b,i){
+  const c=b[i], d=b[i+1], n=k=>b[i+k]||0;
+  if(c===0x1b){
+    if([0x40,0x32,0x3c,0x69,0x6d,0x4c,0x53,0x0c].includes(d))return 2;
+    if(d===0x2a)return 5+(n(3)+n(4)*256)*((n(2)===32||n(2)===33)?3:1);
+    if(d===0x24||d===0x5c||d===0x63)return 4;
+    if(d===0x70)return 5; // 돈통 열기
+    if(d===0x44){let j=i+2; while(j<b.length&&j<i+34&&b[j]!==0)j++; return j-i+1;} // 탭 자리
+    return 3;}
+  if(c===0x1d){
+    if(d===0x56)return n(2)>=0x41?4:3;
+    if(d===0x4c||d===0x57||d===0x24||d===0x5c)return 4;
+    if(d===0x76&&n(2)===0x30)return 8+(n(4)+n(5)*256)*(n(6)+n(7)*256);
+    if(d===0x6b){if(n(2)<=6){let j=i+3; while(j<b.length&&b[j]!==0)j++; return j-i+1;} return 4+n(3);}
+    if(d===0x28)return 5+n(3)+n(4)*256;
+    if(d===0x38)return 7+n(3)+n(4)*256+n(5)*65536;
+    return 3;}
+  if(c===0x1c)return d===0x21||d===0x2d||d===0x57?3:2;
+  if(c===0x10||c===0x12)return 3;
+  return 0;
+}
+// 전표 한 장씩 자르기: 자르기 명령에서 나눠요. 요기요·네이버는 GS V, 배민·쿠팡이츠는 ESC i 를 보내요.
+// (2027-01: 예전엔 GS V 만 봐서, 배민·쿠팡이츠 전표 두 장이 잇달아 오면 한 장으로 읽고 뒤 주문을 통째로 놓쳤어요)
 function escSplit(b){
-  const parts=[]; let st=0;
-  for(let i=0;i<b.length;i++){
-    if(b[i]===0x1d&&b[i+1]===0x56){const m=b[i+2]; const end=i+((m===0x41||m===0x42||m===65||m===66)?4:3); parts.push(b.slice(st,end)); st=end; i=end-1;}
+  const parts=[]; let st=0; parts.open=null; // open: 아직 자르기 명령이 안 온 마지막 조각
+  for(let i=0;i<b.length;){
+    const n=escLen(b,i)||1;
+    if((b[i]===0x1d&&b[i+1]===0x56)||(b[i]===0x1b&&(b[i+1]===0x69||b[i+1]===0x6d))){parts.push(b.slice(st,i+n)); st=i+n;}
+    i+=n;
   }
-  if(st<b.length)parts.push(b.slice(st));
+  if(st<b.length)parts.push(parts.open=b.slice(st));
   return parts;
 }
 // 프린터 명령을 걸러내고 글자만 (EUC-KR). 0x00 은 요기요가 글자 사이에 넣어요.
 function escText(b){
   const out=[];
-  for(let i=0;i<b.length;i++){
-    const c=b[i];
-    if(c===0x1b){const d=b[i+1];
-      if(d===0x40||d===0x32||d===0x3c||d===0x69||d===0x6d)i+=1;
-      else if(d===0x2a){const m=b[i+2],nL=b[i+3]||0,nH=b[i+4]||0;i+=4+(nL+nH*256)*((m===32||m===33)?3:1);}
-      else i+=2;
-      continue;}
-    if(c===0x1d){const d=b[i+1];
-      if(d===0x56)i+=(b[i+2]===0x41||b[i+2]===0x42)?3:2;
-      else if(d===0x4c||d===0x57)i+=3;
-      else if(d===0x76&&b[i+2]===0x30){const xL=b[i+4],xH=b[i+5],yL=b[i+6],yH=b[i+7];i+=7+(xL+xH*256)*(yL+yH*256);}
-      else if(d===0x6b){const m=b[i+2];if(m<=6){let j=i+3;while(j<b.length&&b[j]!==0)j++;i=j;}else i+=3+(b[i+3]||0);}
-      else if(d===0x28){const pL=b[i+3]||0,pH=b[i+4]||0;i+=4+pL+pH*256;}
-      else i+=2;
-      continue;}
-    if(c===0x1c){const d=b[i+1];i+=(d===0x21||d===0x2d)?2:1;continue;}
-    if(c===0x10||c===0x12){i+=2;continue;}
-    if(c===0x0a||c>=0x20)out.push(c);
+  for(let i=0;i<b.length;){
+    const n=escLen(b,i), c=b[i]; if(n){i+=n; continue;} i++;
+    if(c===0x09)out.push(0x20,0x20); // 탭
+    else if(c===0x0d){let j=i; while(b[j]===0)j++; if(b[j]!==0x0a&&b[j]!==0x0d&&out[out.length-1]!==0x0a)out.push(0x0a);} // 줄바꿈을 CR 하나로만 보내도 줄을 나눠요
+    else if(c===0x0a||c>=0x20)out.push(c);
   }
-  return new TextDecoder("euc-kr").decode(new Uint8Array(out));
+  const u=new Uint8Array(out);
+  if(out.some(c=>c>=0x80)){try{return new TextDecoder("utf-8",{fatal:true}).decode(u);}catch(e){}} // 앱이 글자 방식을 UTF-8 로 바꿔도 읽어요
+  return new TextDecoder("euc-kr").decode(u);
 }
 const slipNum=s=>parseInt(String(s||"").replace(/[^\d-]/g,""),10)||0;
 function slipHM(s){
@@ -3096,20 +3184,31 @@ function slipHM(s){
 // 전표 글자 → {src, test, no, kind, addr, phone, memo, due, items:[{name,qty,price,opts:[{v,p}]}], fee, total}
 function parseSlip(text){
   const lines=text.split("\n").map(l=>l.replace(/\s+$/,"")), head=lines.slice(0,6).join(" ");
-  const isDash=l=>/^\s*[-=─━_]{8,}\s*$/.test(l);
+  // 구분선: 같은 기호가 길게 이어진 줄 (한두 글자 깨졌거나 기호가 바뀌어도)
+  const isDash=l=>{const t=l.replace(/\s/g,""); if(t.length<8)return /^[-=─━_*~.·]{4,}$/.test(t); const c=t[t.length>>1]; return /[^\p{L}\p{N}]/u.test(c)&&t.split(c).length-1>=t.length*.7;};
   const all=lines.join("\n");
   const r={src:"배달앱",test:false,no:"",kind:"배달",addr:"",phone:"",memo:"",due:"",items:[],fee:0,total:0,menuSum:0,cnt:0,warn:[],check:"",raw:text.trim()};
-  if(/coupang\s*eats|쿠팡\s*이츠/i.test(all))r.src="쿠팡이츠";
+  // 손님 요청에 다른 앱 이름이 있어도 헷갈리지 않게 맨 위 몇 줄을 먼저 봐요
+  if(lines.slice(0,6).some(l=>/^\s*(배달|포장|픽업)\s*주문\s*전표\s*$/.test(l)))r.src="배민";
+  else if(/coupang\s*eats|쿠팡\s*이츠/i.test(head))r.src="쿠팡이츠";
   else if(/네이버|naver|스마트\s*주문/i.test(head))r.src="네이버"; // 네이버 주문 (포장·테이블 미리주문), 2026-10-22
   else if(/요기요|yogiyo/i.test(head))r.src="요기요";
+  else if(/(배달|포장|픽업)\s*주문\s*전표/.test(head))r.src="배민";
+  else if(/coupang\s*eats|쿠팡\s*이츠/i.test(all))r.src="쿠팡이츠";
   else if(/배달의\s*민족|배민|baemin|(배달|포장|픽업)\s*주문\s*전표|안심번호는 주문접수/i.test(all))r.src="배민";
   else if(/요기요/.test(all))r.src="요기요";
   // 네이버 주문 전표에는 '네이버' 글자가 없어요 (2026-10-28 사진): "픽업번호 : 1 / 유형 : 포장주문 / 주문접수시간 : …"
   if(r.src==="배달앱"&&/^\s*유형\s*[:：]\s*\S|주문\s*접수\s*시간\s*[:：]|픽업\s*번호\s*[:：]/m.test(head))r.src="네이버";
   r.test=/\[\s*테스트\s*\]|테스트를 완료|테스트 가게|테스트 출력|Plain Text/.test(all);
   // 네이버 테스트 출력·QR 전표처럼 메뉴 칸이 없는 네이버 전표는 주문이 아니에요 (2026-10-28 테스트가 '전표 확인 필요'로 들어옴)
-  if(r.src==="네이버"&&!lines.some(l=>/메뉴/.test(l)&&/수량/.test(l)))r.test=true;
+  // (단, 픽업번호·접수시간·합계 가 있으면 진짜 주문이라 버리지 않고 '전표 확인 필요'로 넣어요: 머리글이 바뀌어도 조용히 안 사라지게 2027-01)
+  const HEAD=/^\s*\[?\s*(주문\s*)?(메뉴|상품|품목|제품|음식|내역)\s*명?\s{2,}.*(수량|개수|갯수)/;
+  let hi=lines.findIndex(l=>HEAD.test(l)); if(hi<0)hi=lines.findIndex(l=>/메뉴|주문\s*내역/.test(l)&&/수량/.test(l));
+  if(r.src==="배달앱"&&hi>=0&&/내역/.test(lines[hi]))r.src="배민"; // 앞이 잘린 새 배민 전표
+  if(r.src==="네이버"&&hi<0&&!/픽업\s*번호\s*[:：]?\s*\d|주문\s*접수\s*시간\s*[:：]|^\s*(합\s*계|주문\s*금액)\s*[:：]?\s*[\d,]+/m.test(all))r.test=true;
+  r.cancel=/주문\s*취소|취소\s*(전표|주문|접수)/.test(head);
   const no=all.match(/주문\s*번호\s*[:：]?\s*(#?[0-9A-Za-z-]{2,20})/); if(no)r.no=no[1];
+  if(!r.no&&r.src==="배민"){const m=all.match(/주문\s*번호\s*[:：]\s*(\w( \w){3})\s*$/m); if(m)r.no=m[1].replace(/ /g,"");} // 뒤가 끊긴 새 배민 전표: 맨 위 "N V 8 5"
   if(!r.no&&r.src==="네이버"){ // 픽업번호는 날마다 1부터라 접수 시각을 같이 붙여요: "픽업 1 (15:47)"
     const pn=all.match(/픽업\s*번호\s*[:：]\s*(\d{1,4})/), at=all.match(/주문\s*접수\s*시간\s*[:：]\s*[\d-]*\s*(\d{1,2}):(\d{2})/);
     if(pn)r.no="픽업 "+pn[1]+(at?" ("+at[1].padStart(2,"0")+":"+at[2]+")":"");}
@@ -3119,7 +3218,7 @@ function parseSlip(text){
   const grab=(re)=>{ // 제목 줄 다음부터 구분선 전까지
     const i=lines.findIndex(l=>re.test(l)); if(i<0)return [];
     const first=lines[i].replace(re,"").replace(/^\s*[:：]\s*/,"").trim(), out=first?[first]:[];
-    const stop=/^\s*(배달\s*(주소|예정|시간)|도착|픽업|주소|연락처|전화|안심|결제|주문\s*(번호|일자|시간|매장)|메뉴|요청\s*사항)/;
+    const stop=/^\s*(배달\s*(주소|예정|시간)|도착|픽업|주소|연락처|전화|안심|결제|거래\s*일시|기기\s*정보|주문\s*(번호|일자|일시|시간|매장|가게)|메뉴|요청\s*사항)/;
     for(let j=i+1;j<lines.length&&!isDash(lines[j])&&lines[j].trim()&&!stop.test(lines[j]);j++)out.push(lines[j].trim());
     return out;};
   const ad=grab(/^\s*(배달\s*주소|주소)\s*[:：]?/);
@@ -3133,11 +3232,15 @@ function parseSlip(text){
   r.memo=tags.concat(memo).join(" / ").slice(0,200);
   const due=lines.find(l=>/(배달\s*시간|도착\s*예정|픽업\s*시간|배달\s*예정|조리\s*완료)/.test(l)); if(due)r.due=slipHM(due.replace(/^.*?(시간|예정|완료)\s*[:：]?/,""));
   lines.forEach(l=>{const m=l.match(/^\s*(합\s*계|주문\s*금액|결제\s*금액|총\s*결제\s*금액|총\s*금액|총\s*주문\s*금액)\s*[:：]?\s*(?:\d{1,3}\s+)?(-?[\d,]+)\s*원?\s*$/); if(m)r.total=Math.max(r.total,slipNum(m[2]));
-    const ms=l.match(/^\s*(주문\s*금액|합\s*계)\s*[:：]?\s*(?:(\d{1,3})\s+)?(-?[\d,]+)\s*원?\s*$/); if(ms&&!r.menuSum){r.menuSum=slipNum(ms[3]); if(ms[2])r.cnt=+ms[2];}
+    const ms=l.match(/^\s*(주문\s*금액|합\s*계)\s*[:：]?\s*(?:(\d{1,3})\s+)?(-?[\d,]+)\s*원?\s*$/); if(ms&&!r.menuSum){r.menuSum=slipNum(ms[3]); r.sumOk=true; r.sumAll=/합/.test(ms[1]); if(ms[2])r.cnt=+ms[2];}
     const f=l.match(/^\s*배달\s*(료|팁|비)\s*[:：]?\s*([\d,]+)\s*원?\s*$/); if(f)r.fee=slipNum(f[2]);});
   // 메뉴 줄: "메뉴(명) 수량 금액" 머리줄 다음부터
   // 2026-12-10 '배민주문접수'로 바뀐 뒤 배민 머리줄은 "주문내역  수량  금액(원)", 옵션 금액은 "+0", "+1,000" 처럼 '+'가 붙어요.
-  let i=lines.findIndex(l=>/메뉴|주문\s*내역/.test(l)&&/수량/.test(l));
+  // 2027-01: 머리줄 이름이 또 바뀌어 못 찾으면 "이름  수량  금액" 모양의 첫 줄부터 읽고, 모양이 바뀐 것 같다고 꼭 알려요.
+  const META=/번호|주소|연락처|전화|일시|일자|시간|날짜|매장|가게|금액|합\s*계|배달\s*(료|팁|비)|결제|^\s*\(/;
+  let i=hi;
+  if(i<0&&!r.test){const k=lines.findIndex(l=>/^\S.*\S\s+\d{1,3}\s+(0|\d{1,3}(,\d{3})+|\d{3,6})\s*원?\s*$/.test(l)&&!META.test(l)); if(k>0){i=k-1; while(i>0&&lines[i].trim()&&!isDash(lines[i]))i--; r.warn.push("전표 모양이 바뀐 것 같아요");}}
+  const priced=i>=0&&(hi<0||!/수량\s*$/.test(lines[i])), bm2=r.src==="배민"&&(hi>=0&&/내역/.test(lines[hi])||lines.some(l=>/^\s*└.*\s\+[\d,]+$|주문\s*번호\s*[:：]\s*\w( \w){3}\s*$/.test(l))); // bm2: 새 '배민주문접수' 전표 (수량은 늘 이름 첫 줄에)
   if(i>=0){
     i++; if(i<lines.length&&isDash(lines[i]))i++;
     let cur=null;
@@ -3145,20 +3248,28 @@ function parseSlip(text){
     //   1인세트 (샌드위치반+샐러드반+음료) (1인분)
     //                                   1  11,000
     // 숫자만 있는 줄은 바로 앞 줄(메뉴 이름 또는 옵션)의 수량·금액이에요.
+    // 수량·금액 모양이 조금 바뀌어도 같은 모양으로 맞춰요: "x2  16,000" "2개  16,000원" "₩16,000" → "2  16,000", "[옵션] 이름" → "└ 이름"
+    const tidy=l=>l.replace(/[₩￦\\]\s*(?=\d[\d,]*\s*원?\s*$)/,"").replace(/^\s*\[옵션\]\s*/,"└ ")
+      .replace(r.src==="배민"&&/^\s*([-+ㄴ└·ㆍ•▶▷→>*]|\?\s|\[옵션\])|^\s{2,}/.test(l)?/$^/:/\s(?:[xX×]\s?(\d{1,3})|(\d{1,3})\s?(?:개|EA|ea)|\((\d{1,3})\))\s+(0|\d{1,3}(?:,\d{3})+|\d{3,6})\s*원?\s*$/,(t,a,b,c,p)=>"  "+(a||b||c)+"  "+p);
     const numOnly=l=>l.match(/^\s*(?:(\d{1,3})\s+)?(-?\d{1,3}(?:,\d{3})+|-?\d+)\s*원?\s*$/);
-    const isEnd=l=>isDash(l)||/^\s*(배달\s*(료|팁|비)|합\s*계|주문\s*금액|결제\s*금액|총|할인|쿠폰|\[)/.test(l);
+    // '할인 음료', '쿠폰 쿠키', '총각김치' 처럼 수량·금액이 있는 메뉴는 메뉴 끝이 아니에요
+    const isEnd=l=>isDash(l)||/^\s*(배달\s*(료|팁|비)|합\s*계|주문\s*금액|결제\s*금액|총\s*(결제|주문)?\s*(금액|합계|수량))/.test(l)||/^\s*(총|할인|쿠폰|\[)/.test(l)&&!/\S\s+\d{1,3}\s+[\d,]+\s*원?\s*$/.test(l);
     const nextAt=k=>{for(let j=k+1;j<lines.length;j++)if(lines[j].trim())return j; return -1;};
-    const nextLine=k=>{const j=nextAt(k); return j<0?"":lines[j];};
-    const qtyLine=l=>!/^\s*[-+ㄴ└·>*]/.test(l)&&/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/.test(l);
+    const nextLine=k=>{const j=nextAt(k); return j<0?"":tidy(lines[j]);};
+    const MARK=/^\s*([-+ㄴ└·ㆍ•▶▷→>*]|\?\s)\s*/;
+    // 옵션 줄인지: 줄 앞 표시. 배민은 옵션이 늘 └ 라서, └ 를 쓰는 전표의 "+ 음료 2개) (2인분)" 같은 '+' 줄은 윗줄 이름의 뒷부분이에요
+    let corner=false; if(r.src==="배민")for(let j=i;j<lines.length&&!isDash(lines[j]);j++)if(/^\s*[└ㄴ]/.test(lines[j]))corner=true;
+    const isOpt=l=>corner?/^\s*[└ㄴ]/.test(l):/^\s*([-+ㄴ└·ㆍ•▶▷→>*]|\?\s)/.test(l)&&!(r.src==="배민"&&/^\s*\+.*\S\s+\d{1,3}\s+[\d,]+\s*원?\s*$/.test(l));
+    const qtyLine=l=>!isOpt(l)&&/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/.test(l);
     let pre="", curAt=-1, optAt=-1, lastAt=-1;
     // 메뉴 이름 앞 꼬리표 "[new] 치폴레 새우&크래미 샌드위치" (2026-10-26 쿠팡이츠): '['로 시작해도 메뉴 끝이 아니에요.
     // 꼬리표 뒤에 글자가 이어질 때만 떼고, "[요기패스X 적용 주문]" 처럼 줄 전체가 괄호면 그대로 메뉴 끝이에요.
-    const tagRe=/^\s*\[[^\]]{1,12}\]\s*(?=\S)/;
+    const tagRe=/^\s*\[[^\]]{1,30}\]\s*(?=\S)/;
     for(;i<lines.length;i++){
-      let l=lines[i]; if(!l.trim())continue;
+      let l=tidy(lines[i]); if(!l.trim())continue;
       const raw=l.trim(), prevAt=lastAt; lastAt=i;
       // 꼬리표만 따로 한 줄 ("[new]" 다음 줄에 이름·수량): 꼬리표는 건너뛰어요
-      if(/^\s*\[[^\]]{1,12}\]\s*$/.test(l)){const nx=nextLine(i); if(nx&&!isEnd(nx)&&(qtyLine(nx)||/^\S/.test(nx)&&!numOnly(nx)&&!/^[-+ㄴ└·>*]/.test(nx)))continue;}
+      if(/^\s*\[[^\]]{1,12}\]\s*$/.test(l)){const nx=nextLine(i); if(nx&&!isEnd(nx)&&(qtyLine(nx)||/^\S/.test(nx)&&!numOnly(nx)&&!/^[-+ㄴ└·ㆍ•▶▷→>*]/.test(nx)))continue;}
       let tagged=false; if(tagRe.test(l)){l=l.replace(tagRe,""); tagged=true;}
       if(isEnd(l))break;
       const nm=numOnly(l);
@@ -3166,12 +3277,14 @@ function parseSlip(text){
       if(nm&&tagged&&nm[1]){if(cur){delete cur.wrap; delete cur.cut;} cur={name:"",qty:Math.max(1,+nm[1]),price:slipNum(nm[2]),opts:[],cut:true}; r.items.push(cur); curAt=i; continue;}
       if(nm){ // 앞 줄에서 넘어온 수량·금액
         const last=cur&&cur.opts[cur.opts.length-1];
-        if(cur&&cur.wrap){cur.qty=Math.max(1,+(nm[1]||1)); cur.price=slipNum(nm[2]); delete cur.wrap;}
+        if(cur&&cur.wrap){cur.qty=Math.max(1,+(nm[1]||1)); cur.price=slipNum(nm[2]); if(!nm[1])r.warn.push("'"+cur.name+"' 수량을 못 읽었어요"); delete cur.wrap;}
         else if(last&&!last.p)last.p=slipNum(nm[2]);
         continue;
       }
-      const m=l.match(/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/);
-      const mark=/^\s*[-+ㄴ└·>*]/.test(l);
+      let m=l.match(/^(.*?\S)\s+(\d{1,3})(?:\s+(-?[\d,]+)\s*원?)?\s*$/);
+      // 이름이 숫자로 끝나고 금액이 없는 요기요 줄 ("- 샷 2          1"): 넓게 띄운 마지막 숫자가 수량이에요
+      if(m&&m[3]&&r.src==="요기요"){const g=l.match(/^(.*\S \d{1,3})\s{2,}(\d{1,3})$/); if(g)m=[l,g[1],g[2]];}
+      const mark=isOpt(l);
       // 이름 뒷부분만 다음 줄로 넘어온 줄 (수량·금액은 윗줄에 있어요). 줄 맨 앞부터 쓰고 수량이 없어요.
       //   [new] 치폴레 새우&크래미     1    9,000     (2026-10-26 쿠팡이츠)
       //   샌드위치
@@ -3187,7 +3300,7 @@ function parseSlip(text){
       //      세요)
       // 바로 윗줄이 옵션이고, 이 줄은 옵션 표시(+ - └)가 없고, 윗줄 괄호를 닫거나 / 윗줄이 칸을 꽉 채웠고 이 줄이 들여 써 있으면 이어 붙여요.
       {const lo=cur&&cur.opts[cur.opts.length-1];
-        if(lo&&optAt===prevAt&&!/^\s*[-+ㄴ└·>*]/.test(l)){
+        if(lo&&optAt===prevAt&&!/^\s*[-+ㄴ└·ㆍ•▶▷→>*]/.test(l)){
           const t=l.trim(), tm=t.match(/^(.*?\S)\s+(\d{1,3})\s+(-?[\d,]+)\s*원?$/), tx=tm?tm[1]:t;
           const open=(lo.v.match(/\(/g)||[]).length>(lo.v.match(/\)/g)||[]).length;
           const closes=open&&/\)/.test(tx)&&!/\(/.test(tx.split(")")[0])&&cw(tx)<=30;
@@ -3195,12 +3308,12 @@ function parseSlip(text){
           const indented=(lo.cut||r.src==="쿠팡이츠")&&(!m||lo.nonum)&&/^\s{2,}/.test(l)&&cw(tx)<=30;
           if(closes||indented){lo.v+=(r.src==="쿠팡이츠"||r.src==="요기요"?"":" ")+tx; if(tm&&!lo.p)lo.p=slipNum(tm[3]); delete lo.cut; delete lo.nonum; optAt=i; continue;}
         }}
-      const yo=r.src==="요기요";
-      if(!m&&!pre&&(yo?!/^\s*-\s/.test(l):(/^\S/.test(l)&&!/^[-+ㄴ└·>*]\s/.test(l)))){
+      const yo=r.src==="요기요"||bm2;
+      if(!m&&!pre&&(yo?!mark&&!/\s\+[\d,]+$/.test(l)||/^\+/.test(l)&&!/\s\+?[\d,]+$/.test(l):(/^\S/.test(l)&&!/^[-+ㄴ└·ㆍ•▶▷→>*]\s/.test(l)))){
         const t0=l.trim(), nx=nextLine(i), nxTaken=nx&&!isEnd(nx)&&(numOnly(nx)||qtyLine(nx)), ok=yo||!nxTaken||cw(raw)<=14, sep=yo?(/^\s/.test(l)?" ":""):" ";
         const lo=cur&&cur.opts[cur.opts.length-1];
         if(ok&&lo&&lo.cut&&optAt===prevAt){lo.v+=(r.src==="쿠팡이츠"?" ":sep)+t0; delete lo.cut; continue;}
-        if((ok||cur&&cur.name==="")&&cur&&!cur.wrap&&!cur.opts.length&&curAt===prevAt&&cur.cut){cur.name=(cur.name+sep+t0).trim(); delete cur.cut; continue;}
+        if((ok||cur&&cur.name==="")&&cur&&!cur.wrap&&!cur.opts.length&&curAt===prevAt&&cur.cut){cur.name=(cur.name+sep+t0).trim(); if(yo&&cw(t0)>=18)curAt=i; else delete cur.cut; continue;}
       }
       if(!m&&!mark&&!/^\s{2,}/.test(l)){ // 수량 없는 이름 줄 (옵션 표시 └ - + 가 없으면 메뉴예요)
         const l0=l.replace(/^new\s*\/\/\s*/i,"").trim(), nx=nextLine(i), name=(pre.endsWith("\u0000")?pre.slice(0,-1)+l0:(pre+" "+l0)).trim();
@@ -3212,42 +3325,67 @@ function parseSlip(text){
         if(nx&&!isEnd(nx)&&qtyLine(nx)){pre=name+(cw(l)>=40?"\u0000":""); continue;}
         // 이름 두 줄 + 수량·금액 셋째 줄: 다음 줄도 수량 없는 이름이고 그다음이 숫자만 있는 줄
         const j2=nextAt(i), n2=j2<0?"":nextLine(j2);
-        if(nx&&!isEnd(nx)&&/^\S/.test(nx)&&!/^[-+ㄴ└·>*]/.test(nx)&&!numOnly(nx)&&!qtyLine(nx)&&n2&&numOnly(n2)){pre=name+(cw(l)>=40?"\u0000":""); continue;}
+        if(nx&&!isEnd(nx)&&/^\S/.test(nx)&&!/^[-+ㄴ└·ㆍ•▶▷→>*]/.test(nx)&&!numOnly(nx)&&!qtyLine(nx)&&n2&&numOnly(n2)){pre=name+(cw(l)>=40?"\u0000":""); continue;}
         // 수량·금액을 못 찾은 메뉴: 앞 메뉴에 붙이지 않고 따로 넣고, 확인하라고 알려요
         cur={name,qty:1,price:0,opts:[]}; r.items.push(cur); r.warn.push("'"+name+"' 수량·금액을 못 읽었어요"); continue;
       }
-      const opt=/^\s*([-+ㄴ└·>*]|\s{2,})/.test(l);
-      const name=(m?m[1]:l).replace(/^\s*[-+ㄴ└·>*]\s*/,"").replace(/^new\s*\/\/\s*/i,"").trim();
+      const opt=mark||/^\s{2,}/.test(l)&&!/^\s*\+/.test(l);
+      const name=(m?m[1]:l).replace(opt?MARK:/^\s+/,"").replace(/^new\s*\/\/\s*/i,"").trim();
       if(!name)continue;
       if(opt&&cur){ // 옵션 줄: 배민은 "ㄴ 아보카도추가   2,500" 처럼 금액만 있어요
-        const t=l.replace(/^\s*[-+ㄴ└·>*]\s*/,"").trim(), two=t.match(/^(.*?\S)\s+(\d{1,3})\s+(-?[\d,]+)\s*원?$/), one=t.match(/^(.*?\S)\s+([-+]?[\d,]+)\s*원?$/);
+        const t=l.replace(MARK,"").trim(), two0=t.match(/^(.*?\S)(\s+)(\d{1,3})(\s+)(-?[\d,]+)\s*원?$/),
+          // "샷 2        500" 처럼 이름이 숫자로 끝나면 (한 칸 띄움 + 그 뒤 넓게) 앞 숫자는 이름이에요. 쿠팡이츠·네이버는 수량이 늘 있어서 그대로
+          two=two0&&!((r.src==="배민"||r.src==="요기요")&&two0[2].length<2&&two0[4].length>1)?[t,two0[1],two0[3],two0[5]]:null, one=t.match(/^(.*?\S)\s+([-+]?[\d,]+)\s*원?$/);
         const o=two?{v:two[1],p:slipNum(two[3])}:one?{v:one[1],p:r.src==="배민"?slipNum(one[2]):0}:{v:name,p:0,nonum:true};
         if((two||one)&&cw(o.v)>=24)o.cut=true; // 옵션 이름 칸이 꽉 찼으면 다음 줄에 이어질 수 있어요
         cur.opts.push(o); optAt=i; continue;}
       if(!m){ if(cur)cur.opts.push({v:name,p:0}); continue; }
       if(cur){delete cur.wrap; delete cur.cut;}
-      cur={name:(pre.endsWith("\u0000")?pre.slice(0,-1)+name:(pre+" "+name)).trim(),qty:Math.max(1,+m[2]),price:m[3]?slipNum(m[3]):0,opts:[]}; r.items.push(cur); pre=""; curAt=i;
+      cur={name:(pre.endsWith("\u0000")?pre.slice(0,-1)+name:(pre+" "+name)).trim(),qty:Math.max(1,+m[2]),price:m[3]?slipNum(m[3]):0,opts:[]}; r.items.push(cur); pre="";
+      if(priced&&!m[3])r.warn.push("'"+cur.name+"' 금액을 못 읽었어요"); curAt=i;
       if(cw(m[1])>=18||r.src==="쿠팡이츠"||r.src==="요기요")cur.cut=true; // 이름 칸이 꽉 찼으면 다음 줄에 이름이 이어질 수 있어요 (쿠팡이츠·요기요 메뉴는 늘 수량이 있어서 언제나)
     }
     r.items.forEach(it=>{if(it.wrap)r.warn.push("'"+it.name+"' 수량·금액을 못 읽었어요"); delete it.wrap; delete it.cut; it.opts.forEach(o=>{delete o.cut; delete o.nonum;});});
     // 스스로 맞춰 보기 (2026-10-25): 전표의 '주문금액 (개수) 금액'과 읽은 메뉴를 비교해서 다르면 확인하라고 알려요
     const amt=r.items.reduce((s,it)=>s+(it.price||0)+it.opts.reduce((t,o)=>t+(o.p||0),0),0);
     const qty=r.items.reduce((s,it)=>s+it.qty,0);
+    // 할인이 있으면 합계에서 할인을 뺀 값과도 맞춰 봐요 (요기요는 합계 하나에 배달료·할인이 다 들어 있어요)
+    const offs=[/^\s*(?!└)[^\d-]*할인[^\d-]*-\s*([\d,]+)\s*원?\s*$/,/할인[^\d-]*-\s*([\d,]+)\s*원?\s*$/].map(re=>lines.reduce((s,l)=>{const m=l.match(re); return s+(m?slipNum(m[1]):0);},0));
+    const sums=[0].concat(offs).flatMap(d=>r.sumAll?[amt-d,amt+r.fee-d]:[amt-d]);
     if(r.cnt&&r.cnt!==qty&&r.cnt!==r.items.length)r.warn.push("전표 메뉴 "+r.cnt+"개인데 "+qty+"개만 읽었어요");
-    if(r.menuSum&&amt!==r.menuSum&&amt+r.fee!==r.menuSum)r.warn.push("전표 금액 "+r.menuSum.toLocaleString("ko-KR")+"원과 읽은 금액 "+amt.toLocaleString("ko-KR")+"원이 달라요");
+    if(r.sumOk&&!sums.includes(r.menuSum))r.warn.push("전표 금액 "+r.menuSum.toLocaleString("ko-KR")+"원과 읽은 금액 "+amt.toLocaleString("ko-KR")+"원이 달라요");
+  }
+  // 조용히 틀리지 않게 (2027-01): 맞춰 볼 합계가 없거나(전표가 끊김), 글자가 깨졌거나, 수량으로 금액이 안 나눠지면 알려요
+  if(r.items.length&&!r.test){
+    if(priced&&!r.sumOk)r.warn.push("전표 합계를 못 읽었어요. 전표가 끊겼을 수 있어요");
+    if(r.items.some(i=>/\ufffd|^[!"#$%&'*+,\-.\/:;<=>?@\\^_`{|}~]|^\S{1,2}[+└]\s/.test(i.name)||i.opts.some(o=>/\ufffd/.test(o.v))))r.warn.push("글자가 깨져 들어왔어요");
+    r.items.forEach(it=>{const u=it.price/it.qty, mi=MENU_IDX[appMenuName(it.name)], b=mi&&pkey(it.name)===pkey(appMenuName(it.name))?mi.base:0; // 주문판 값과 2.5배 넘게 차이 나면 수량을 잘못 읽은 거예요
+      if(u%1||(b>=1000&&u&&(u>b*2.5||u<b*.4)))r.warn.push("'"+it.name+"' 수량·금액이 이상해요");});
+    if(!r.no)r.warn.push("주문번호를 못 읽었어요");
   }
   if(!r.items.length&&!r.test)r.warn.push("메뉴를 못 읽었어요");
   r.check=[...new Set(r.warn)].join(" · ");
   return r;
 }
 // 한 번에 들어온 전표 묶음 → 주문들 (고객용·매장용처럼 같은 주문 두 장은 하나로)
+// 읽다가 오류가 나도 버리지 않고 '전표 확인 필요'로 들어가게 (2027-01)
+function readSlip(text){
+  try{return parseSlip(text);}
+  catch(e){return {src:"배달앱",test:false,no:"",kind:"배달",addr:"",phone:"",memo:"",due:"",items:[],fee:0,total:0,raw:text.trim(),check:"전표를 읽다가 오류가 났어요"};}
+}
+// 같은 번호인데 메뉴도 금액도 다르면 다른 주문이에요 (앱이 바뀌어 엉뚱한 글자를 번호로 읽어도 주문을 버리지 않게)
+const slipSig=p=>p.items.map(i=>nsp(i.name)+"*"+i.qty).sort().join("|");
+const slipDiffers=(a,b)=>!!(a.total&&b.total&&a.total!==b.total&&a.sig&&b.sig&&a.sig!==b.sig);
 function slipsFrom(bytes){
-  const got=escSplit(bytes).map(escText).filter(t=>t.trim()).map(parseSlip);
+  const got=escSplit(bytes).map(escText).filter(t=>t.trim()).map(readSlip);
   const out=[];
   got.forEach(p=>{
-    const same=p.no&&out.find(o=>o.src===p.src&&o.no===p.no);
+    p.sig=slipSig(p);
+    const same=p.no&&out.find(o=>o.src===p.src&&o.no===p.no&&!o.cancel===!p.cancel&&!slipDiffers(o,p));
     if(!same){out.push(p);return;}
-    if(p.items.length>same.items.length||(p.items.some(i=>i.price)&&!same.items.some(i=>i.price))){const keep=Object.assign({},same); Object.assign(same,p); ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=keep[k];});}
+    // 두 장 중 경고 없이 읽힌 쪽, 금액이 있는 쪽을 써요
+    const has=q=>q.items.some(i=>i.price);
+    if((same.check&&!p.check&&p.items.length&&has(p)>=has(same))||p.items.length>same.items.length&&has(p)>=has(same)||(has(p)&&!has(same))){const keep=Object.assign({},same); Object.assign(same,p); ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=keep[k];});}
     else ["addr","phone","memo","due","fee","total"].forEach(k=>{if(!same[k])same[k]=p[k];});
     same.raw+="\n\n"+p.raw;
   });
@@ -3344,7 +3482,7 @@ function relayFlush(){
   const n=relay.pend.reduce((s,c)=>s+c.length,0); if(!n)return;
   const b=new Uint8Array(n); let o=0; relay.pend.forEach(c=>{b.set(c,o);o+=c.length;}); relay.pend=[];
   relayQueue(relayQr(b),true).then(r=>{
-    if(r!=="ok"){toast(r==="noanswer"?"⚠️ 영수증 프린터가 대답이 없어서 배달앱 전표를 못 넘겼어요. 프린터를 보고 배달앱에서 다시 뽑아 주세요.":"⚠️ 배달앱 전표를 프린터(COM4)로 못 넘겼어요. 배달앱에서 다시 뽑아 주세요."); try{playChime();}catch(e){}}
+    if(r!=="ok")relayAlert("배달앱 전표가 종이로 안 나왔어요. "+(r==="noanswer"?"영수증 프린터가 대답이 없어요. 프린터를 보고 ":"프린터(COM4)로 못 넘겼어요. ")+"배달앱에서 다시 뽑아 주세요.");
   });
 }
 function relayGot(chunk){
@@ -3366,14 +3504,40 @@ async function relayStop(broken){
   try{if(relay.reader)await relay.reader.cancel();}catch(e){}
   await sleep(50);
   clearTimeout(relay.ptimer); relayFlush(); // 받아 둔 전표는 마저 프린터로
+  clearTimeout(relay.timer); relayJob(true); // 주문판에도 마저 (2027-01: 예전엔 막 받은 전표가 주문판에 안 들어갔어요)
   if(relay.rx)await relay.rx.close().catch(()=>{});
   relayLabel(); serLabel();
   if(broken&&was){toast("⚠️ 배달앱 전표 받기가 멈췄어요. '다시 켜기'를 눌러 주세요."); try{playChime();}catch(e){}}
   else if(!broken)toast("배달앱 전표 받기를 껐어요. 배달앱 프린터 설정을 COM4 로 돌려야 전표가 나와요.");
 }
-function relayJob(){
-  const n=relay.buf.reduce((s,c)=>s+c.length,0), b=new Uint8Array(n); let o=0; relay.buf.forEach(c=>{b.set(c,o);o+=c.length;}); relay.buf=[];
-  let got=[]; try{got=slipsFrom(b);}catch(e){return;}
+// 배달앱 전표에서 사람이 꼭 봐야 하는 일: 잠깐 뜨는 글(toast)은 바쁠 때 놓쳐서, '확인했어요'를 누를 때까지 주문 목록 위에 남겨요 (2027-01)
+var relayMisses=[];
+function relayAlert(text){
+  const id="rl:"+Date.now()+":"+relayMisses.length; relayMisses.push({id,text,at:Date.now()});
+  bellAdd({id,kind:"relay",text}); renderBell(); toast("⚠️ "+text); try{playChime();}catch(e){}
+}
+function renderMiss(){
+  const box=$("relayMiss"); if(!box||mode!=="counter")return;
+  const row=(text,...bs)=>{const d=el("div","m"); d.append(el("span",null,text),...bs.map(([t,f])=>{const b=el("button",null,t); b.type="button"; b.onclick=f; return b;})); return d;};
+  const bad=orders.filter(o=>o.from==="relay"&&o.check&&!o.checkOk&&!o.out);
+  box.replaceChildren(...(relayMisses||[]).map(m=>row("⚠️ "+hm(m.at)+" "+m.text,["확인했어요",()=>{relayMisses=relayMisses.filter(x=>x!==m); renderMiss();}])),
+    ...bad.map(o=>row("⚠️ "+o.src+(o.appNo?" "+o.appNo:"")+(o.no?" (#"+o.no+")":"")+" 주문을 종이 전표와 맞춰 보세요: "+o.check,["주문 보기",()=>openFull(o.id)],["확인했어요",()=>setCheckOk(o,true)])));
+  box.hidden=!box.children.length;
+}
+// 전표 끝(자르기 명령)이 아직 안 온 조각은 바로 읽지 않고 더 기다려요: 다 읽히면 4.5초, 덜 온 것 같으면 8초 (2027-01: 예전엔 1.5초만 끊겨도 반쪽만 읽었어요)
+function relayJob(force){
+  const n=relay.buf.reduce((s,c)=>s+c.length,0); let b=new Uint8Array(n), o=0; relay.buf.forEach(c=>{b.set(c,o);o+=c.length;}); relay.buf=[];
+  let got=[], pics=0;
+  try{
+    const open=escSplit(b).open;
+    if(open&&force!==true&&escText(open).trim()){
+      const p=readSlip(escText(open)), ok=p.test||(p.items.length&&!p.check);
+      if(Date.now()-relay.last<(ok?4500:8000)){relay.buf=[open]; b=b.slice(0,b.length-open.length); clearTimeout(relay.timer); relay.timer=setTimeout(relayJob,1000);}
+    }
+    got=slipsFrom(b);
+    pics=escSplit(b).filter(x=>{if(escText(x).trim())return false; for(let i=0;i<x.length;){const k=escLen(x,i)||1; if(k>200)return true; i+=k;} return false;}).length;
+  }catch(e){relayAlert("배달앱 전표를 읽다가 오류가 났어요. 종이 전표를 보고 주문이 들어왔는지 확인해 주세요."); return;}
+  if(pics)relayAlert("글자 없이 그림으로만 된 전표가 와서 못 읽었어요. 종이가 주문이면 직접 넣어 주세요.");
   if(!got.length)return;
   const real=got.filter(p=>!p.test);
   if(!real.length){toast("🛵 "+got[0].src+" 테스트 전표를 받아서 프린터로 넘겼어요. 잘 돼요! (주문판엔 안 넣어요)");return;}
@@ -3451,32 +3615,60 @@ function appItem(it){
   if(price)r.unit=Math.round(price/Math.max(1,r.qty));
   return {name:r.name,qty:r.qty,st:r.st,unit:r.unit||0,opts:ro,note:r.note||""};
 }
-async function addAppOrder(p){
-  if(!col){toast("🛵 "+p.src+" 전표는 프린터로 넘겼지만, 로그인이 안 돼 있어 주문판엔 못 넣었어요.");return;}
-  if(p.no&&orders.some(o=>o.src===p.src&&o.appNo===p.no)){toast("🛵 "+p.src+" "+p.no+" 는 이미 들어온 주문이라 다시 넣지 않았어요.");return;}
+// 배달앱 주문은 한 건씩 차례로 저장해요 (2027-01: 두 장이 같이 오면 주문번호 # 가 겹쳤어요).
+// 새로고침 직후라 로그인·오늘 주문 목록이 아직이면 기다렸다가 넣어요 (예전엔 그때 온 주문을 버렸어요).
+let appQ=Promise.resolve(), appLast={at:0,no:0};
+function addAppOrder(p){
+  const who=p.src+" "+(p.no||"주문"); p.at=Date.now();
+  const t=setTimeout(()=>{if(!col)relayAlert(who+": 로그인이 안 돼 있어 주문판에 아직 못 넣었어요. 로그인하면 저절로 들어가요. 그동안 종이 전표를 봐 주세요.");},10000);
+  appQ=appQ.then(async()=>{
+    for(let k=0;!col||(dbReady&&firstSnap&&!orders.length&&k<20);k++)await sleep(250);
+    clearTimeout(t); await appOrderIn(p);
+  }).catch(()=>{clearTimeout(t); relayAlert(who+" 주문을 주문판에 넣지 못했어요. 종이 전표를 보고 직접 넣어 주세요.");});
+  return appQ;
+}
+const sameAppNo=(o,p)=>o.src===p.src&&(p.no?o.appNo===p.no||(p.src==="배민"&&!!o.appNo&&Math.min(o.appNo.length,p.no.length)===4&&(o.appNo.endsWith(p.no)||p.no.endsWith(o.appNo))):!o.appNo&&!!o.raw&&o.raw===(p.raw||"").slice(0,4000));
+async function appOrderIn(p){
+  const who=p.src+" "+(p.no||"주문");
   relayClean();
   const items=p.items.map(appItem);
   if(!items.length)items.push({name:"전표 확인 필요 (메뉴를 못 읽었어요)",qty:1,st:"both",unit:0,opts:[],note:""});
   const food=items.reduce((s,i)=>s+i.unit*i.qty,0), digits=(p.phone||"").replace(/\D/g,"");
-  const body={day:today(),createdAt:Date.now(),no:nextNo(),org:"",dept:p.src,floor:"",guest:true,src:p.src,appNo:p.no||"",
+  const body={day:today(),createdAt:p.at||Date.now(),no:0,org:"",dept:p.src,floor:"",guest:true,src:p.src,appNo:p.no||"",
     due:p.due||"",kind:p.kind,memo:p.memo||"",items,fee:p.fee||0,total:p.total||food+(p.fee||0),
-    phone4:digits.slice(-4),phone:p.phone||"",addr:p.addr||"",raw:(p.raw||"").slice(0,4000),from:"relay",check:p.check||"",printedAt:Date.now(),done:{salad:false,sandwich:false}};
-  try{await fsw(col.add(body));
-    if(body.check){toast("⚠️ "+p.src+" 주문이 들어왔는데 전표와 다를 수 있어요. 종이 전표와 맞춰 보세요. ("+body.check+")"); try{playChime();}catch(e){}}
-    else toast("🛵 "+p.src+" 주문이 주문판에 들어왔어요.");}
-  catch(e){toast("🛵 "+p.src+" 주문을 주문판에 넣지 못했어요. 종이 전표를 보고 직접 넣어 주세요.");}
+    phone4:digits.slice(-4),phone:p.phone||"",addr:p.addr||"",raw:(p.raw||"").slice(0,4000),sig:(p.sig||"").slice(0,600),from:"relay",check:p.check||"",printedAt:Date.now(),done:{salad:false,sandwich:false}};
+  const same=orders.filter(o=>sameAppNo(o,p)), cur=same[0];
+  if(p.cancel){
+    relayAlert(who+" 취소 전표가 온 것 같아요. 종이를 보고, 취소가 맞으면 주문판에서 그 주문을 취소해 주세요.");
+    if(cur)return; body.check=["취소 전표 같아요",body.check].filter(Boolean).join(" · ");
+  } else if(cur){
+    // 반쪽만 읽혔던 주문을 배달앱에서 다시 뽑으면 새로 읽은 것으로 고쳐요 (손으로 고쳤거나 확인했거나 나간 주문은 그대로)
+    if(cur.check&&!cur.checkOk&&!cur.editedAt&&!cur.out&&!p.check&&p.items.length){
+      const {items,fee,total,memo,due,kind,phone,phone4,addr,raw,sig,appNo,done}=body;
+      if(await write(cur.id,ref=>ref.update({items,fee,total,memo,due,kind,phone,phone4,addr,raw,sig,appNo,done,check:"",editedAt:Date.now()})))toast("🛵 "+who+" 주문을 다시 뽑은 전표로 고쳤어요.");
+      else relayAlert(who+" 주문을 다시 뽑은 전표로 고치지 못했어요. 종이 전표를 보고 고쳐 주세요.");
+      return;}
+    if(!same.every(o=>slipDiffers(o,body))){toast("🛵 "+who+" 는 이미 들어온 주문이라 다시 넣지 않았어요.");return;}
+    if(p.check){relayAlert(who+" 번호로 내용이 다른 전표가 또 왔어요 ("+p.check+"). 종이 전표를 보고 다른 주문이면 직접 넣어 주세요.");return;}
+    body.check="같은 번호로 내용이 다른 주문이 또 왔어요";
+  }
+  body.no=Math.max(nextNo(),Date.now()-appLast.at<10000?appLast.no+1:0); appLast={at:Date.now(),no:body.no}; // 방금 넣은 주문이 목록에 아직 안 떴어도 번호가 안 겹치게
+  await fsw(col.add(body));
+  if(body.check){toast("⚠️ "+p.src+" 주문이 들어왔는데 전표와 다를 수 있어요. 종이 전표와 맞춰 보세요. ("+body.check+")"); try{playChime();}catch(e){}}
+  else toast("🛵 "+p.src+" 주문이 주문판에 들어왔어요.");
 }
 // 손님 주소·전화번호·전표 글자는 하루만: 지난 날 배달앱 주문에서 지워요
-let relayCleaned=false;
+// 2027-01-02: 인터넷이 끊겼을 때 '다 지웠다'고 적고 넘어가던 것 고침 (저장소에서 직접 받았을 때만 적어요). 주문판을 며칠 켜 둬도 날마다 한 번 해요.
+let relayCleaned="";
 function relayClean(){
-  if(relayCleaned||!col||!window.firebase)return; relayCleaned=true;
+  if(relayCleaned===today()||!col||!window.firebase)return; relayCleaned=today();
   const del=firebase.firestore.FieldValue.delete();
-  // 저장소 읽기 줄이기 (2026-11-04): 예전엔 배달앱 주문을 처음부터 다 읽었어요. 이제 지난번 지운 날부터 어제까지만 (최대 7일).
-  let from=""; try{from=localStorage.getItem("bn_relayclean")||"";}catch(e){}
-  if(!from||from<daysAgo(7))from=daysAgo(7); const td=today(); if(from>=td)return;
-  col.where("day",">=",from).where("day","<",td).get().then(s=>{s.docs.forEach(d=>{const o=d.data()||{};
+  // 저장소 읽기 줄이기 (2026-11-04): 예전엔 배달앱 주문을 처음부터 다 읽었어요. 이제 지난번 지운 날부터 어제까지만 (최대 31일, 길게 쉰 뒤에도 빠지지 않게).
+  let from=""; try{from=localStorage.getItem("bn_relayclean2")||"";}catch(e){}
+  if(!from||from<daysAgo(31))from=daysAgo(31); const td=today(); if(from>=td)return;
+  col.where("day",">=",from).where("day","<",td).get({source:"server"}).then(s=>{s.docs.forEach(d=>{const o=d.data()||{};
     if(o.from==="relay"&&(o.addr||o.phone||o.raw))d.ref.update({addr:del,phone:del,raw:del}).catch(()=>{});});
-    try{localStorage.setItem("bn_relayclean",td);}catch(e){}}).catch(()=>{});
+    try{localStorage.setItem("bn_relayclean2",td);}catch(e){}}).catch(()=>{relayCleaned="";});
 }
 $("relayBtn").onclick=()=>{
   if(!relay.on){startRelay(true);return;}
@@ -3494,9 +3686,11 @@ window.addEventListener("afterprint",()=>setTimeout(()=>document.body.classList.
 
 /* ---------- render ---------- */
 function render(){ if(mode==="counter"){renderCounter(); renderSummary(); renderResList();} else {renderStation(mode); renderBatch();} renderFull(); try{renderBell();}catch(e){} }
-let confirmId=null;
+let confirmId=null, confirmAt=0;
 const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes());};
-const deptLabel=o=>o.src?o.src+(o.appNo?" "+o.appNo:""):isGuest(o)?"일반 손님"+(o.phone4?" "+o.phone4:""):[o.org&&o.org!=="기타"?o.org:"",o.dept,o.floor?"("+o.floor+")":""].filter(Boolean).join(" ");
+// 개인으로 받았던 동구의회·희망돌봄과 주문도 화면·전표엔 동구청으로 보여요 (저장된 주문은 그대로)
+const deptOf=o=>{if(!o||o.org!=="개인")return o; const f=deptFix({org:o.org,name:o.dept}); return f.org==="개인"?o:Object.assign({},o,{org:f.org,dept:f.name,floor:f.floor||""});};
+const deptLabel=o0=>{const o=deptOf(o0); return o.src?o.src+(o.appNo?" "+o.appNo:""):isGuest(o)?"일반 손님"+(o.phone4?" "+o.phone4:""):[o.org&&o.org!=="기타"?o.org:"",o.dept,o.floor?"("+o.floor+")":""].filter(Boolean).join(" ");};
 // 주문 경로: 배달앱 이름, 아니면 전화 / 매장 (via 없는 지난 주문은 전화)
 const srcOf=o=>o.src||(o.via==="매장"?"매장":"전화");
 const SRC_ORDER=["전화","매장","배민","쿠팡이츠","요기요","네이버"];
@@ -3518,7 +3712,7 @@ function editBtn(o){const b=el("button","linkbtn","고치기");b.type="button";b
 function cancelBtn(o){
   const del=el("button","linkbtn danger",confirmId===o.id?"정말 지울까요? 한 번 더":"주문 취소");
   del.type="button"; del.disabled=busy.has(o.id);
-  del.onclick=()=>{ if(confirmId!==o.id){confirmId=o.id;renderCounter();setTimeout(()=>{if(confirmId===o.id){confirmId=null;renderCounter();}},4000);return;} confirmId=null; if(editing===o.id)stopEdit(); write(o.id,ref=>ref.delete()); };
+  del.onclick=e=>{ if(confirmId!==o.id){confirmId=o.id;confirmAt=Date.now();renderCounter();setTimeout(()=>{if(confirmId===o.id){confirmId=null;live(renderCounter);}},4000);return;} if(tooFast(e,confirmAt))return; confirmId=null; if(editing===o.id)stopEdit(); write(o.id,ref=>ref.delete()); };
   return del;
 }
 // 배달앱 전표를 읽은 게 종이 전표와 안 맞을 수 있을 때 (2026-10-25). 카운터·샐러드바·샌드위치바 어디서든
@@ -3553,7 +3747,7 @@ function bellSync(){ // 오늘 주문 중 전표 확인 경고가 있는 것
   });
 }
 function renderBell(){
-  bellSync();
+  bellSync(); renderMiss();
   const unread=bellNotes.filter(n=>!n.read).length, bn=$("bellN");
   if(bn){bn.hidden=!unread; bn.textContent=unread>9?"9+":String(unread);}
   const box=$("bellList"); if(!box||$("bellPanel").hidden)return;
@@ -3675,21 +3869,20 @@ function renderCounter(){
   document.querySelectorAll("[data-kf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.kf===kindF)));
   const box=$("orderList"), vis=orders.filter(kindOk);
   const ready=sorted(vis.filter(isReady)), making=sorted(vis.filter(o=>!o.out&&!isReady(o))), gone=vis.filter(o=>o.out).sort((a,b)=>(b.outAt||0)-(a.outAt||0));
-  $("outWrap").hidden=!gone.length; $("outSum").textContent=(kindF?kindF+" ":"")+"나간 주문 "+gone.length+"건 (받은 시간 · 완료 시간 · 전표)"; $("outList").replaceChildren(...gone.map(outRow));
+  $("outWrap").hidden=!gone.length; $("outSum").textContent=(kindF?kindF+" ":"")+"나간 주문 "+gone.length+"건 (받은 시간 · 완료 시간 · 전표)"; if($("outWrap").open)putCards($("outList"),gone.map(o=>card(outRow(o),o.id,o))); // 접어 둔 동안엔 안 그려요
   const hidden=orders.filter(o=>!o.out&&!kindOk(o)).length, note=kindF?el("p","kfnote",kindF+" 주문만 보는 중"+(hidden?" · 숨긴 "+(kindF==="배달"?"포장":"배달")+" 주문 "+hidden+"건":"")):null;
   if(!making.length&&mkQ){mkQ=""; mkIn.value="";}
   if(!ready.length&&!making.length){box.replaceChildren(...[note,el("p","empty",!dbReady?"주문 목록을 불러오는 중이에요.":kindF?"지금 남은 "+kindF+" 주문이 없어요.":gone.length?"지금 남은 주문이 없어요.":"오늘 들어온 주문이 아직 없어요. 왼쪽에서 첫 주문을 넣으면 여기와 태블릿에 바로 떠요.")].filter(Boolean));return;}
   const parts=note?[note]:[];
-  if(ready.length){parts.push(el("div","sec","포장할 차례 "+ready.length+"건"));ready.forEach(o=>parts.push(readyCard(o)));}
-  if(!making.length){box.replaceChildren(...parts);return;}
+  if(ready.length){parts.push(card(el("div","sec","포장할 차례 "+ready.length+"건"),"sec"));ready.forEach(o=>parts.push(card(readyCard(o),o.id,o)));}
+  if(!making.length){putCards(box,parts);return;}
   const mq=mkQ.trim(), shown=mq?making.filter(o=>mkMatch(o,mq)):making, after=[];
   mkTitle.textContent="만드는 중 "+making.length+"건";
-  shown.forEach(o=>after.push(makingRow(o)));
+  shown.forEach(o=>after.push(card(makingRow(o),o.id,o)));
   // 찾는 칸(mkHead)은 빼지 않고 앞뒤만 바꿔요 (글자 치는 중 포커스 유지)
-  [...box.childNodes].forEach(c=>{if(c!==mkHead)c.remove();});
-  if(mkHead.parentNode!==box)box.append(mkHead);
-  mkHead.before(...parts); mkHead.after(...after);
+  putCards(box,[...parts,mkHead,...after]);
 }
+$("outWrap").addEventListener("toggle",()=>{if($("outWrap").open)renderCounter();});
 // 샐러드가 없는 주문도 음료가 있으면 샐러드바에 '같이 나갈 음료'로만 보여요 (선정님 요청 2026-10-28).
 // 만들고 완료 누르는 건 그대로 샌드위치바예요. 샌드위치바가 완료하면 샐러드바에서도 '다 만든 주문'으로 내려가요.
 const drinkPeek=(o,st)=>st==="salad"&&!needs(o).salad&&drinksOf(o).length>0;
@@ -3751,11 +3944,12 @@ function renderStation(st){
   $("stCount").textContent="만들 주문 "+todo.filter(o=>!drinkPeek(o,st)).length+"건";
   const board=$("board");
   if(!todo.length)board.replaceChildren(el("p","empty",dbReady?"만들 주문이 없어요. 주문이 들어오면 여기 바로 떠요.":"주문 목록을 불러오는 중이에요."));
-  else board.replaceChildren(...todo.map(o=>ticket(o,st)));
+  else putCards(board,todo.map(o=>card(ticket(o,st),o.id,o)));
   $("doneWrap").hidden=!done.length;
   $("doneSum").textContent="다 만든 주문 "+done.length+"건";
-  $("doneBoard").replaceChildren(...done.map(o=>ticket(o,st)));
+  if($("doneWrap").open)putCards($("doneBoard"),done.map(o=>card(ticket(o,st),o.id,o))); // 접어 둔 동안엔 안 그려요
 }
+$("doneWrap").addEventListener("toggle",()=>{if($("doneWrap").open&&mode!=="counter")renderStation(mode);});
 
 renderCats(); renderMenu(); renderPicked(); setDueNow(); setMode();
 
@@ -3775,7 +3969,7 @@ function shopSubscribe(){
   shopRef.onSnapshot(d=>{
     if(Date.now()-shopLocalAt<1500)return; // 방금 이 기기에서 고친 건 덮어쓰지 않기
     const v=d.exists?d.data():null;
-    if(v&&Array.isArray(v.places)){shop={places:v.places,pick:v.pick||{},hist:v.hist||[]}; shopCache(); if(!$("shopOverlay").hidden)renderShop();}
+    if(v&&Array.isArray(v.places)){shop={places:v.places,pick:v.pick||{},hist:v.hist||[]}; shopCache(); if(!$("shopOverlay").hidden)live(renderShop);}
     else if(!d.exists)shopSave(); // 처음: 기본 장소 두 곳을 올려 두기
   },()=>{});
 }
@@ -3797,7 +3991,8 @@ function shopLine(it,pk){
 }
 function shopPicked(p){return p.items.filter(it=>shop.pick[shopKey(p,it.n)]).map(it=>shopLine(it,shop.pick[shopKey(p,it.n)]));}
 function renderShop(){
-  const box=$("shopPlaces");
+  const box=$("shopPlaces"), typed=new Map(), ae=document.activeElement; // 다른 기기에서 고쳐 다시 그려도 적던 재료 이름과 커서가 남게
+  box.querySelectorAll(".sadd input").forEach(i=>{if(i.value||i===ae)typed.set(i.dataset.p,[i.value,i===ae,i.selectionStart]);});
   box.replaceChildren(...shop.places.map((p,pi)=>{
     const ed=shopEdit.has(p.id), sec=el("section","splace"+(ed?" editing":""));
     const ph=el("div","ph"), h=el("h3",null,p.name), n=shopPicked(p).length;
@@ -3849,15 +4044,16 @@ function renderShop(){
     });
     if(pk.childNodes.length)sec.append(pk);
     // 재료 더하기
-    const add=el("div","sadd"), inp=el("input"); inp.type="text"; inp.maxLength=40; inp.placeholder="재료 더하기 (예: 양상추, 과일(포도,복숭아))";
+    const add=el("div","sadd"), inp=el("input"); inp.type="text"; inp.maxLength=40; inp.placeholder="재료 더하기 (예: 양상추, 과일(포도,복숭아))"; inp.dataset.p=p.id;
     const ab=el("button","linkbtn","+ 더하기"); ab.type="button";
     const doAdd=()=>{ const it=parseItem(inp.value); if(!it)return;
       if(p.items.some(x=>x.n===it.n)){toast("'"+it.n+"'은(는) 이미 있어요.");return;}
-      p.items.push(it); shop.pick[shopKey(p,it.n)]={q:0,subs:[],at:Date.now()}; shopChanged(); };
+      inp.value=""; p.items.push(it); shop.pick[shopKey(p,it.n)]={q:0,subs:[],at:Date.now()}; shopChanged(); };
     ab.onclick=doAdd; inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doAdd();}};
     add.append(inp,ab); sec.append(add);
     return sec;
   }));
+  box.querySelectorAll(".sadd input").forEach(i=>{const t=typed.get(i.dataset.p); if(!t)return; i.value=t[0]; if(t[1]){i.focus({preventScroll:true}); i.setSelectionRange(t[2],t[2]);}});
   const lines=shop.places.map(p=>[p,shopPicked(p)]).filter(x=>x[1].length);
   $("shopPrev").textContent=lines.length?lines.map(([p,l])=>p.name+" - "+l.join(", ")).join("\n"):"아직 고른 재료가 없어요.";
   const days=[...new Set(Object.values(shop.pick).map(v=>v.at?md(v.at):null).filter(Boolean))];
@@ -3890,7 +4086,7 @@ $("shopDone").onclick=()=>{
 function shopBytes(){
   const W=slipW==="58"?32:42, map=ksMap(), out=[], now=new Date();
   const raw=(...b)=>out.push(...b);
-  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x80)out.push(k); else{const m=map.get(c); out.push(...(m||[0x3f]));}}};
+  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x20&&k!==0x0a||k===0x7f)continue; if(k<0x80)out.push(k); else{const m=map.get(c); out.push(...(m||[0x3f]));}}};
   const ln=(s="")=>{txt(s);raw(0x0a);};
   const wrapLn=(s,ind)=>wrapW(s,W-cw(ind)).forEach((t,i)=>ln((i?ind:"")+t));
   raw(0x1b,0x40, 0x1c,0x26);
@@ -3955,14 +4151,29 @@ const ledPost=a=>!!a&&(a.post!=null?!!a.post:a.org==="학교");
 const ledSg=a=>ledPost(a)?1:-1; // 주문 1건이 잔액을 움직이는 방향
 const ledClsA=(a,n)=>ledPost(a)?(n>0?"neg":n<0?"pos":""):ledCls(n);
 const dayMs=d=>{const [y,m,dd]=String(d||"").split("-").map(Number); return y?new Date(y,m-1,dd).getTime():0;};
-let ledMigrated=false;
+let ledMigrated=false, ledRaw={acc:[],pays:[]}; // ledRaw: 저장소에 적힌 그대로 (바뀐 줄을 찾아 뺄 때 써요)
+// 두 기기가 같은 줄을 동시에 고치면 둘 다 남을 수 있어요 → 나중에 고친 것 하나만 봐요
+function ledUniq(list,id,ver){
+  const m=new Map(); list.forEach(x=>{const k=x[id]!=null?x[id]:x, y=m.get(k); if(!y||ver(x)>=ver(y))m.set(k,x);}); return [...m.values()];
+}
+const ledNorm=v=>({acc:ledUniq(Array.isArray(v.acc)?v.acc:[],"k",a=>a.startAt||0),pays:ledUniq(Array.isArray(v.pays)?v.pays:[],"id",p=>p.editedAt||0),cpDay:v.cpDay||null});
+function ledPlace(v){
+  let n=0;
+  v.acc=v.acc.slice(); v.acc.forEach((a,i)=>{
+    const f=deptFix(a), nk=f.org+"|"+f.name; if(f===a||v.acc.some(b=>b.k===nk))return; // 옮길 자리에 벌써 장부가 있으면 안 건드려요
+    v.acc[i]=Object.assign({},a,{k:nk,org:f.org,name:f.name,floor:f.floor||""}); v.pays=v.pays.map(p=>p.k===a.k?Object.assign({},p,{k:nk}):p); n++;});
+  return n;
+}
 function ledFromSnap(s){
   const d=s.docs.find(x=>x.id==="_ledger"), v=d?d.data():{};
-  led={acc:Array.isArray(v.acc)?v.acc:[],pays:Array.isArray(v.pays)?v.pays:[],cpDay:v.cpDay||null};
-  // '기타'에 잘못 들어간 과를 제자리로 옮기기 (한 번만, 잔액·입금 기록은 그대로)
-  const mv=led.acc.filter(a=>{const f=deptFix(a); return f!==a&&!led.acc.some(b=>b.k===f.org+"|"+f.name);});
-  if(mv.length&&!ledMigrated&&deptCol){ledMigrated=true; setTimeout(()=>ledSave(nv=>{mv.forEach(a0=>{const a=nv.acc.find(x=>x.k===a0.k); if(!a)return; const f=deptFix(a0), nk=f.org+"|"+f.name;
-    nv.pays.forEach(p=>{if(p.k===a.k)p.k=nk;}); a.k=nk; a.org=f.org; a.name=f.name; a.floor=f.floor||"";});},mv.length+"곳을 제자리(동구청·학교)로 옮겼어요."),0);}
+  ledRaw={acc:Array.isArray(v.acc)?v.acc:[],pays:Array.isArray(v.pays)?v.pays:[]}; led=ledNorm(v);
+  // '기타'·'개인'에 들어간 과를 제자리로 옮기기 (잔액·입금 기록은 그대로). 화면엔 바로, 저장소엔 한 번만.
+  // 저장은 저장소의 최신 장부를 다시 읽어 옮겨요 (runTransaction): 이 기기에 남은 옛 장부로 새 입금을 덮어쓰지 않게 (2026-12-30)
+  const n=ledPlace(led);
+  if(n&&!ledMigrated&&deptCol){ledMigrated=true; const ref=deptCol.doc("_ledger");
+    ref.firestore.runTransaction(async tx=>{const c=await tx.get(ref); if(!c.exists)return 0; const nv=c.data(); nv.acc=nv.acc||[]; nv.pays=nv.pays||[];
+      const m=ledPlace(nv); if(m)tx.set(ref,Object.assign(nv,{updatedAt:Date.now()})); return m;})
+    .then(m=>{if(m)toast(m+"곳을 제자리(동구청·학교)로 옮겼어요.");},e=>{ledMigrated=false; console.warn("[외상 잔액] 옮기기",e&&e.code);});}
   led.acc.forEach(ledWatch); ledRefresh(); setTimeout(ledRoll,3000);
 }
 // 잔액을 둔 과마다 그 과 주문만 따로 지켜봐요 (과 이름 하나로 찾아서 저장 공간 설정을 안 건드려도 돼요)
@@ -3970,32 +4181,65 @@ function ledFromSnap(s){
 let ledWanted=false;
 function ledWant(){ if(ledWanted)return; ledWanted=true; led.acc.forEach(ledWatch); }
 window.__ledReady=true;
+/* 과마다 하나씩 지켜보면 (60곳 가까이) 새로고침 뒤 외상 잔액이 다 뜨는 데 10~20초 넘게 걸리고, 그동안 주문 넣기까지 밀려서
+   인터넷이 멀쩡한데 "인터넷이 끊겨…" 가 떴어요. 이제 30곳씩 묶어 한 번에 지켜봐요 (읽는 주문은 똑같아요, 2027-01-02). */
+const LED_IN=30; // 저장소가 한 번에 찾아 주는 이름 수
+let ledWQ=[];
 function ledWatch(a){
   if(!col||(mode!=="counter"&&!ledWanted))return;
   const from=ledCp(a)&&!ledNoIdx?ledCpDay():"", sig=from||"all", cur=ledWatching.get(a.k);
   if(cur&&cur.sig===sig)return;
   if(cur)cur.stop();
   // 과 이름 + 예전에 '기타'로 쓴 이름 둘 다 지켜봐요
-  const names=[a.name].concat(Object.keys(DEPT_ALIAS).filter(n=>DEPT_ALIAS[n][0]===a.org&&DEPT_ALIAS[n][1]===a.name&&n!==a.name)), got={}, offs=[];
-  const w={sig,stop:()=>offs.forEach(f=>{try{f();}catch(e){}})}; ledWatching.set(a.k,w);
-  names.forEach(nm=>{const q=from?col.where("dept","==",nm).where("day",">=",from):col.where("dept","==",nm);
-    offs.push(q.onSnapshot(s=>{
-      if(ledWatching.get(a.k)!==w)return;
-      got[nm]=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>ledKey({org:o.org,name:o.dept})===a.k);
-      if(names.every(n=>got[n]))ledOrd.set(a.k,{from,list:[].concat(...names.map(n=>got[n]))}); ledRefresh();
-    },err=>{
-      if(ledWatching.get(a.k)!==w)return; w.stop(); ledWatching.delete(a.k);
-      // 색인이 없어요: 예전처럼 다 읽고, 만들기 링크를 기억해요
-      if(from&&err&&err.code==="failed-precondition"){ledNoIdx=true; const m=String(err.message||"").match(/https:\/\/console\.firebase\.google\.com\S+/); if(m)ledIdxUrl=m[0]; console.warn("[외상 잔액] 색인 필요",ledIdxUrl); ledWatch(a); ledRefresh();}
-    }));});
+  const names=[a.name].concat(Object.keys(DEPT_ALIAS).filter(n=>DEPT_ALIAS[n][0]===a.org&&DEPT_ALIAS[n][1]===a.name&&n!==a.name));
+  const w={sig,from,k:a.k,names,grps:new Set(),got:new Map(),stop(){w.dead=true; w.grps.forEach(g=>{g.ws.delete(w); if(!g.ws.size&&g.off){try{g.off();}catch(e){}}});}};
+  ledWatching.set(a.k,w); ledWQ.push(w); if(ledWQ.length===1)Promise.resolve().then(ledWFlush);
+}
+function ledWFlush(){
+  const ws=ledWQ.filter(w=>!w.dead); ledWQ=[]; if(!col)return;
+  [...new Set(ws.map(w=>w.from))].forEach(from=>{
+    const by=new Map(); ws.filter(w=>w.from===from).forEach(w=>w.names.forEach(n=>by.set(n,(by.get(n)||[]).concat(w))));
+    const names=[...by.keys()];
+    for(let i=0;i<names.length;i+=LED_IN)ledWGroup(from,names.slice(i,i+LED_IN),by);
+  });
+}
+function ledWGroup(from,names,by){
+  const g={ws:new Set(names.flatMap(n=>by.get(n))),off:null}; g.ws.forEach(w=>w.grps.add(g));
+  let q=names.length>1?col.where("dept","in",names):col.where("dept","==",names[0]); if(from)q=q.where("day",">=",from);
+  // 처음엔 다 받고, 그 뒤로는 바뀐 주문만 고쳐 넣어요 (주문 하나 올 때마다 몇 천 건을 다시 읽어 들이면 느려요)
+  const mine=new Map([...g.ws].map(w=>[w.k,new Map()])), where=new Map(); let first=true;
+  // srv: 저장소가 다 확인해 준 목록인지 (기기에 저장된 것만 온 거면 false)
+  g.off=q.onSnapshot({includeMetadataChanges:true},s=>{
+    g.srv=!(s.metadata&&s.metadata.fromCache);
+    const hit=new Set(), chs=s.docChanges?s.docChanges():s.docs.map(doc=>({type:"added",doc}));
+    chs.forEach(ch=>{
+      const id=ch.doc.id, was=where.get(id); if(was!=null){mine.get(was).delete(id); where.delete(id); hit.add(was);}
+      if(ch.type==="removed")return;
+      const o=Object.assign({id},ch.doc.data()), k=ledKey({org:o.org,name:o.dept}); if(!mine.has(k))return;
+      mine.get(k).set(id,o); where.set(id,k); hit.add(k);
+    });
+    g.ws.forEach(w=>{ if(!first&&!hit.has(w.k))return;
+      w.got.set(g,[...mine.get(w.k).values()].filter(o=>w.names.includes(o.dept)));
+      if(w.got.size===w.grps.size)ledOrd.set(w.k,{from,list:[].concat(...w.got.values())});});
+    g.ws.forEach(w=>{const e=ledOrd.get(w.k); if(e&&w.got.size===w.grps.size)e.srv=[...w.grps].every(x=>x.srv);});
+    if(first||hit.size){first=false; live(ledRefresh);}
+  },err=>{
+    const ks=[...g.ws].map(w=>w.k); [...g.ws].forEach(w=>{w.stop(); if(ledWatching.get(w.k)===w)ledWatching.delete(w.k);});
+    // 색인이 없어요: 예전처럼 다 읽고, 만들기 링크를 기억해요
+    if(from&&err&&err.code==="failed-precondition"){ledNoIdx=true; const m=String(err.message||"").match(/https:\/\/console\.firebase\.google\.com\S+/); if(m)ledIdxUrl=m[0]; console.warn("[외상 잔액] 색인 필요",ledIdxUrl); ks.forEach(k=>{const a=ledAcc(k); if(a)ledWatch(a);}); ledRefresh();}
+  });
+  if(![...g.ws].length&&g.off)g.off();
 }
 // 매달: 기준일을 지난달 1일로 옮기고, 그 사이 주문 합계를 과마다 a.cp 에 더해요 (바쁜 4~7시는 피해요)
-function ledRoll(target){
+// 한 번 적으면 그 전 주문은 다시 안 읽으니, 저장소가 다 확인해 준 주문 목록(srv)으로만 계산하고 저장소의 최신 장부 위에 적어요.
+// (2027-01-02: 오랜만에 켠 기기가 느린 인터넷에서 옛 장부를 통째로 올려 입금이 사라질 수 있었어요)
+let ledRolling=false;
+async function ledRoll(target){
   target=target||monStart(1);
-  const h=new Date().getHours(); if(!deptCol||!led.acc.length||ledCpDay()>=target||(h>=16&&h<19&&!ledRoll.force))return false;
+  const h=new Date().getHours(); if(ledRolling||!deptCol||!led.acc.length||ledCpDay()>=target||(h>=16&&h<19&&!ledRoll.force))return false;
   const old=ledCpDay(), upd={};
   for(const a of led.acc){
-    const cp0=ledCp(a), got=ledOrd.get(a.k); if(!got)return false; // 아직 다 안 불러왔어요
+    const cp0=ledCp(a), got=ledOrd.get(a.k); if(!got||!got.srv)return false; // 아직 다 안 불러왔어요
     // 기준일 합계가 없으면 처음부터 다 읽은 목록으로 계산해요
     const cp=cp0||(got.from===""?{ord:0,mon:{}}:null), lo=cp0?old:""; if(!cp)return false;
     if(got.from&&got.from>old)return false;
@@ -4004,15 +4248,31 @@ function ledRoll(target){
     got.list.filter(o=>ledIn(a,o)&&(o.day||"")>=lo&&(o.day||"")<target).forEach(o=>{n.ord+=o.total||0; const m=ymOf(ledAt(o)); n.mon[m]=(n.mon[m]||0)+(o.total||0);});
     upd[a.k]=n;
   }
-  ledSave(nv=>{nv.cpDay=target; nv.acc.forEach(a=>{if(upd[a.k])a.cp=upd[a.k]; else delete a.cp;});});
-  return true;
+  const ref=deptCol.doc("_ledger"); ledRolling=true;
+  try{
+    return await ref.firestore.runTransaction(async tx=>{
+      const d=await tx.get(ref); if(!d.exists)return false;
+      const v=d.data(), nv=ledNorm(v); if((nv.cpDay||LED_CP0)!==old)return false; // 다른 기기가 벌써 옮겼어요
+      const acc=[];
+      for(const a0 of nv.acc){const a=Object.assign({},a0), u=upd[a.k]; delete a.cp; acc.push(a);
+        if(a.startAt>=dayMs(target))continue; if(!u||u.startAt!==a.startAt)return false; a.cp=u;} // 그사이 장부가 바뀌었어요 → 다음에 다시
+      tx.set(ref,Object.assign({},v,{acc,pays:nv.pays,cpDay:target,updatedAt:Date.now()})); return true;
+    });
+  }catch(e){console.warn("[외상 잔액] 기준일",e&&e.code); return false;} // 인터넷이 없으면 다음에
+  finally{ledRolling=false;}
 }
 const ledCounts=o=>!!(o&&o.dept&&!o.example&&!isGuest(o)&&!noBook(o)&&!o.src);
 const ledAt=o=>o.reserved?Math.max(o.createdAt||0,dayMs(o.day)):(o.createdAt||0);
 const ledIn=(a,o)=>ledCounts(o)&&ledKey({org:o.org,name:o.dept})===a.k&&ledAt(o)>a.startAt;
 const ymOf=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1);};
 const monLbl=m=>Number(m.slice(5))+"월";
+// 마감 요약은 줄마다 그 과 잔액을 물어봐요. 한 번 그리는 동안에는 같은 과를 다시 세지 않아요 (그리기가 끝나면 바로 버려요)
+let ledMemo=null;
 function ledCalc(a){
+  if(!ledMemo)return ledCalc0(a);
+  if(!ledMemo.has(a.k))ledMemo.set(a.k,ledCalc0(a)); return ledMemo.get(a.k);
+}
+function ledCalc0(a){
   const got=ledOrd.get(a.k); if(!got)return null;
   const cp0=ledCp(a), cd=ledCpDay(); if(got.from&&(!cp0||got.from!==cd))return null; // 기준일이 바뀌는 중
   const cp=cp0||{ord:0,mon:{}}, os=cp0?got.list.filter(o=>(o.day||"")>=cd):got.list;
@@ -4033,15 +4293,36 @@ function ledCalc(a){
   const months=Object.values(mo).sort((x,y)=>x.m.localeCompare(y.m)); months.forEach(x=>x.left=x.start+x.ord-x.pay);
   return {bal:M(ymOf(Date.now())).left,ev,fut:futS,months,cp,cpDay:cp.ord?cd:null};
 }
+/* 바뀐 것만 저장소에 적어요 (2027-01-02). 예전엔 장부 전체를 덮어써서, 두 기기에서 같이 적거나 끊겼던 기기가 나중에 올리면
+   다른 기기에서 적은 입금이 사라졌어요. arrayRemove/arrayUnion 은 저장소에 있는 목록에서 그 줄만 빼고 넣고, 끊겨 있어도 모아 뒀다 올려요. */
+function ledPut(o,n){
+  const ref=deptCol.doc("_ledger"), FV=firebase.firestore.FieldValue, b=ref.firestore.batch(), J=JSON.stringify, rm={}, ad={updatedAt:Date.now()}, raw={};
+  [["acc","k"],["pays","id"]].forEach(([f,id])=>{
+    const was=new Map(o[f].map(x=>[x[id],J(x)])), now=new Map(n[f].map(x=>[x[id],J(x)]));
+    const add=n[f].filter(x=>was.get(x[id])!==J(x)), chg=new Set(add.map(x=>x[id]).concat(o[f].filter(x=>!now.has(x[id])).map(x=>x[id])));
+    const del=ledRaw[f].filter(x=>chg.has(x[id]));
+    if(del.length)rm[f]=FV.arrayRemove(...del); if(add.length)ad[f]=FV.arrayUnion(...add);
+    raw[f]=ledRaw[f].filter(x=>!chg.has(x[id])).concat(add);
+  });
+  ledRaw=raw;
+  if(Object.keys(rm).length)b.set(ref,rm,{merge:true});
+  b.set(ref,ad,{merge:true}); return b.commit();
+}
 function ledSave(fn,ok){
   if(!deptCol){toast("지금은 저장이 안 돼요. 가게 구글 계정으로 로그인해 주세요.");return;}
   const nv={acc:led.acc.map(a=>Object.assign({},a)),pays:led.pays.slice(),cpDay:led.cpDay||null}; fn(nv);
-  led=nv; nv.acc.forEach(a=>{try{ledWatch(a);}catch(e){console.warn("[외상 잔액]",e);}}); ledRefresh();
-  fsw(deptCol.doc("_ledger").set(Object.assign({acc:nv.acc,pays:nv.pays,updatedAt:Date.now()},nv.cpDay?{cpDay:nv.cpDay}:{}))).then(h=>{if(ok)toast(ok+(h==="local"?" (인터넷 연결되면 올라가요)":""));}).catch(()=>toast("외상 잔액을 저장하지 못했어요. 다시 해 주세요."));
+  const put=ledPut(led,nv); led=nv; nv.acc.forEach(a=>{try{ledWatch(a);}catch(e){console.warn("[외상 잔액]",e);}}); ledRefresh();
+  fsw(put).then(h=>{if(ok)toast(ok+(h==="local"?" (인터넷 연결되면 올라가요)":""));}).catch(()=>toast("외상 잔액을 저장하지 못했어요. 다시 해 주세요."));
 }
 const ledNum=v=>parseInt(String(v||"").replace(/[^\d]/g,""),10)||0;
 function ledRefresh(){ ledForm(); if(!$("ledOverlay").hidden)renderLed(); if(!$("sumOverlay").hidden)renderSummary(); }
 
+// 이 주문이 잔액의 어디에 들어가는지: 잔액 시작 전·기준일 전 주문이면 null (잔액은 그대로), 학교는 그 주문 달의 쌓인 금액 (2027-01-02)
+function ledSlot(a,c,o){
+  const at=ledAt(o); if(at<=a.startAt||(o.day||"")<ledCpDay())return null;
+  if(!ledPost(a))return {bal:c.bal,lbl:""};
+  const m=ymOf(at), x=c.months.find(y=>y.m===m); return {bal:x?x.left:0,lbl:m===ymOf(Date.now())?"":monLbl(m)+" "};
+}
 // 주문 칸: 과를 고르면 그 과 잔액과, 이 주문을 넣은 뒤 잔액
 function ledForm(){
   const box=$("ledLine"); if(!box)return;
@@ -4051,18 +4332,20 @@ function ledForm(){
   box.hidden=false; box.replaceChildren();
   const c=ledCalc(a); if(!c){box.textContent="📒 외상 잔액 불러오는 중…";return;}
   const food=draft.items.reduce((s,i)=>s+(i.unit||0)*i.qty,0), tot=food+feeFor(draft.kind,food);
-  let delta=draft.card||resMode?0:tot;
-  if(editing){const cur=edCur(); if(cur&&ledIn(a,cur)&&(cur.day||"")<=today())delta-=cur.total||0;}
-  box.append(ledPost(a)?"📒 쌓인 외상 ":"📒 외상 잔액 ",el("span",ledClsA(a,c.bal),ledSigned(c.bal)));
+  const cur=editing?edCur():null, o=cur||(addDay?{day:addDay,createdAt:lateAt(addDay,$("due").value)}:{day:today(),createdAt:Date.now()}), sl=ledSlot(a,c,o), b0=sl?sl.bal:c.bal;
+  box.append("📒 "+(sl?sl.lbl:"")+(ledPost(a)?"쌓인 외상 ":"외상 잔액 "),el("span",ledClsA(a,b0),ledSigned(b0)));
   if(draft.card)box.append(el("span","s"," · 💳 카드라 잔액에서 안 빠져요"));
-  else if(delta){box.append(" → "+(editing?"고치면 ":"이 주문 넣으면 "),el("span",ledClsA(a,c.bal+ledSg(a)*delta),ledSigned(c.bal+ledSg(a)*delta)));}
+  if(!sl){if(!draft.card)box.append(el("span","s"," · 이 주문은 날짜가 잔액 시작일(기준일) 전이라 잔액엔 안 들어가요")); return;}
+  const delta=(draft.card?0:tot)-(cur&&ledIn(a,cur)?cur.total||0:0);
+  if(delta){box.append(" → "+(editing?"고치면 ":"이 주문 넣으면 "),el("span",ledClsA(a,b0+ledSg(a)*delta),ledSigned(b0+ledSg(a)*delta)));}
 }
 function ledAfterAdd(body){
   const a=ledAcc(ledKey({org:body.org,name:body.dept})), c=a&&ledCalc(a);
   if(!c||!ledCounts(body))return "";
   // 방금 넣은 주문이 벌써 들어와 있으면 그대로, 아니면 빼서 보여 주기
-  const bal=((ledOrd.get(a.k)||{}).list||[]).some(o=>o.createdAt===body.createdAt)?c.bal:c.bal+ledSg(a)*(body.total||0);
-  return " · 📒 "+body.dept+" 잔액 "+ledSigned(bal);
+  const sl=ledSlot(a,c,body); if(!sl)return "";
+  const bal=((ledOrd.get(a.k)||{}).list||[]).some(o=>o.createdAt===body.createdAt)?sl.bal:sl.bal+ledSg(a)*(body.total||0);
+  return " · 📒 "+body.dept+" "+sl.lbl+"잔액 "+ledSigned(bal);
 }
 
 // 전표에 찍는 잔액 (선정님 요청 2026-11-03): 이 주문까지 뺀 잔액. 나중에 다시 뽑아도 그 주문 때 잔액이 나와요.
@@ -4073,7 +4356,7 @@ function ledSlip(o){
   const c=ledCalc(a); if(!c)return "";
   // 잔액을 시작하기 전에 받은 주문 (시작 금액에 이미 들어 있음)은 지금 잔액을 찍어요 (2026-11-03: 등록하고 뽑았는데 안 나왔어요)
   const e=c.ev.find(x=>x.o&&x.o.id===o.id);
-  const bal=e?e.after:ledIn(a,o)&&(o.day||"")>=ledCpDay()?c.bal+ledSg(a)*(o.total||0):c.bal;
+  const sl=e?null:ledSlot(a,c,o), bal=e?e.after:sl?sl.bal+ledSg(a)*(o.total||0):c.bal;
   return (bal<0?"-":bal>0?"+":"")+Math.abs(bal).toLocaleString("ko-KR")+"원"; // 전표엔 +/- 만 (선정님 요청 2026-11-03)
 }
 // 마감 요약 줄: 이 주문 전 잔액과 뺀 뒤 잔액 (장부 옮겨 적기 편하게)
@@ -4095,7 +4378,7 @@ function ledPayRow(a,p){
 }
 // 📒 외상 잔액 창
 function openLed(){ledWant(); ledView=null; ledPayEd=null; ledNewDept=null; ledNewSign=-1; renderLed(); $("ledOverlay").hidden=false;}
-function closeLed(){$("ledOverlay").hidden=true; ledPayEd=null;}
+function closeLed(){$("ledOverlay").hidden=true; ledPayEd=null; ledDone();}
 /* 내역 줄마다 '고치기' (2026-12-28 선정님 요청): 주문은 주문 고치기 화면(예약은 예약 창)으로 가고, 저장하거나 그만두면 보던 내역으로 돌아와요.
    입금은 그 자리에서 금액·메모(학교는 몇 월 치인지도)를 고쳐요. 받은 시각은 그대로예요. */
 let ledPayEd=null; // 고치는 입금 {id,amt,memo,mon}. 다른 주문이 들어와 다시 그려도 적던 게 남게 여기 둬요
@@ -4134,25 +4417,34 @@ function ledPayEditBox(a,c,p){
   save.onclick=run; [amt,memo].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();run();}});
   const b=el("div","row"); b.append(save,no); box.append(r,memo,b); return box;
 }
+// 다른 주문이 들어와 창을 다시 그려도 적던 금액·고른 달이 안 지워지게 (2027-01-02: 입금 적는 중에 달이 처음 값으로 돌아갔어요)
+const LED_KEEP=["ledPayAmt","ledPayMon","ledPayMemo","ledFixAmt","ledStartAmt","ledSearch"];
+let ledDrawn="", ledFixSg=null;
+function ledKeep(){const v=(ledView||"")+"/"+(ledNewDept?ledKey(ledNewDept):""), k=v===ledDrawn?LED_KEEP.filter($).map(i=>[i,$(i).value]).filter(x=>x[1]):[]; if(v!==ledDrawn)ledFixSg=null; ledDrawn=v;
+  return ()=>k.forEach(([i,t])=>{const e=$(i); if(!e||e.value===t)return; if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===t))return; e.value=t; if(i==="ledSearch")e.oninput(); if(i==="ledFixAmt"){const d=e.closest("details"); if(d)d.open=true;}});}
+const ledDone=()=>{ledDrawn=""; ledFixSg=null;}; // 적기를 눌렀으면 칸을 비워요
 function renderLed(){
-  const body=$("ledBody"), foc=document.activeElement&&/^ledPayEd/.test(document.activeElement.id)?document.activeElement.id:""; body.replaceChildren();
+  const body=$("ledBody"), ae=document.activeElement, foc=ae&&/^led(Pay|FixAmt|StartAmt|Search|Bulk)/.test(ae.id)?[ae.id,ae.selectionStart,ae.selectionEnd]:null, keep=ledKeep(); body.replaceChildren();
+  const back=()=>{keep(); const e=foc&&$(foc[0]); if(e){e.focus(); try{if(foc[1]!=null)e.setSelectionRange(foc[1],foc[2]);}catch(x){}}}; // 치던 자리(커서)도 그대로
   const a=ledView&&ledAcc(ledView);
-  if(a){renderLedOne(body,a); if(foc&&$(foc))$(foc).focus(); return;}
+  if(a){renderLedOne(body,a); back(); return;}
   ledView=null;
   body.append(el("p","calnote","종이 장부가 진짜고, 이건 확인용이에요. 과에서 주문을 넣으면 그 과 잔액에서 바로 빠져요 (💳 카드·일반 손님·배달앱 주문은 빼요). 과가 아닌 일반인도 이름으로 올릴 수 있어요 (개인). − 는 받을 돈, + 는 미리 받은 돈이에요. 학교는 후불이라 시킬 때마다 더해 쌓이고(+ 가 받을 돈) 입금하면 빠져요. 과를 누르면 입금을 적고 내역을 봐요."));
   const order=allDepts().map(ledKey);
   const accs=led.acc.slice().sort((x,y)=>{const i=order.indexOf(x.k),j=order.indexOf(y.k);return (i<0?1e9:i)-(j<0?1e9:j)||x.name.localeCompare(y.name);});
   if(!accs.length)body.append(el("p","empty","아직 잔액을 적어 둔 곳이 없어요. 위에서 과나 이름을 찾아 지금 종이 장부 잔액을 적어 주세요."));
   else{
-    let owe=0, n=0; const list=el("div"); let lastOrg=null;
+    let owe=0, n=0, old=0, on=0; const list=el("div"); let lastOrg=null;
     accs.forEach(a=>{
       const c=ledCalc(a);
       if(a.org!==lastOrg){list.append(el("div","ledgrp",a.org));lastOrg=a.org;}
       const b=el("button","ledrow"); b.type="button"; b.append(el("span","n",a.name)); if(a.floor)b.append(el("span","fl",a.floor));
+      // 학교는 이번 달 금액만 크게 보여서, 달이 바뀌면 지난달에 덜 받은 돈이 목록에서 안 보였어요 (2027-01-02)
+      const ol=c&&c.months?c.months.filter(m=>m.m<ymOf(Date.now())&&m.left).reduce((s,m)=>s+m.left,0):0; if(ol>0){old+=ol;on++; b.append(el("span","fl","지난달까지 "+won(ol)+" 남음"));}
       b.append(el("span","b "+(c?ledClsA(a,c.bal):""),c?ledSigned(c.bal):"…")); b.onclick=()=>{ledView=a.k;renderLed();}; list.append(b);
       const ow=c?(ledPost(a)?c.bal:-c.bal):0; if(ow>0){owe+=ow;n++;}
     });
-    body.append(el("div","s",n?"받을 돈 합계 "+won(owe)+" ("+n+"곳)":"받을 돈이 있는 과가 없어요."),list);
+    body.append(el("div","s",n?"받을 돈 합계 "+won(owe)+" ("+n+"곳)":"받을 돈이 있는 과가 없어요."),...(on?[el("div","s","학교 지난달까지 덜 받은 돈은 따로 "+won(old)+" ("+on+"곳)")]:[]),list);
   }
   // 새 과 잔액 시작하기
   const box=el("div","ledbox"); box.append(el("h3",null,"+ 과·개인 잔액 시작하기"));
@@ -4174,7 +4466,7 @@ function renderLed(){
     const post=ledPost({org:d.org||"기타"});
     box.append(top, el("div","s",post?"학교는 후불 장부예요. 지금까지 쌓인 금액을 적어 주세요 (없으면 0). 앞으로 주문하면 더해지고, 입금하면 빠져요.":(d.org===PERSON?"일반인 장부예요. 과처럼 미리 받은 돈에서 주문하면 빠지고, 입금하면 더해져요. 지금 종이 장부 잔액을 적어 주세요 (없으면 0). 주문 받을 때 이름으로 찾아 고르면 돼요.":"지금 종이 장부에 적힌 이 과 잔액을 적어 주세요. 지금부터 넣는 주문과 입금이 여기서 더하고 빠져요.")));
     box.append(ledAmtRow("ledStartAmt",post?1:ledNewSign,v=>ledNewSign=v,"시작하기",(amt,sign)=>{
-      const k=ledKey(d); if(ledAcc(k))return;
+      const k=ledKey(d); if(ledAcc(k))return; ledDone();
       ledSave(nv=>nv.acc.push({k,org:d.org||"기타",name:d.name,floor:d.floor||"",start:sign*amt,startAt:Date.now()}),d.name+" 잔액을 "+ledSigned(sign*amt)+"으로 시작했어요.");
       if(d.org===PERSON)ledAddPerson(d.name);
       ledNewDept=null; ledView=k; renderLed();
@@ -4183,7 +4475,7 @@ function renderLed(){
   if(ledNoIdx&&ledIdxUrl){const n=el("div","ledbox"); n.append(el("div","s","⚠️ 저장소 읽기를 줄이는 설정(색인)이 아직 없어요. 가게 구글 계정으로 아래 링크를 열고 '색인 만들기'(저장)를 눌러 주세요. 몇 분 뒤 저절로 적용돼요."));
     const a=el("a","linkbtn strong","색인 만들기 열기"); a.href=ledIdxUrl; a.target="_blank"; a.rel="noopener"; a.style.justifySelf="start"; n.append(a); body.prepend(n);}
   body.prepend(box); // 과 잔액 시작하기는 맨 위 (선정님 요청 2026-11-03)
-  body.append(ledBulkBox());
+  body.append(ledBulkBox()); back();
 }
 // 📋 장부 현황 한꺼번에 맞추기 (선정님 요청 2026-11-03): "도시과 +148,500" 처럼 한 줄에 하나씩 붙여 넣으면
 // 같은 과는 그대로, 다른 과는 그 금액으로 다시 맞추고, 처음 보는 과는 그 금액으로 시작해요.
@@ -4284,8 +4576,8 @@ function renderLedOne(body,a){
     const m=memo.value.trim(), mon=monSel?monSel.value:null;
     const cur=post?(c.months.find(x=>x.m===mon)||{left:0}).left:c.bal, nxt=post?cur-amt:cur+amt;
     if(!confirm(a.name+"에서 "+won(amt)+(post?" ("+monLbl(mon)+" 치)":"")+" 받은 걸 적을까요?\n"+(post?monLbl(mon)+" 남은 금액 ":"잔액 ")+ledSigned(cur)+" → "+ledSigned(nxt)))return;
-    const p={id:"p"+Date.now().toString(36),k:a.k,amt,at:Date.now(),memo:m}; if(mon)p.mon=mon;
-    ledSave(nv=>nv.pays.push(p),a.name+" 입금 "+won(amt)+" 적었어요.");
+    const p={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:a.k,amt,at:Date.now(),memo:m}; if(mon)p.mon=mon;
+    ledDone(); ledSave(nv=>nv.pays.push(p),a.name+" 입금 "+won(amt)+" 적었어요.");
   }),memo);
   if(monSel)pay.insertBefore(monSel,pay.children[1]);
   body.append(pay);
@@ -4308,11 +4600,11 @@ function renderLedOne(body,a){
   const hw=el("div"); hw.append(el("div","sec","내역 (최근 것이 위)"),hist); body.append(hw);
   // 종이 장부와 맞추기 / 그만 보기
   const fix=el("details","ledbox"); const sm=el("summary",null,"✏ 종이 장부와 금액이 다를 때 (잔액 다시 맞추기)"); fix.append(sm);
-  let sg=post?(c.bal<0?-1:1):(c.bal>0?1:-1);
+  let sg=ledFixSg&&ledFixSg.k===a.k?ledFixSg.v:post?(c.bal<0?-1:1):(c.bal>0?1:-1);
   fix.append(el("div","s",post?"이번 달 쌓인 금액을 적으면 여기서부터 다시 계산해요. 지금까지 내역과 지난달 금액은 안 보이게 돼요.":"종이 장부의 지금 잔액을 적으면 여기서부터 다시 계산해요. 지금까지 내역은 안 보이게 돼요."),
-    ledAmtRow("ledFixAmt",sg,v=>sg=v,"이 금액으로 맞추기",(amt,sign)=>{
+    ledAmtRow("ledFixAmt",sg,v=>{sg=v; ledFixSg={k:a.k,v};},"이 금액으로 맞추기",(amt,sign)=>{
       if(!confirm(a.name+" 잔액을 "+ledSigned(sign*amt)+"으로 맞출까요?"))return;
-      ledSave(nv=>{const x=nv.acc.find(y=>y.k===a.k); if(x){x.start=sign*amt; x.startAt=Date.now();}},a.name+" 잔액을 "+ledSigned(sign*amt)+"으로 맞췄어요.");
+      ledDone(); ledSave(nv=>{const x=nv.acc.find(y=>y.k===a.k); if(x){x.start=sign*amt; x.startAt=Date.now();}},a.name+" 잔액을 "+ledSigned(sign*amt)+"으로 맞췄어요.");
     },true,post));
   const stop=el("button","linkbtn",a.org===PERSON?"이 사람 잔액 그만 보기":"이 과 잔액 그만 보기"); stop.type="button"; stop.style.justifySelf="start";
   stop.onclick=()=>{if(!confirm(a.name+" 잔액과 입금 기록을 지울까요? (주문은 그대로 남아요)"))return; ledSave(nv=>{nv.acc=nv.acc.filter(y=>y.k!==a.k); nv.pays=nv.pays.filter(p=>p.k!==a.k);},a.name+" 잔액을 지웠어요.");
@@ -4378,7 +4670,7 @@ function wrapSp(s,w){
 function ledRcptBytes(L){
   const W=slipW==="58"?32:42, map=ksMap(), out=[];
   const raw=(...b)=>out.push(...b);
-  const txt=s=>{for(const ch of s){const k=ch.charCodeAt(0); if(k<0x80)out.push(k); else{const m=map.get(ch)||(ch==="‑"||ch==="–"||ch==="−"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
+  const txt=s=>{for(const ch of s){const k=ch.charCodeAt(0); if(k<0x20&&k!==0x0a||k===0x7f)continue; if(k<0x80)out.push(k); else{const m=map.get(ch)||(ch==="‑"||ch==="–"||ch==="−"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
   const ln=s=>{txt(s);raw(0x0a);};
   raw(0x1b,0x40, 0x1c,0x26);
   L.forEach(x=>{
@@ -4418,12 +4710,35 @@ const BK_KEEP_DAYS=30, BK_KEEP_FULL=2, BK_KEEP_MON=12; // 포스 저장 공간 �
 async function bkPrune(){
   if(bkPerm!=="ok"||!bkDir||!bkDir.entries)return 0;
   const cut=new Date(Date.now()-BK_KEEP_DAYS*864e5), cutDay=cut.getFullYear()+"-"+pad(cut.getMonth()+1)+"-"+pad(cut.getDate());
-  const day=[], full=[], mon=[]; let n=0;
-  try{for await (const [name,h] of bkDir.entries()){ if(h.kind!=="file")continue; let m=name.match(/^주문판_백업_(\d{4}-\d{2}-\d{2})\.json$/); if(m){day.push([m[1],name]);continue;} m=name.match(/^주문판_전체백업_(\d{4}-\d{2}-\d{2})\.json$/); if(m){full.push([m[1],name]);continue;} m=name.match(/^주문판_월백업_(\d{4}-\d{2})\.json$/); if(m)mon.push([m[1],name]); }}catch(e){return 0;}
+  const day=[], full=[], mon=[], old=[]; let n=0;
+  try{for await (const [name,h] of bkDir.entries()){ if(h.kind!=="file")continue; let m=name.match(/^주문판_(?:백업|지키기)_(\d{4}-\d{2}-\d{2})(?:_\d{4})?\.json$/); if(m){day.push([m[1],name]); if(m[1]>=cutDay&&m[1]<today())old.push([m[1],name]); continue;} m=name.match(/^주문판_전체백업_(\d{4}-\d{2}-\d{2})\.json$/); if(m){full.push([m[1],name]);continue;} m=name.match(/^주문판_월백업_(\d{4}-\d{2})\.json$/); if(m)mon.push([m[1],name]); }}catch(e){return 0;}
   const del=day.filter(([d])=>d<cutDay).map(x=>x[1]).concat(full.sort((a,b)=>b[0].localeCompare(a[0])).slice(BK_KEEP_FULL).map(x=>x[1]))
     .concat(mon.sort((a,b)=>b[0].localeCompare(a[0])).slice(BK_KEEP_MON).map(x=>x[1]));
   for(const name of del){try{await bkDir.removeEntry(name); n++;}catch(e){}}
-  return n;
+  await bkScrub(old); return n;
+}
+// 배달앱 손님 주소·전화번호·전표 글자는 저장소에서 다음 날 지우니, 백업 파일에서도 지난 날 것은 지워요 (2027-01-02)
+const bkTrim=o=>{if(o.from!=="relay"||(o.day||"")>=today()||!(o.addr||o.phone||o.raw))return o; const {addr,phone,raw,...k}=o; return k;};
+async function bkScrub(files){
+  const done=bkLS("bn_bkscrub")||""; let all=true;
+  for(const [d,name] of files)if(d>=done)try{
+    const v=JSON.parse(await bkRead(name)), os=(v.orders||[]).map(bkTrim);
+    if(os.some((o,i)=>o!==v.orders[i])&&!await bkWrite(name,Object.assign(v,{orders:os})))all=false;
+  }catch(e){all=false;}
+  if(all)bkLS("bn_bkscrub",today());
+}
+async function bkRead(name){const h=await bkDir.getFileHandle(name); return (await h.getFile()).text();}
+/* 오늘 파일을 덮어쓰기 전에: 저장소에서 주문이 한꺼번에 없어졌거나 외상 장부·메뉴 문서가 없어졌으면, 없어지기 전 파일을 '주문판_지키기_날짜_시각.json' 으로 따로 남겨요.
+   (예전엔 저장소가 비면 5분 뒤 백업 파일도 같이 비었어요, 2027-01-02) 손으로 취소하는 몇 건은 보통 일이라 안 남겨요. */
+const BK_LOST=5;
+async function bkGuard(name,d){
+  let t; try{t=await bkRead(name);}catch(e){return !e||e.name==="NotFoundError";} // 아직 오늘 파일이 없어요
+  let v; try{v=JSON.parse(t);}catch(e){return true;} // 깨진 파일은 새로 써요
+  const ids=new Set(d.orders.map(o=>o.id)), dep=new Set(d.depts.map(x=>x.id)), was=v.orders||[], gone=was.filter(o=>!ids.has(o.id)).length, docs=(v.depts||[]).filter(x=>x.id[0]==="_"&&!dep.has(x.id)).length;
+  if(!docs&&gone<BK_LOST&&!(gone&&!d.orders.length))return true;
+  const nm="주문판_지키기_"+d.day+"_"+nowHM().replace(":","")+".json"; if(!await bkWrite(nm,v))return false;
+  bellAdd({id:"bk:"+nm,kind:"backup",text:"저장소에서 "+[gone?"주문 "+gone+"건":"",docs?"외상 장부·메뉴 같은 문서 "+docs+"개":""].filter(Boolean).join(", ")+"이(가) 한꺼번에 없어졌어요. 없어지기 전 백업을 '"+nm+"' 로 남겨 뒀어요. 일부러 지운 게 아니면 💾 백업 > 되살리기에서 그 파일을 골라 주세요."}); renderBell();
+  return true;
 }
 let bkDir=null, bkPerm="none", bkLastSig="", bkBusy=false, bkFile=null;
 const bkLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}};
@@ -4456,26 +4771,28 @@ function bkDownload(name,obj){
 }
 // 5분마다: 바뀐 게 있으면 오늘 파일을 덮어써요
 async function bkTick(){
-  if(mode!=="counter"||!col||bkBusy||bkPerm!=="ok"||!dbReady)return;
+  if(mode!=="counter"||!col||bkBusy||bkPerm!=="ok"||!dbReady||!bkGot.o||!bkGot.r||!bkGot.d||subDay!==today())return;
   bkBusy=true;
   try{
     const d=bkDayData(), sig=JSON.stringify([d.orders,d.depts]);
-    if(sig!==bkLastSig&&(d.orders.length||d.depts.length)){ if(await bkWrite("주문판_백업_"+d.day+".json",d)){bkLastSig=sig; bkLS("bn_bklast",String(Date.now()));} }
+    if(sig!==bkLastSig&&(d.orders.length||d.depts.length)){ const nm="주문판_백업_"+d.day+".json"; if(await bkGuard(nm,d)&&await bkWrite(nm,d)){bkLastSig=sig; bkLS("bn_bklast",String(Date.now()));} }
     const h=new Date().getHours(), pm=monStart(1).slice(0,7);
-    if(bkPerm==="ok"&&(h<16||h>=19)&&bkLS("bn_bkmon")!==pm)await bkMonth(pm);
+    if(bkPerm==="ok"&&(h<16||h>=19)&&bkLS("bn_bkmon")!==pm)await bkMonth(pm).catch(e=>console.warn("[달 백업] 다음에 다시",e&&e.code));
     if(bkPerm==="ok"&&bkLS("bn_bkprune")!==today()&&(h<16||h>=19)){await bkPrune(); bkLS("bn_bkprune",today());}
   }finally{bkBusy=false; bkBtnDraw(); if(!$("bkOverlay").hidden)renderBk();}
 }
+// 저장소에서 직접 받은 것만 써요: 그냥 get() 은 인터넷이 끊기면 이 컴퓨터에 남은 일부만 주는데, 그걸 '전체 백업'으로 저장했어요 (2027-01-02 고침)
+const BK_SRV={source:"server"};
 // 달 백업: 그 달 주문만 (한 달에 한 번, 그 달 주문 수만큼만 읽어요)
 async function bkMonth(ym){
-  const s=await col.where("day",">=",ym+"-01").where("day","<=",ym+"-31").get(), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example);
+  const s=await col.where("day",">=",ym+"-01").where("day","<=",ym+"-31").get(BK_SRV), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example).map(bkTrim);
   const obj={app:"복남이샌드 주문판",v:1,kind:"month",day:ym,at:Date.now(),orders:ords,depts:bkDepts};
   if(await bkWrite("주문판_월백업_"+ym+".json",obj)){bkLS("bn_bkmon",ym); bkLS("bn_bkfull",String(Date.now())); await bkPrune();}
 }
 // 전체 백업: 모든 주문 (버튼을 누를 때만. 저장소를 한 번 다 읽어요)
 async function bkFull(manual){
   if(!col){toast("먼저 가게 구글 계정으로 로그인해 주세요.");return;}
-  const s=await col.get(), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example);
+  const s=await col.get(BK_SRV), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example).map(bkTrim);
   const obj={app:"복남이샌드 주문판",v:1,kind:"full",day:today(),at:Date.now(),orders:ords,depts:bkDepts};
   const name="주문판_전체백업_"+today()+".json";
   const where=await bkWrite(name,obj);
@@ -4496,29 +4813,37 @@ function bkReadFile(f){
   r.onload=async()=>{
     let v=null; try{v=JSON.parse(r.result);}catch(e){}
     if(!v||v.app!=="복남이샌드 주문판"||!Array.isArray(v.orders)){toast("주문판 백업 파일이 아니에요.");return;}
-    bkFile={name:f.name,v,missing:null}; renderBk();
-    // 저장소에 없는 주문 찾기
-    const ids=v.orders.map(o=>o.id).filter(Boolean), miss=[];
-    for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50); const got=await Promise.all(part.map(id=>col.doc(id).get().then(d=>d.exists).catch(()=>true))); part.forEach((id,k)=>{if(!got[k])miss.push(id);});}
-    bkFile.missing=miss; renderBk();
+    bkFile={name:f.name,v,missing:null,skip:new Set()}; renderBk(); await bkCompare();
   };
   r.readAsText(f);
 }
+// 저장소에 없는 주문 찾기. 저장소에 못 물어봤으면 '모두 있어요' 라고 하지 않고 fail 로 알려요.
+async function bkCompare(){
+  const F=bkFile, ids=F.v.orders.map(o=>o.id).filter(Boolean), miss=[]; F.missing=null; F.fail=false; renderBk();
+  try{for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50), got=await Promise.all(part.map(id=>col.doc(id).get(BK_SRV).then(d=>d.exists))); part.forEach((id,k)=>{if(!got[k])miss.push(id);});}}
+  catch(e){F.fail=true;}
+  if(!F.fail)F.missing=miss; if(bkFile===F)renderBk();
+}
 async function bkRestoreOrders(){
-  const v=bkFile.v, set=new Set(bkFile.missing||[]); const list=v.orders.filter(o=>set.has(o.id));
+  const v=bkFile.v, set=new Set(bkFile.missing||[]), skip=bkFile.skip||new Set(); const list=v.orders.filter(o=>set.has(o.id)&&!skip.has(o.id));
   if(!list.length||!confirm("없어진 주문 "+list.length+"건을 다시 넣을까요? (있는 주문은 건드리지 않아요)"))return;
-  let n=0; for(const o of list){const {id,...body}=o; try{await col.doc(id).set(body); n++;}catch(e){}}
+  const back=new Set(); let local=false;
+  for(const o of list){const {id,...body}=o; try{if(await fsw(col.doc(id).set(body),local?50:0)==="local")local=true; back.add(id);}catch(e){}}
   // 과 목록에서 없어진 이름도 다시
-  const have=new Set(bkDepts.map(d=>d.id)); for(const d of (v.depts||[]))if(d.id&&d.id[0]!=="_"&&!have.has(d.id)){try{await deptCol.doc(d.id).set(d.data);}catch(e){}}
-  toast(n+"건을 되살렸어요."); bkFile.missing=(bkFile.missing||[]).filter(id=>!list.some(o=>o.id===id)); renderBk();
+  const have=new Set(bkDepts.map(d=>d.id)); for(const d of (v.depts||[]))if(d.id&&d.id[0]!=="_"&&!have.has(d.id)){try{await fsw(deptCol.doc(d.id).set(d.data),local?50:0);}catch(e){}}
+  const bad=list.length-back.size; toast(back.size+"건을 되살렸어요."+(bad?" ⚠️ "+bad+"건은 못 넣었어요. 다시 눌러 주세요.":"")+(local?LOCAL_NOTE:"")); bkFile.missing=(bkFile.missing||[]).filter(id=>!back.has(id)); renderBk();
 }
-async function bkRestoreLedger(){
-  const L=(bkFile.v.depts||[]).find(d=>d.id==="_ledger"); if(!L)return;
-  if(!confirm("외상 장부를 이 파일 때 ("+bkStamp(bkFile.v.at)+") 상태로 되돌릴까요?\n그 뒤에 적은 입금·잔액 맞추기는 사라져요. (주문은 그대로)"))return;
-  const cur=bkDepts.find(d=>d.id==="_ledger");
-  if(cur)bkDownload("주문판_되돌리기전_외상장부_"+today()+".json",{app:"복남이샌드 주문판",v:1,kind:"ledger",at:Date.now(),orders:[],depts:[cur]});
-  try{await deptCol.doc("_ledger").set(L.data); toast("외상 장부를 되돌렸어요. 되돌리기 전 장부는 다운로드 폴더에 남겨 뒀어요.");}catch(e){toast("되돌리지 못했어요. 다시 해 주세요.");}
+// 문서 하나를 통째로 되돌리기 (외상 장부, 메뉴·가격, 재료 구매). 지금 것은 먼저 다운로드 폴더에 남겨요.
+async function bkRestoreDoc(id,what,ask,file){
+  const L=(bkFile.v.depts||[]).find(d=>d.id===id); if(!L)return;
+  if(!confirm(what+" 이 파일 때 ("+bkStamp(bkFile.v.at)+") 상태로 되돌릴까요?\n"+ask))return;
+  const cur=bkDepts.find(d=>d.id===id);
+  if(cur)bkDownload("주문판_되돌리기전_"+file+"_"+today()+".json",{app:"복남이샌드 주문판",v:1,kind:"doc",at:Date.now(),orders:[],depts:[cur]});
+  try{const h=await fsw(deptCol.doc(id).set(L.data)); toast(what+" 되돌렸어요."+(cur?" 되돌리기 전 것은 다운로드 폴더에 남겨 뒀어요.":"")+(h==="local"?LOCAL_NOTE:""));}catch(e){toast("되돌리지 못했어요. 다시 해 주세요.");}
 }
+const bkRestoreLedger=()=>bkRestoreDoc("_ledger","외상 장부를","그 뒤에 적은 입금·잔액 맞추기는 사라져요. (주문은 그대로)","외상장부");
+const bkRestoreMenu=()=>bkRestoreDoc("_menu","메뉴·가격을","그 뒤에 고친 메뉴·가격은 사라져요. (지난 주문은 그대로)","메뉴가격");
+const bkRestoreShop=()=>bkRestoreDoc("_shopping","재료 구매 목록을","그 뒤에 고친 재료 목록은 사라져요.","재료구매");
 function renderBk(){
   const body=$("bkBody"); body.replaceChildren();
   const last=+bkLS("bn_bklast")||0, full=+bkLS("bn_bkfull")||0;
@@ -4540,10 +4865,16 @@ function renderBk(){
   rs.append(el("div","s","백업 폴더의 파일을 고르면, 저장소에 없는 주문만 다시 넣어요. 지금 있는 주문은 건드리지 않아요."),inp);
   if(bkFile){
     const v=bkFile.v; rs.append(el("div","s","📄 "+bkFile.name+" · "+bkStamp(v.at)+" · 주문 "+v.orders.length+"건"));
-    if(bkFile.missing==null)rs.append(el("div","s","저장소와 맞춰 보는 중…"));
+    if(bkFile.fail){const b=el("button","linkbtn strong","다시 맞춰 보기"); b.type="button"; b.style.justifySelf="start"; b.onclick=bkCompare; rs.append(el("div","s","⚠️ 인터넷이 안 돼서 저장소와 맞춰 보지 못했어요. 연결된 뒤에 다시 눌러 주세요."),b);}
+    else if(bkFile.missing==null)rs.append(el("div","s","저장소와 맞춰 보는 중…"));
     else if(!bkFile.missing.length)rs.append(el("div","s","✓ 이 파일의 주문은 모두 저장소에 있어요."));
-    else{const b=el("button","submit","없어진 주문 "+bkFile.missing.length+"건 되살리기"); b.type="button"; b.onclick=bkRestoreOrders; rs.append(b);}
-    if((v.depts||[]).some(d=>d.id==="_ledger")){const b=el("button","linkbtn danger","외상 장부를 이 파일 때로 되돌리기"); b.type="button"; b.style.justifySelf="start"; b.onclick=bkRestoreLedger; rs.append(b);}
+    else{ // 일부러 취소한 주문까지 되살아나지 않게 한 건씩 뺄 수 있어요 (되살리면 외상 잔액에도 다시 들어가요)
+      const skip=bkFile.skip, b=el("button","submit"), draw=()=>{const n=bkFile.missing.filter(id=>!skip.has(id)).length; b.textContent="없어진 주문 "+n+"건 되살리기"; b.disabled=!n;}; b.type="button"; b.onclick=bkRestoreOrders;
+      const ls=el("div"); ls.style.cssText="display:grid;gap:4px;max-height:260px;overflow:auto"; const miss=new Set(bkFile.missing);
+      v.orders.filter(o=>miss.has(o.id)).forEach(o=>{const l=el("label","s"), c=el("input"); c.type="checkbox"; c.checked=!skip.has(o.id); c.onchange=()=>{c.checked?skip.delete(o.id):skip.add(o.id); draw();};
+        l.append(c," "+dayMD(o.day)+" "+(o.createdAt?hm(o.createdAt):"")+" · "+(deptLabel(o)||o.dept||"")+" · "+won(o.total)+" · "+itemsText(o)); ls.append(l);});
+      draw(); rs.append(el("div","s","일부러 취소한 주문은 체크를 꺼 주세요."),ls,b);}
+    [["_ledger","외상 장부를",bkRestoreLedger],["_menu","메뉴·가격을",bkRestoreMenu],["_shopping","재료 구매 목록을",bkRestoreShop]].forEach(([id,t,f])=>{if(!(v.depts||[]).some(d=>d.id===id))return; const b=el("button","linkbtn danger",t+" 이 파일 때로 되돌리기"); b.type="button"; b.style.justifySelf="start"; b.onclick=f; rs.append(b);});
   }
   body.append(rs);
 }
