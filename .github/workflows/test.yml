@@ -32,3 +32,5 @@ jobs:
         run: node tests/relay-combos.js .
       - name: 샐러드바·샌드위치바 나뉨 모든 조합
         run: node tests/bar-combos.js .
+      - name: 돈 계산 (외상 잔액·마감 요약·달력·판매 순위)
+        run: node tests/money.js . 80
