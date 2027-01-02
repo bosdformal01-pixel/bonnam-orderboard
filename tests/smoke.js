@@ -270,10 +270,13 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         const mk=(id,org,dept,day,at,more)=>Object.assign({id,day,createdAt:at,no:1,org,dept,floor:"",kind:"포장",items:[{name:"햄에그샌드위치",qty:1,unit:7000,st:"sandwich",opts:[],note:""}],total:7000,fee:0,done:{salad:true,sandwich:true},out:true},more);
         const old=mk("e1","동구청","총무과",y,now-24*H), fut=mk("e2","동구청","총무과",daysAgo(-3),now-H,{reserved:true,due:"10:00",pay:"장부",out:false});
         col={add:async()=>({id:"x"}),doc:id=>({update:async u=>{ups.push([id,u]); if(id==="e1"){Object.assign(old,u); ledRefresh();}}}),where:()=>({where:()=>({onSnapshot:()=>()=>{}}),onSnapshot:()=>()=>{},get:async()=>({docs:[]})})};
-        deptCol={doc:()=>({set:async v=>{doc=v;}})};
+        // 바뀐 줄만 빼고 넣는 저장 (2027-01-02 ledPut) 흉내
+        const keepFb=window.firebase; window.firebase={firestore:{FieldValue:{arrayUnion:(...v)=>({add:v}),arrayRemove:(...v)=>({rm:v})}}};
+        const ledRef={firestore:{batch:()=>{const w=[]; return {set:(r,v)=>w.push(v),commit:async()=>w.forEach(v=>["acc","pays"].forEach(f=>{if(!v[f])return; doc[f]=v[f].rm?doc[f].filter(x=>!v[f].rm.some(y=>JSON.stringify(x)===JSON.stringify(y))):doc[f].concat(v[f].add);}))};}}}; deptCol={doc:()=>ledRef};
         orders=[]; resOrders=[fut]; resetForm(); $("sumOverlay").hidden=true;
         led={acc:[{k:"동구청|총무과",org:"동구청",name:"총무과",floor:"",start:100000,startAt:now-9*24*H},{k:"학교|시험학교",org:"학교",name:"시험학교",floor:"",start:0,startAt:now-70*24*H}],
           pays:[{id:"p1",k:"동구청|총무과",amt:450000,at:now-2*24*H,memo:"계좌이체"},{id:"p2",k:"학교|시험학교",amt:30000,at:now-2*H,memo:"",mon:ymOf(now)}],cpDay:null};
+        doc={acc:led.acc.slice(),pays:led.pays.slice()}; ledRaw={acc:led.acc.slice(),pays:led.pays.slice()};
         ledOrd.set("동구청|총무과",{from:"",list:[old,fut]}); ledOrd.set("학교|시험학교",{from:"",list:[]});
         const keepW=ledWatch; ledWatch=()=>{};
         openLed(); ledView="동구청|총무과"; renderLed();
@@ -294,7 +297,7 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         // 4) 학교(후불): 다른 달 치로
         ledView="학교|시험학교"; renderLed(); btn("입금").click(); const s=$("ledPayEdMon"), first=s.options[0].value; s.value=first; s.onchange(); document.querySelector("#ledPayEdit .strong").click(); await wait(50);
         r.mon=[doc.pays.find(x=>x.id==="p2").mon===first,first!==ymOf(now),doc.pays.find(x=>x.id==="p2").amt];
-        closeLed(); led=keep; deptCol=keepDept; ledWatch=keepW; window.confirm=keepCf; orders=[]; resOrders=[]; resetForm(); return r;
+        closeLed(); led=keep; deptCol=keepDept; window.firebase=keepFb; ledRaw={acc:[],pays:[]}; ledWatch=keepW; window.confirm=keepCf; orders=[]; resOrders=[]; resetForm(); return r;
       });
       ok(le.n===3&&le.bal0==="+543,000원"&&le.edit.join()==="e1,true,주문 고치기"&&le.guard.join()==="e1,false,false"&&le.saved&&le.saved.join()==="e1,14000"&&le.back.join()==="true,동구청|총무과,"&&le.bal1==="+536,000원","외상 잔액 내역: 주문 고치기 → 저장하면 보던 내역으로, 잔액도 바뀜 ("+JSON.stringify(le)+")");
       ok(le.res.join()==="true,e2,true"&&le.resBack.join()==="false,true,동구청|총무과","외상 잔액 내역: 예약은 예약 창에서 고치고 돌아옴");
