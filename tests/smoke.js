@@ -191,6 +191,19 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         return {n:G.halfSand.o.length,sw,def,unit:it.unit,sand:barOpts(it,"sandwich").map(o=>o.v).join(),salad:barOpts(it,"salad").length,slip:t.includes("치즈 1장 추가")&&!t.includes("통밀식빵"),back,none};
       });
       ok(hs.n===hs.sw+2&&hs.def&&hs.unit===15700&&hs.sand==="베이컨에그 샌드위치,치즈 1장 추가"&&!hs.salad&&hs.slip&&hs.back&&hs.none,"2인세트: 샌드위치 전부 고르기, 고른 샌드위치 옵션은 샌드위치바에만 ("+JSON.stringify(hs)+")");
+      // 전표 QR (2026-12-30): 끄면 전과 똑같고, 켜면 주문판 전표·배달앱 전표의 자르기 앞에 한 번씩. 로고 그림 속 '자르기처럼 보이는 숫자'에는 안 끼움
+      const qr=await pg.evaluate(()=>{
+        const it=scanItem({menu:MENU.find(c=>c.cat==="샌드위치").items[0][0],qty:1,options:[]}).item, o={id:"qr",day:today(),createdAt:Date.now(),no:1,org:"동구청",dept:"총무과",kind:"포장",items:[it],total:it.unit,fee:0,done:{}};
+        const hex=a=>[...a].map(x=>x.toString(16).padStart(2,"0")).join(""), cnt=a=>hex(a).split("1d763003").length-1, U=a=>new Uint8Array(a), out={}, keep=slipQ;
+        const cut=[0x1d,0x56,0x42,0], logo=[0x1d,0x76,0x30,0,2,0,4,0, 0x1d,0x56,0x42,0,0x1d,0x56,0x42,0], a=[0x1b,0x40,0x41,0x0a,...logo,0x42,0x0a,0x1b,0x64,3,...cut,0x1b,0x40,0x43,0x0a,...cut];
+        slipQ=false; const off=slipBytes(o); out.off=cnt(off)===0&&hex(relayQr(U(a)))===hex(a)&&!slipNode(o).querySelector("svg");
+        slipQ=true; const on=slipBytes(o); out.board=cnt(on)===1&&on[on.length-3]===0x56&&escText(on).includes("네이버 주문")&&escText(on).includes("인스타그램")&&slipNode(o).querySelectorAll("svg").length===2;
+        const r=relayQr(U(a)), strip=hex(qrBlock())+"1b6404"; out.app=cnt(r)===2&&hex(r).split(strip).join("")===hex(a);
+        const p1=relayQr(U(a.slice(0,14))), p2=relayQr(U(a.slice(14))); out.halves=cnt(p1)===0&&cnt(p2)===2&&(hex(p1)+hex(p2)).split(strip).join("")===hex(a)&&relay.skip===0;
+        slipQ=false; $("slipQBtn").click(); out.guard=slipQ===slipQReady; if(slipQ)$("slipQBtn").click(); // 견본 주소면 안 켜짐
+        slipQ=keep; return out;
+      });
+      ok(qr.off&&qr.board&&qr.app&&qr.halves&&qr.guard,"전표 QR: 끄면 그대로, 켜면 모든 전표 자르기 앞에 한 번씩 ("+JSON.stringify(qr)+")");
       // 외상 잔액 영수증 (2026-11-26): 이름·지금 잔액·최근 내역, 요청사항은 안 찍음. 학교(후불)는 이번 달 쌓인 금액
       const lr=await pg.evaluate(()=>{
         const now=Date.now(), H=3600e3, keep=led;
