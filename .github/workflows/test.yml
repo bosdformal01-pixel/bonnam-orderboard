@@ -34,5 +34,9 @@ jobs:
         run: node tests/relay-combos.js .
       - name: 샐러드바·샌드위치바 나뉨 모든 조합
         run: node tests/bar-combos.js .
+      - name: 배달앱 전표 험하게 다루기 (머리글 바뀜·깨짐·끊김·두 장 붙음)
+        run: node tests/relay-stress.js . 1500
+      - name: 배달앱 주문이 조용히 사라지지 않는지
+        run: node tests/relay-miss.js .
       - name: 돈 계산 (외상 잔액·마감 요약·달력·판매 순위)
         run: node tests/money.js . 80
