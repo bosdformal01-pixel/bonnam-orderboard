@@ -310,7 +310,7 @@ const fails=[]; const ok=(c,m)=>{console.log((c?"성공 ":"실패 ")+m); if(!c)f
         const server=clone(cache); server.pays.push({id:"b",k:"개인|희망돌봄과",amt:70000,at:now-H,memo:"새 입금"}); let doc=server; // 이 기기엔 아직 없는 입금
         const o=(id,org,dept,total)=>({id,day:today(),createdAt:now-2*H,no:1,org,dept,floor:"",kind:"포장",items:[],total});
         const all=[o("o1","개인","동구의회",30000),o("o2","동구청","동구의회",5000),o("o3","개인","희망돌봄과",8000),o("o4","개인","홍길동",7000)];
-        const q=f=>({where:(a,op,v)=>q(op==="=="?x=>f(x)&&x[a]===v:x=>f(x)&&x[a]>=v),onSnapshot:(a,b)=>{const cb=typeof a==="function"?a:b; setTimeout(()=>cb({docs:all.filter(f).map(x=>({id:x.id,data:()=>x}))}),0); return ()=>{};},get:async()=>({docs:[]})});
+        const q=f=>({where:(a,op,v)=>q(op==="=="?x=>f(x)&&x[a]===v:op==="in"?x=>f(x)&&v.includes(x[a]):x=>f(x)&&x[a]>=v),onSnapshot:(a,b)=>{const cb=typeof a==="function"?a:b; setTimeout(()=>cb({docs:all.filter(f).map(x=>({id:x.id,data:()=>x}))}),0); return ()=>{};},get:async()=>({docs:[]})});
         col=q(()=>true); const ref={set:async()=>{sets++;}}; ref.firestore={runTransaction:async f=>f({get:async()=>({exists:true,data:()=>clone(doc)}),set:(x,v)=>{sets++; doc=clone(v);}})}; deptCol={doc:()=>ref,add:async()=>({id:"d"})};
         customDepts=[{_id:"1",org:"개인",name:"동구의회"},{_id:"2",org:"개인",name:"희망돌봄과"},{_id:"3",org:"개인",name:"홍길동"}];
         ledMigrated=false; ledFromSnap({docs:[{id:"_ledger",data:()=>clone(cache)}]}); r.now=led.acc.map(a=>a.k).join(); await wait(60);

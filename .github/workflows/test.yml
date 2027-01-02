@@ -22,6 +22,8 @@ jobs:
         run: |
           npm i --no-save playwright@1.48.2
           npx playwright install --with-deps chromium
+      - name: 바쁜 시간 (누르거나 적는 중에 새 주문이 올 때)
+        run: node tests/rush.js .
       - name: 세 화면 열기 + 인터넷 끊김
         run: node tests/smoke.js .
       - name: 백업·되살리기 (끊김·빈 저장소)

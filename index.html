@@ -46,7 +46,7 @@ button{cursor:pointer}
 .bell.ring{animation:bellr 1s ease-in-out 3}
 @keyframes bellr{0%,100%{transform:rotate(0)}25%{transform:rotate(-15deg)}75%{transform:rotate(15deg)}}
 .topr{margin-left:auto;display:flex;align-items:center;gap:10px}.topr .clock{margin-left:0}
-.bellpanel{position:fixed;top:64px;right:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 12px}
+.bellpanel{position:fixed;top:64px;right:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--paper);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 12px}
 .bphead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.bphead b{margin-right:auto;font-size:1.1rem}
 .bnote{border-top:1px solid var(--line,#eee);padding:8px 0;display:flex;gap:8px;align-items:flex-start}
 .bnote.unread .bt{font-weight:700}.bnote .bt{flex:1;overflow-wrap:anywhere}.bnote .bm{color:var(--muted,#777);font-size:.85rem;margin-top:2px}
@@ -66,8 +66,8 @@ button{cursor:pointer}
 .pqwarn .row{display:flex;gap:8px;align-items:stretch}
 .pqwarn .submit{flex:1;width:auto;font-size:1rem;padding:10px}
 .pqwarn .submit.sure{background:var(--late);color:var(--on-accent)}
-.pqbadge{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:57;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100vw - 32px)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100% - 32px)}
+.pqbadge{pointer-events:none;position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:57;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100% - 32px);pointer-events:none}
 main{max-width:1280px;margin:0 auto}
 
 /* counter */
@@ -336,6 +336,7 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .pov .pr input{width:6em;text-align:right;font-variant-numeric:tabular-nums}
 .pov .pr.chg{background:#fff1b8;border-radius:8px;padding:2px 6px}
 .pov .pr .was{color:var(--muted);font-size:.8rem}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pov{background:var(--bg)} :root:not([data-theme="light"]) .pov .pr.chg{background:var(--sand-soft)}}
 .pov .note{color:var(--muted);font-size:.8rem}
 .chip small s{opacity:.6;margin-left:3px}
 #optAdd{position:sticky;bottom:8px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
@@ -351,7 +352,8 @@ input.qty{width:4.2em;padding:6px 4px;border:1.5px solid var(--line);border-radi
 .ticket.new{box-shadow:0 0 0 4px var(--stc)}
 @media (prefers-reduced-motion:no-preference){.ticket.new{animation:pulse 1.2s ease-in-out 3}}
 @keyframes pulse{50%{box-shadow:0 0 0 10px transparent}}
-.ticket .due{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-right:64px}
+.ticket .due{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ticket .kind+.due{margin-top:9px} /* '25분 지남' 이 오른쪽 위 주문번호 딱지와 겹쳐서 조금 내려요 */
 .ticket .due b{font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
 .ticket .due span{font-weight:700;color:var(--muted)}
 .ticket.late .due span{color:var(--late)}
@@ -426,14 +428,14 @@ details.done summary{cursor:pointer;font-weight:600;color:var(--muted);margin-bo
 :root[data-theme="dark"]{--res:#b39cf5;--res-soft:#2a2340}
 .fhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .fhead h2{margin:0!important}
-.fhead .resbtn{background:var(--res);border-color:var(--res);color:#fff;font-size:1rem;padding:7px 14px}
+.fhead .resbtn{background:var(--res);border-color:var(--res);color:var(--on-accent);font-size:1rem;padding:7px 14px}
 .resbox select{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:1.2rem;font-variant-numeric:tabular-nums}
 input[type=date]{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:1.2rem;font-variant-numeric:tabular-nums}
 .resbox{border:2px solid var(--res);background:var(--res-soft);border-radius:10px;padding:12px 12px 0;margin-bottom:14px}
 .resbox .chips{margin-top:2px}
 .reshint{font-weight:700;color:var(--res);min-height:1.5em}
 .resbox input.need{border-color:var(--late);background:var(--late-soft)}
-.restag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.8rem;font-weight:800;background:var(--res);color:#fff;white-space:nowrap}
+.restag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.8rem;font-weight:800;background:var(--res);color:var(--on-accent);white-space:nowrap}
 .ticket.isres{border-color:var(--res)}
 .chk{background:#fde8e6;color:#b42318;border:2px solid #e5484d;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;overflow-wrap:anywhere}
 .chk button{margin-left:8px}
@@ -1090,6 +1092,40 @@ const minsTo=hm=>{if(!hm)return null;const[h,m]=hm.split(":").map(Number);const 
 function fsw(p,ms){return new Promise((res,rej)=>{let done=false; const t=setTimeout(()=>{if(!done){done=true;res("local");netCheck();}},ms||2500);
   Promise.resolve(p).then(()=>{if(!done){done=true;clearTimeout(t);res("ok");}},e=>{if(!done){done=true;clearTimeout(t);rej(e);} else toast("⚠️ 이 기기에 저장해 둔 변경을 저장소에 올리지 못했어요. 주문을 다시 확인해 주세요.");});});}
 const LOCAL_NOTE=" (인터넷이 끊겨 이 컴퓨터에 먼저 저장했어요. 연결되면 태블릿에 떠요)";
+/* ---------- 바쁠 때 화면이 바뀌어도 잘못 눌리지 않게 (2027-01-02) ----------
+   1) 누르고 있는 동안 새 주문이 오면 화면은 손을 뗀 뒤에 다시 그려요. 전에는 누르던 단추가 사라져서 눌러도 아무 일이 없었어요.
+   2) 카드가 막 밀려 올라온 자리를 누르면 (0.35초 안) 다른 주문이 눌리는 거라 한 번 걸러요.
+   3) 안 바뀐 카드는 그대로 두고 바뀐 것만 갈아 끼워요 (느린 태블릿에서 훨씬 빨라요). */
+const SHIFT_MS=350;
+let downAt=0, pressing=false, liveT=0; const liveQ=new Set();
+document.addEventListener("pointerdown",()=>{downAt=Date.now(); pressing=true;},true);
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{pressing=false;},30),true));
+// 저장소에서 온 소식으로 다시 그릴 때는 이걸로. 안 누르고 있으면 바로, 누르는 중이면 손 뗀 뒤 (길어도 1.5초)
+function live(fn){ if(pressing&&Date.now()-downAt<1500){liveQ.add(fn); if(!liveT)liveT=setTimeout(liveRun,40);} else fn(); }
+function liveRun(){ liveT=0; if(pressing&&Date.now()-downAt<1500){liveT=setTimeout(liveRun,40);return;} const q=[...liveQ]; liveQ.clear(); q.forEach(f=>f()); }
+const tooFast=(e,at)=>!!(e&&e.isTrusted&&Date.now()-at<450); // '한 번 더' 단추를 더블클릭으로 지나치지 않게
+// nodes 를 box 에 넣되, 같은 주문(_k)이고 내용(_v)과 모양이 그대로면 있던 카드를 그대로 써요
+const card=(n,k,v)=>{n._k=k; n._v=JSON.stringify(v||null); return n;};
+const samePos=(c,w)=>{const b=c.getBoundingClientRect(); return !!w&&Math.abs(w[0]-b.left)<=12&&Math.abs(w[1]-b.top)<=12;};
+function putCards(box,nodes){
+  const old=new Map(); [...box.children].forEach(c=>{if(c._k)old.set(c._k,c);});
+  const was=new Map(); if(box.offsetParent)old.forEach((c,k)=>{const b=c.getBoundingClientRect(); was.set(k,[b.left,b.top]);});
+  const next=nodes.map(n=>{const c=n._k&&old.get(n._k); return c&&c!==n&&c._v===n._v&&c.isEqualNode(n)?c:n;}), keep=new Set(next);
+  [...box.childNodes].forEach(c=>{if(!keep.has(c))c.remove();});
+  let at=box.firstChild; next.forEach(n=>{if(n===at)at=at.nextSibling; else box.insertBefore(n,at);});
+  // 카드 자리가 정말 바뀌었을 때만 적어 둬요. 잇달아 바뀌면 처음 자리를 기억해요
+  if(was.size&&next.some(c=>c._k&&!samePos(c,was.get(c._k)))){const p=box._shift, now=Date.now(); box._shift={at:now,was:p&&now-p.at<SHIFT_MS?new Map([...was,...p.was]):was};}
+}
+document.addEventListener("click",e=>{
+  if(!e.isTrusted||!e.detail||!e.target.closest)return; // 키보드로 누른 건 그대로
+  const bt=e.target.closest("button"); if(!bt)return; let bad=false;
+  const ov=bt.closest(".overlay"); if(ov&&ov._at&&downAt-ov._at<SHIFT_MS+100)bad=true; // 저절로 뜬 창이 손가락 밑에 온 것
+  let c=bt; while(c&&!c._k)c=c.parentElement;
+  const sh=c&&c.parentElement&&c.parentElement._shift;
+  if(sh&&downAt>=sh.at&&downAt-sh.at<SHIFT_MS&&!samePos(c,sh.was.get(c._k)))bad=true;
+  const fp=bt.closest("#formPanel"); if(fp&&fp._shift&&downAt>=fp._shift&&downAt-fp._shift<SHIFT_MS)bad=true;
+  if(bad){e.preventDefault(); e.stopPropagation(); toast("화면이 막 바뀌어서 안 눌렀어요. 한 번 더 눌러 주세요.");}
+},true);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,3500);}
 
 const bkGot={o:false,r:false,d:false}; // 오늘 주문·예약·장부를 다 받았는지 (다 받기 전엔 백업 파일을 덮어쓰지 않아요)
@@ -1146,13 +1182,17 @@ function subscribe(){
   if(resUnsub)resUnsub();
   resUnsub=col.where("day",">",subDay).onSnapshot(snap=>{
     resOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>o.reserved); bkGot.r=true;
-    renderResList(); checkRemind();
+    live(renderResList); checkRemind();
   },()=>{});
   if(netUnsub)netUnsub();
   const nu=[netWatch("day",col.where("day","==",subDay)),netWatch("res",col.where("day",">",subDay))]; netUnsub=()=>nu.forEach(f=>f());
   if(deptCol&&!netDeptOn){netDeptOn=true; netWatch("dept",deptCol);}
-  unsub=col.where("day","==",subDay).onSnapshot(snap=>{
-    const now=Date.now(); let ring=false, say="";
+  let seen=false;
+  unsub=col.where("day","==",subDay).onSnapshot({includeMetadataChanges:true},snap=>{
+    // 새로고침하면 목록이 기기에 저장된 것에서 먼저 떠요. 저장소 목록이 그것과 똑같으면 '확인됐다'는 소식만 오는데, 예전엔 그걸 안 받아서
+    // 새로고침 뒤 첫 새 주문에 소리가 안 났어요 (2027-01-02). 내용이 그대로면 확인만 하고 다시 그리지 않아요.
+    if(seen&&!snap.docChanges().length){if(!snap.metadata.fromCache)firstSnap=false; return;}
+    seen=true; const now=Date.now(); let ring=false, say="";
     // the first snapshots can come from cache; only ring for changes after the server's full list arrived
     if(!firstSnap)snap.docChanges().forEach(ch=>{
       if(ch.doc.metadata.hasPendingWrites)return;
@@ -1166,7 +1206,7 @@ function subscribe(){
     readySet=nowReady; orders.forEach(o=>lastEdit.set(o.id,o.editedAt||0));
     if(ring){if(mode!=="counter")playOrderSound(say||"주문이요"); else playChime();}
     if(!snap.metadata||!snap.metadata.fromCache)firstSnap=false;
-    showConn(""); render();
+    showConn(""); live(render);
   },err=>showConn(err&&err.code==="permission-denied"?"이 구글 계정은 주문판을 쓸 수 없어요. 아래에서 로그아웃하고 가게 계정으로 로그인해 주세요.":"주문 목록 연결이 끊겼어요. 페이지를 새로고침해 주세요. ("+(err&&err.code)+")"));
 }
 // 주문 저장: 구글 Firebase (가게 구글 계정으로 로그인한 기기만 읽고 쓸 수 있어요)
@@ -1198,7 +1238,7 @@ function renderWho(u){
   const b=el("button",null,"로그아웃"); b.type="button"; b.onclick=()=>{if(confirm((netPend?"⚠️ 아직 안 올라간 주문·변경이 "+netPend+"건 있어요. 인터넷이 연결되고 다 올라간 뒤에 로그아웃하는 게 좋아요.\n\n":"")+"이 기기에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요."))fbAuth.signOut().then(()=>location.reload());};
   w.replaceChildren(document.createTextNode((u.email||"")+" 로 로그인됨 · "),b);
 }
-setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today()){subscribe(); dayTurn();} render(); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
+setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today()){subscribe(); dayTurn();} live(render); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
 $("clock").textContent=nowHM();
 
 /* ---------- sound: one light "띠링~" ---------- */
@@ -1304,10 +1344,12 @@ function deptFix(d){
   const fl=(DEPTS.find(g=>g.org===t[0])||{floors:[]}).floors.find(([f,ns])=>ns.includes(t[1]));
   return {org:t[0],name:t[1],floor:fl?fl[0]:""};
 }
+let deptsMemo=null; // 과 목록은 주문마다 여러 번 찾아서, 바뀌기 전까지 한 번만 만들어요
 function allDepts(){
+  if(deptsMemo&&deptsMemo.by===customDepts)return deptsMemo.out.slice();
   const out=[]; DEPTS.forEach(g=>g.floors.forEach(([fl,names])=>names.forEach(n=>out.push({org:g.org,name:n,floor:fl}))));
   customDepts.forEach(d=>{if(deptFix(d)!==d)return; if(!out.some(x=>x.org===d.org&&x.name===d.name))out.push({org:d.org||"기타",name:d.name});});
-  return out;
+  deptsMemo={by:customDepts,out}; return out.slice();
 }
 function matchDepts(q){
   const nq=norm(q), onlyCho=/^[ㄱ-ㅎ]+$/.test(nq); // 초성만 쓰면 초성으로, 글자를 쓰면 글자로 찾기
@@ -1370,11 +1412,13 @@ function recentDepts(){
 }
 function saveRecent(d){if(d.guest)return;try{const a=JSON.parse(localStorage.getItem("bn_depts2")||"[]").filter(x=>!(x.org===d.org&&x.name===d.name));a.unshift({org:d.org,name:d.name});localStorage.setItem("bn_depts2",JSON.stringify(a.slice(0,20)));}catch(e){}}
 function renderRecent(){
-  const box=$("deptRecent"); box.replaceChildren();
-  const g=el("button","chip guest","일반 손님 (장부 없음)"); g.type="button"; g.onclick=()=>pickDept(GUEST); box.append(g);
-  const r=recentDepts(); if(!r.length)return;
-  box.append(el("span","lbl","최근:"));
-  r.forEach(d=>{const b=el("button","chip",d.name);b.type="button";b.onclick=()=>pickDept(d);box.append(b);});
+  const box=$("deptRecent");
+  // 주문을 적는 중에는 '최근' 줄을 그대로 둬요. 새 주문이 올 때마다 줄 수가 바뀌어 메뉴 단추가 위아래로 밀렸어요 (2027-01-02)
+  if(box.childNodes.length&&(draft.dept||draft.items.length||editing||$("deptSearch").value.trim()))return;
+  const g=el("button","chip guest","일반 손님 (장부 없음)"); g.type="button"; g.onclick=()=>pickDept(GUEST);
+  const r=recentDepts(), h0=box.offsetHeight;
+  putCards(box,[card(g,"guest")].concat(r.length?[card(el("span","lbl","최근:"),"lbl")]:[],r.map(d=>{const b=el("button","chip",d.name); b.type="button"; b.onclick=()=>pickDept(d); return card(b,d.org+"|"+d.name,d);})));
+  if(h0&&box.offsetHeight!==h0)$("formPanel")._shift=Date.now();
 }
 
 /* ---------- menu + option sheet ---------- */
@@ -1816,12 +1860,13 @@ function sumEdit(o){
 }
 /* ---------- 마감 요약에서 주문 취소 (2026-12-16 선정님 요청: 전날 주문도 취소할 수 있게) ----------
    두 번 눌러야 지워져요. 지우면 그 과 외상 잔액에서도 빠져요 (잔액 계산 기준일 전 주문이면 잔액은 그대로라 알려 줘요). */
-let sumDelId=null;
+let sumDelId=null, sumDelAt=0;
 function sumCancelBtn(o){
   if(o.example)return null;
   const b=el("button","linkbtn danger",sumDelId===o.id?"정말 지울까요? 한 번 더":"주문 취소"); b.type="button"; b.disabled=busy.has(o.id);
-  b.onclick=()=>{
-    if(sumDelId!==o.id){sumDelId=o.id; renderSummary(); setTimeout(()=>{if(sumDelId===o.id){sumDelId=null; renderSummary();}},4000); return;}
+  b.onclick=e=>{
+    if(sumDelId!==o.id){sumDelId=o.id; sumDelAt=Date.now(); renderSummary(); setTimeout(()=>{if(sumDelId===o.id){sumDelId=null; live(renderSummary);}},4000); return;}
+    if(tooFast(e,sumDelAt))return;
     sumDelId=null; if(editing===o.id)stopEdit();
     const past=(o.day||today())<today(), notes=[];
     if(ledCounts(o)){const a=ledAcc(ledKey({org:o.org,name:o.dept}));
@@ -2157,8 +2202,8 @@ function openPeak(stage){
 function checkPeak(){
   renderAppStat();
   if(mode!=="counter"||!$("peakOverlay").hidden||!$("remindOverlay").hidden)return;
-  if(offUntil&&!offAlerted&&Date.now()>=offUntil){offAlerted=true; saveOff(); openPeak("restart"); playChime(); return;}
-  if(!offUntil&&nowMin()>=hmMin(PEAK.stop)&&nowMin()<hmMin(PEAK.stop)+60&&!peakSeen().includes("a")){setSeen("a"); openPeak("stop");}
+  if(offUntil&&!offAlerted&&Date.now()>=offUntil){offAlerted=true; saveOff(); openPeak("restart"); $("peakOverlay")._at=Date.now(); playChime(); return;}
+  if(!offUntil&&nowMin()>=hmMin(PEAK.stop)&&nowMin()<hmMin(PEAK.stop)+60&&!peakSeen().includes("a")){setSeen("a"); openPeak("stop"); $("peakOverlay")._at=Date.now();}
 }
 $("peakOk").onclick=()=>{$("peakOverlay").hidden=true;};
 
@@ -2177,7 +2222,7 @@ function checkCoupang(){
     const who="쿠팡이츠"+(o.appNo?" "+o.appNo:"")+(o.no?" (#"+o.no+")":"");
     bellAdd({id:"cp5:"+o.id,kind:"coupang",oid:o.id,text:who+" 주문 수락한 지 5분 됐어요."});
     return el("div",null,"🛵 "+who+" · "+hm(o.createdAt)+" 수락 (전표 나온 때)");}));
-  $("cpOverlay").hidden=false; renderBell(); playChime();
+  if($("cpOverlay").hidden)$("cpOverlay")._at=Date.now(); $("cpOverlay").hidden=false; renderBell(); playChime();
 }
 $("cpOk").onclick=()=>{$("cpOverlay").hidden=true;};
 setInterval(()=>{if(mode==="counter"){if(offUntil)renderAppStat(); if(offUntil&&!offAlerted&&Date.now()>=offUntil)checkPeak(); checkCoupang();}},1000);
@@ -2307,6 +2352,18 @@ function signText(o){if(o.src)return (o.kind==="배달"?"배달":"포장")+" · 
 const dayStr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const daysAgo=n=>{const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-n); return dayStr(d);};
 let sumDay=null, sumOrders=[], sumUnsub=null, sumLoading=false;
+/* 매출을 보는 창(지난 날 요약·달력·판매 순위)은 저장소가 다 확인해 준 목록으로만 그려요 (2027-01-02).
+   이 기기에는 외상 장부용 전화 주문만 미리 받아져 있어서, 처음 몇 초 동안 배달앱·일반 손님이 빠진 적은 금액이 다인 것처럼 보였어요.
+   인터넷이 없거나 너무 느리면 있는 만큼 보여 주고 알려 줘요. */
+function wholeSnap(q,cb,err){
+  let shown=false, hold=null, t=null;
+  const off=q.onSnapshot({includeMetadataChanges:true},s=>{
+    if(!shown&&s.metadata&&s.metadata.fromCache){hold=s; if(!t)t=setTimeout(()=>{if(shown)return; shown=true; cb(hold); toast("⚠️ 인터넷이 안 돼서 이 기기에 남은 주문만 보여요. 금액이 모자랄 수 있어요.");},navigator.onLine===false?0:7000); return;}
+    clearTimeout(t); if(shown&&s.docChanges&&!s.docChanges().length)return; // 내용은 그대로
+    shown=true; cb(s);
+  },e=>{clearTimeout(t); err(e);});
+  return ()=>{clearTimeout(t); shown=true; off();};
+}
 function setSumDay(day){
   if(!day)day=today();
   sumView="day"; if(calUnsub){calUnsub();calUnsub=null;} stopRank();
@@ -2315,7 +2372,7 @@ function setSumDay(day){
   sumOrders=[]; sumLoading=false;
   if(day!==today()&&col){
     sumLoading=true;
-    sumUnsub=col.where("day","==",day).onSnapshot(snap=>{sumOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())); sumLoading=false; renderSummary();},
+    sumUnsub=wholeSnap(col.where("day","==",day),snap=>{sumOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())); sumLoading=false; renderSummary();},
       ()=>{sumLoading=false; sumOrders=null; renderSummary();});
   }
   renderSummary();
@@ -2334,7 +2391,7 @@ function openCal(ym){
   if(sumUnsub){sumUnsub();sumUnsub=null;}
   if(calUnsub){calUnsub();calUnsub=null;} stopRank();
   calOrders=null;
-  if(col)calUnsub=col.where("day",">=",calYM+"-01").where("day","<=",calYM+"-31").onSnapshot(
+  if(col)calUnsub=wholeSnap(col.where("day",">=",calYM+"-01").where("day","<=",calYM+"-31"),
     snap=>{calOrders=snap.docs.map(d=>d.data()); renderSummary();},()=>{calOrders=false; renderSummary();});
   else calOrders=[];
   renderSummary();
@@ -2393,7 +2450,7 @@ function openRank(per){
   sumView="rank"; rankAll=false;
   if(sumUnsub){sumUnsub();sumUnsub=null;} if(calUnsub){calUnsub();calUnsub=null;} stopRank();
   rankRange=rankPeriod(rankPer); rankOrders=null;
-  if(col)rankUnsub=col.where("day",">=",rankRange.from).where("day","<=",rankRange.to).onSnapshot(
+  if(col)rankUnsub=wholeSnap(col.where("day",">=",rankRange.from).where("day","<=",rankRange.to),
     snap=>{rankOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example); renderSummary();},()=>{rankOrders=false; renderSummary();});
   else rankOrders=[];
   renderSummary();
@@ -2467,8 +2524,8 @@ async function downloadExcel(){
 $("xlBtn").onclick=downloadExcel;
 $("sumBookOnly").onclick=()=>{sumBookOnly=!sumBookOnly; try{localStorage.setItem("bn_sumbook",sumBookOnly?"1":"0");}catch(e){} renderSummary();};
 let sumNbOpen=false, sumBookOnly=false; try{sumBookOnly=localStorage.getItem("bn_sumbook")==="1";}catch(e){}
-function renderSummary(){
-  if($("sumOverlay").hidden)return;
+function renderSummary(){ if($("sumOverlay").hidden)return; ledMemo=new Map(); try{renderSummary0();}finally{ledMemo=null;} }
+function renderSummary0(){
   const cal=sumView==="cal", rk=sumView==="rank";
   $("calBox").hidden=!cal; $("rankBox").hidden=!rk; $("sumTop").hidden=cal||rk; $("sumRows").hidden=cal||rk; $("sumBookWrap").hidden=cal||rk||(sumDay&&sumDay>today()); $("sumBookOnly").setAttribute("aria-pressed",String(sumBookOnly)); $("calOpen").setAttribute("aria-pressed",String(cal)); $("rankOpen").setAttribute("aria-pressed",String(rk));
   if(rk){$("deptWrap").hidden=true; document.querySelectorAll("[data-sday]").forEach(b=>b.setAttribute("aria-pressed","false")); renderRank(); return;}
@@ -2520,7 +2577,7 @@ function renderSummary(){
     if(!nb){const cb=sumCancelBtn(o); if(cb)ac.append(cb);}
     r.append(lg, el("span","dp",deptLabel(o)), el("span","amt",won(o.total)+(o.fee?" (배달비 포함)":"")), el("div","sg",tm), sg, el("div","it",itemsText(o)), ac);
     const lb=ledRowBal(o); if(lb){r.classList.add("hasled"); const b=el("div","led"); b.append(el("div","k","원래 잔액"),el("div","o",ledSigned(lb.before)),el("div","k","바뀐 잔액"),el("div","n "+ledClsA(lb.a,lb.after),ledSigned(lb.after))); r.append(b);}
-    return r;};
+    return card(r,o.id,o);};
   let parts;
   if(sumBookOnly){
     // 장부 주문만 볼 때는 받은 순서로, 그날 받은 입금도 그 자리에 끼워서 (위에서 아래로 그대로 옮겨 적게, 2026-11-03)
@@ -2532,7 +2589,7 @@ function renderSummary(){
   if(!sumBookOnly&&leftB.length){parts.push(el("div","sec",isToday?"아직 안 나간 주문":"'포장 완료'를 안 누른 주문")); leftB.forEach(o=>parts.push(row(o)));}
   if(!parts.length&&sumBookOnly)rows.replaceChildren(el("p","empty","장부 정리할 주문이 없어요."));
   else if(!parts.length)rows.replaceChildren(el("p","empty",cards.length||cashes.length?"장부 정리할 주문이 없어요. (카드·현금 주문만 있어요)":isToday?"오늘 주문이 아직 없어요.":"이 날 주문이 없어요."));
-  else rows.replaceChildren(...parts);
+  else putCards(rows,parts);
   // 카드·현금 주문은 장부 정리 목록엔 없지만, 영수증은 나중에 필요할 수 있어서 접어 둔 칸으로 (2026-12-23)
   const nbs=gone.concat(left).filter(noBook);
   if(nbs.length&&!sumBookOnly){const d=el("details","sumnb"); d.open=sumNbOpen; d.ontoggle=()=>{sumNbOpen=d.open;};
@@ -2551,6 +2608,8 @@ function closeFormOverlay(){ if($("formPanel").parentElement!==$("counterView"))
 $("openForm").onclick=openFormOverlay;
 $("closeForm").onclick=closeFormOverlay;
 document.addEventListener("keydown",e=>{ if(e.key!=="Escape")return;
+  if(!$("cpOverlay").hidden){$("cpOverlay").hidden=true;return;}
+  if(!$("peakOverlay").hidden){$("peakOverlay").hidden=true;return;} // 맨 위에 뜬 창부터 닫아요
   if(!$("remindOverlay").hidden){$("remindOverlay").hidden=true;return;}
   if(!$("kindOverlay").hidden){closeKind();return;}
   if(!$("optOverlay").hidden){$("optOverlay").hidden=true;sheet=null;return;}
@@ -2688,7 +2747,7 @@ const busy=new Set();
 async function write(id,fn){
   if(busy.has(id))return false; busy.add(id); render(); let ok=false;
   try{await fsw(fn(col.doc(id))); ok=true;}catch(e){toast("저장하지 못했어요. 다시 눌러 주세요.");}
-  finally{busy.delete(id); render();}
+  finally{busy.delete(id); live(render);}
   return ok;
 }
 
@@ -2956,8 +3015,9 @@ function pqWarn(){
   h.recent.forEach(l=>{const o=orders.find(x=>x.id===l.id); ul.append(line(o||l.o||{items:[]},hm(l.at)+" 뽑음"));});
   ul.append(line(pqCur(h.o),"지금 누름"));
   const go=el("button","submit","확인했어요, 뽑기"); go.type="button"; go.id="pqGo";
-  go.onclick=()=>{
-    if(!pq.sure){pq.sure=true; go.textContent="정말 뽑을까요? 한 번 더 누르기"; go.classList.add("sure"); return;}
+  go.onclick=e=>{
+    if(!pq.sure){pq.sure=true; pq.sureAt=Date.now(); go.textContent="정말 뽑을까요? 한 번 더 누르기"; go.classList.add("sure"); return;}
+    if(tooFast(e,pq.sureAt))return;
     pq.held.shift(); pqLogAdd(h.k,h.o,h.job); pqAdd(h.job); toast(h.job.what+" 확인하고 줄에 넣었어요."); pqWarn();
   };
   const no=el("button","linkbtn","안 뽑기"); no.type="button"; no.id="pqNo";
@@ -3560,7 +3620,7 @@ window.addEventListener("afterprint",()=>setTimeout(()=>document.body.classList.
 
 /* ---------- render ---------- */
 function render(){ if(mode==="counter"){renderCounter(); renderSummary(); renderResList();} else {renderStation(mode); renderBatch();} renderFull(); try{renderBell();}catch(e){} }
-let confirmId=null;
+let confirmId=null, confirmAt=0;
 const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes());};
 // 개인으로 받았던 동구의회·희망돌봄과 주문도 화면·전표엔 동구청으로 보여요 (저장된 주문은 그대로)
 const deptOf=o=>{if(!o||o.org!=="개인")return o; const f=deptFix({org:o.org,name:o.dept}); return f.org==="개인"?o:Object.assign({},o,{org:f.org,dept:f.name,floor:f.floor||""});};
@@ -3586,7 +3646,7 @@ function editBtn(o){const b=el("button","linkbtn","고치기");b.type="button";b
 function cancelBtn(o){
   const del=el("button","linkbtn danger",confirmId===o.id?"정말 지울까요? 한 번 더":"주문 취소");
   del.type="button"; del.disabled=busy.has(o.id);
-  del.onclick=()=>{ if(confirmId!==o.id){confirmId=o.id;renderCounter();setTimeout(()=>{if(confirmId===o.id){confirmId=null;renderCounter();}},4000);return;} confirmId=null; if(editing===o.id)stopEdit(); write(o.id,ref=>ref.delete()); };
+  del.onclick=e=>{ if(confirmId!==o.id){confirmId=o.id;confirmAt=Date.now();renderCounter();setTimeout(()=>{if(confirmId===o.id){confirmId=null;live(renderCounter);}},4000);return;} if(tooFast(e,confirmAt))return; confirmId=null; if(editing===o.id)stopEdit(); write(o.id,ref=>ref.delete()); };
   return del;
 }
 // 배달앱 전표를 읽은 게 종이 전표와 안 맞을 수 있을 때 (2026-10-25). 카운터·샐러드바·샌드위치바 어디서든
@@ -3743,21 +3803,20 @@ function renderCounter(){
   document.querySelectorAll("[data-kf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.kf===kindF)));
   const box=$("orderList"), vis=orders.filter(kindOk);
   const ready=sorted(vis.filter(isReady)), making=sorted(vis.filter(o=>!o.out&&!isReady(o))), gone=vis.filter(o=>o.out).sort((a,b)=>(b.outAt||0)-(a.outAt||0));
-  $("outWrap").hidden=!gone.length; $("outSum").textContent=(kindF?kindF+" ":"")+"나간 주문 "+gone.length+"건 (받은 시간 · 완료 시간 · 전표)"; $("outList").replaceChildren(...gone.map(outRow));
+  $("outWrap").hidden=!gone.length; $("outSum").textContent=(kindF?kindF+" ":"")+"나간 주문 "+gone.length+"건 (받은 시간 · 완료 시간 · 전표)"; if($("outWrap").open)putCards($("outList"),gone.map(o=>card(outRow(o),o.id,o))); // 접어 둔 동안엔 안 그려요
   const hidden=orders.filter(o=>!o.out&&!kindOk(o)).length, note=kindF?el("p","kfnote",kindF+" 주문만 보는 중"+(hidden?" · 숨긴 "+(kindF==="배달"?"포장":"배달")+" 주문 "+hidden+"건":"")):null;
   if(!making.length&&mkQ){mkQ=""; mkIn.value="";}
   if(!ready.length&&!making.length){box.replaceChildren(...[note,el("p","empty",!dbReady?"주문 목록을 불러오는 중이에요.":kindF?"지금 남은 "+kindF+" 주문이 없어요.":gone.length?"지금 남은 주문이 없어요.":"오늘 들어온 주문이 아직 없어요. 왼쪽에서 첫 주문을 넣으면 여기와 태블릿에 바로 떠요.")].filter(Boolean));return;}
   const parts=note?[note]:[];
-  if(ready.length){parts.push(el("div","sec","포장할 차례 "+ready.length+"건"));ready.forEach(o=>parts.push(readyCard(o)));}
-  if(!making.length){box.replaceChildren(...parts);return;}
+  if(ready.length){parts.push(card(el("div","sec","포장할 차례 "+ready.length+"건"),"sec"));ready.forEach(o=>parts.push(card(readyCard(o),o.id,o)));}
+  if(!making.length){putCards(box,parts);return;}
   const mq=mkQ.trim(), shown=mq?making.filter(o=>mkMatch(o,mq)):making, after=[];
   mkTitle.textContent="만드는 중 "+making.length+"건";
-  shown.forEach(o=>after.push(makingRow(o)));
+  shown.forEach(o=>after.push(card(makingRow(o),o.id,o)));
   // 찾는 칸(mkHead)은 빼지 않고 앞뒤만 바꿔요 (글자 치는 중 포커스 유지)
-  [...box.childNodes].forEach(c=>{if(c!==mkHead)c.remove();});
-  if(mkHead.parentNode!==box)box.append(mkHead);
-  mkHead.before(...parts); mkHead.after(...after);
+  putCards(box,[...parts,mkHead,...after]);
 }
+$("outWrap").addEventListener("toggle",()=>{if($("outWrap").open)renderCounter();});
 // 샐러드가 없는 주문도 음료가 있으면 샐러드바에 '같이 나갈 음료'로만 보여요 (선정님 요청 2026-10-28).
 // 만들고 완료 누르는 건 그대로 샌드위치바예요. 샌드위치바가 완료하면 샐러드바에서도 '다 만든 주문'으로 내려가요.
 const drinkPeek=(o,st)=>st==="salad"&&!needs(o).salad&&drinksOf(o).length>0;
@@ -3819,11 +3878,12 @@ function renderStation(st){
   $("stCount").textContent="만들 주문 "+todo.filter(o=>!drinkPeek(o,st)).length+"건";
   const board=$("board");
   if(!todo.length)board.replaceChildren(el("p","empty",dbReady?"만들 주문이 없어요. 주문이 들어오면 여기 바로 떠요.":"주문 목록을 불러오는 중이에요."));
-  else board.replaceChildren(...todo.map(o=>ticket(o,st)));
+  else putCards(board,todo.map(o=>card(ticket(o,st),o.id,o)));
   $("doneWrap").hidden=!done.length;
   $("doneSum").textContent="다 만든 주문 "+done.length+"건";
-  $("doneBoard").replaceChildren(...done.map(o=>ticket(o,st)));
+  if($("doneWrap").open)putCards($("doneBoard"),done.map(o=>card(ticket(o,st),o.id,o))); // 접어 둔 동안엔 안 그려요
 }
+$("doneWrap").addEventListener("toggle",()=>{if($("doneWrap").open&&mode!=="counter")renderStation(mode);});
 
 renderCats(); renderMenu(); renderPicked(); setDueNow(); setMode();
 
@@ -3843,7 +3903,7 @@ function shopSubscribe(){
   shopRef.onSnapshot(d=>{
     if(Date.now()-shopLocalAt<1500)return; // 방금 이 기기에서 고친 건 덮어쓰지 않기
     const v=d.exists?d.data():null;
-    if(v&&Array.isArray(v.places)){shop={places:v.places,pick:v.pick||{},hist:v.hist||[]}; shopCache(); if(!$("shopOverlay").hidden)renderShop();}
+    if(v&&Array.isArray(v.places)){shop={places:v.places,pick:v.pick||{},hist:v.hist||[]}; shopCache(); if(!$("shopOverlay").hidden)live(renderShop);}
     else if(!d.exists)shopSave(); // 처음: 기본 장소 두 곳을 올려 두기
   },()=>{});
 }
@@ -3865,7 +3925,8 @@ function shopLine(it,pk){
 }
 function shopPicked(p){return p.items.filter(it=>shop.pick[shopKey(p,it.n)]).map(it=>shopLine(it,shop.pick[shopKey(p,it.n)]));}
 function renderShop(){
-  const box=$("shopPlaces");
+  const box=$("shopPlaces"), typed=new Map(), ae=document.activeElement; // 다른 기기에서 고쳐 다시 그려도 적던 재료 이름과 커서가 남게
+  box.querySelectorAll(".sadd input").forEach(i=>{if(i.value||i===ae)typed.set(i.dataset.p,[i.value,i===ae,i.selectionStart]);});
   box.replaceChildren(...shop.places.map((p,pi)=>{
     const ed=shopEdit.has(p.id), sec=el("section","splace"+(ed?" editing":""));
     const ph=el("div","ph"), h=el("h3",null,p.name), n=shopPicked(p).length;
@@ -3917,15 +3978,16 @@ function renderShop(){
     });
     if(pk.childNodes.length)sec.append(pk);
     // 재료 더하기
-    const add=el("div","sadd"), inp=el("input"); inp.type="text"; inp.maxLength=40; inp.placeholder="재료 더하기 (예: 양상추, 과일(포도,복숭아))";
+    const add=el("div","sadd"), inp=el("input"); inp.type="text"; inp.maxLength=40; inp.placeholder="재료 더하기 (예: 양상추, 과일(포도,복숭아))"; inp.dataset.p=p.id;
     const ab=el("button","linkbtn","+ 더하기"); ab.type="button";
     const doAdd=()=>{ const it=parseItem(inp.value); if(!it)return;
       if(p.items.some(x=>x.n===it.n)){toast("'"+it.n+"'은(는) 이미 있어요.");return;}
-      p.items.push(it); shop.pick[shopKey(p,it.n)]={q:0,subs:[],at:Date.now()}; shopChanged(); };
+      inp.value=""; p.items.push(it); shop.pick[shopKey(p,it.n)]={q:0,subs:[],at:Date.now()}; shopChanged(); };
     ab.onclick=doAdd; inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doAdd();}};
     add.append(inp,ab); sec.append(add);
     return sec;
   }));
+  box.querySelectorAll(".sadd input").forEach(i=>{const t=typed.get(i.dataset.p); if(!t)return; i.value=t[0]; if(t[1]){i.focus({preventScroll:true}); i.setSelectionRange(t[2],t[2]);}});
   const lines=shop.places.map(p=>[p,shopPicked(p)]).filter(x=>x[1].length);
   $("shopPrev").textContent=lines.length?lines.map(([p,l])=>p.name+" - "+l.join(", ")).join("\n"):"아직 고른 재료가 없어요.";
   const days=[...new Set(Object.values(shop.pick).map(v=>v.at?md(v.at):null).filter(Boolean))];
@@ -4053,26 +4115,54 @@ function ledFromSnap(s){
 let ledWanted=false;
 function ledWant(){ if(ledWanted)return; ledWanted=true; led.acc.forEach(ledWatch); }
 window.__ledReady=true;
+/* 과마다 하나씩 지켜보면 (60곳 가까이) 새로고침 뒤 외상 잔액이 다 뜨는 데 10~20초 넘게 걸리고, 그동안 주문 넣기까지 밀려서
+   인터넷이 멀쩡한데 "인터넷이 끊겨…" 가 떴어요. 이제 30곳씩 묶어 한 번에 지켜봐요 (읽는 주문은 똑같아요, 2027-01-02). */
+const LED_IN=30; // 저장소가 한 번에 찾아 주는 이름 수
+let ledWQ=[];
 function ledWatch(a){
   if(!col||(mode!=="counter"&&!ledWanted))return;
   const from=ledCp(a)&&!ledNoIdx?ledCpDay():"", sig=from||"all", cur=ledWatching.get(a.k);
   if(cur&&cur.sig===sig)return;
   if(cur)cur.stop();
   // 과 이름 + 예전에 '기타'로 쓴 이름 둘 다 지켜봐요
-  const names=[a.name].concat(Object.keys(DEPT_ALIAS).filter(n=>DEPT_ALIAS[n][0]===a.org&&DEPT_ALIAS[n][1]===a.name&&n!==a.name)), got={}, srv={}, offs=[];
-  const w={sig,stop:()=>offs.forEach(f=>{try{f();}catch(e){}})}; ledWatching.set(a.k,w);
-  names.forEach(nm=>{const q=from?col.where("dept","==",nm).where("day",">=",from):col.where("dept","==",nm);
-    offs.push(q.onSnapshot({includeMetadataChanges:true},s=>{
-      if(ledWatching.get(a.k)!==w)return;
-      srv[nm]=!(s.metadata&&s.metadata.fromCache);
-      if(got[nm]&&!s.docChanges().length){const e=ledOrd.get(a.k); if(e&&names.every(n=>got[n]))e.srv=names.every(n=>srv[n]); return;} // 내용은 그대로, 저장소 확인만 됐어요
-      got[nm]=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>ledKey({org:o.org,name:o.dept})===a.k);
-      if(names.every(n=>got[n]))ledOrd.set(a.k,{from,srv:names.every(n=>srv[n]),list:[].concat(...names.map(n=>got[n]))}); ledRefresh();
-    },err=>{
-      if(ledWatching.get(a.k)!==w)return; w.stop(); ledWatching.delete(a.k);
-      // 색인이 없어요: 예전처럼 다 읽고, 만들기 링크를 기억해요
-      if(from&&err&&err.code==="failed-precondition"){ledNoIdx=true; const m=String(err.message||"").match(/https:\/\/console\.firebase\.google\.com\S+/); if(m)ledIdxUrl=m[0]; console.warn("[외상 잔액] 색인 필요",ledIdxUrl); ledWatch(a); ledRefresh();}
-    }));});
+  const names=[a.name].concat(Object.keys(DEPT_ALIAS).filter(n=>DEPT_ALIAS[n][0]===a.org&&DEPT_ALIAS[n][1]===a.name&&n!==a.name));
+  const w={sig,from,k:a.k,names,grps:new Set(),got:new Map(),stop(){w.dead=true; w.grps.forEach(g=>{g.ws.delete(w); if(!g.ws.size&&g.off){try{g.off();}catch(e){}}});}};
+  ledWatching.set(a.k,w); ledWQ.push(w); if(ledWQ.length===1)Promise.resolve().then(ledWFlush);
+}
+function ledWFlush(){
+  const ws=ledWQ.filter(w=>!w.dead); ledWQ=[]; if(!col)return;
+  [...new Set(ws.map(w=>w.from))].forEach(from=>{
+    const by=new Map(); ws.filter(w=>w.from===from).forEach(w=>w.names.forEach(n=>by.set(n,(by.get(n)||[]).concat(w))));
+    const names=[...by.keys()];
+    for(let i=0;i<names.length;i+=LED_IN)ledWGroup(from,names.slice(i,i+LED_IN),by);
+  });
+}
+function ledWGroup(from,names,by){
+  const g={ws:new Set(names.flatMap(n=>by.get(n))),off:null}; g.ws.forEach(w=>w.grps.add(g));
+  let q=names.length>1?col.where("dept","in",names):col.where("dept","==",names[0]); if(from)q=q.where("day",">=",from);
+  // 처음엔 다 받고, 그 뒤로는 바뀐 주문만 고쳐 넣어요 (주문 하나 올 때마다 몇 천 건을 다시 읽어 들이면 느려요)
+  const mine=new Map([...g.ws].map(w=>[w.k,new Map()])), where=new Map(); let first=true;
+  // srv: 저장소가 다 확인해 준 목록인지 (기기에 저장된 것만 온 거면 false)
+  g.off=q.onSnapshot({includeMetadataChanges:true},s=>{
+    g.srv=!(s.metadata&&s.metadata.fromCache);
+    const hit=new Set(), chs=s.docChanges?s.docChanges():s.docs.map(doc=>({type:"added",doc}));
+    chs.forEach(ch=>{
+      const id=ch.doc.id, was=where.get(id); if(was!=null){mine.get(was).delete(id); where.delete(id); hit.add(was);}
+      if(ch.type==="removed")return;
+      const o=Object.assign({id},ch.doc.data()), k=ledKey({org:o.org,name:o.dept}); if(!mine.has(k))return;
+      mine.get(k).set(id,o); where.set(id,k); hit.add(k);
+    });
+    g.ws.forEach(w=>{ if(!first&&!hit.has(w.k))return;
+      w.got.set(g,[...mine.get(w.k).values()].filter(o=>w.names.includes(o.dept)));
+      if(w.got.size===w.grps.size)ledOrd.set(w.k,{from,list:[].concat(...w.got.values())});});
+    g.ws.forEach(w=>{const e=ledOrd.get(w.k); if(e&&w.got.size===w.grps.size)e.srv=[...w.grps].every(x=>x.srv);});
+    if(first||hit.size){first=false; live(ledRefresh);}
+  },err=>{
+    const ks=[...g.ws].map(w=>w.k); [...g.ws].forEach(w=>{w.stop(); if(ledWatching.get(w.k)===w)ledWatching.delete(w.k);});
+    // 색인이 없어요: 예전처럼 다 읽고, 만들기 링크를 기억해요
+    if(from&&err&&err.code==="failed-precondition"){ledNoIdx=true; const m=String(err.message||"").match(/https:\/\/console\.firebase\.google\.com\S+/); if(m)ledIdxUrl=m[0]; console.warn("[외상 잔액] 색인 필요",ledIdxUrl); ks.forEach(k=>{const a=ledAcc(k); if(a)ledWatch(a);}); ledRefresh();}
+  });
+  if(![...g.ws].length&&g.off)g.off();
 }
 // 매달: 기준일을 지난달 1일로 옮기고, 그 사이 주문 합계를 과마다 a.cp 에 더해요 (바쁜 4~7시는 피해요)
 // 한 번 적으면 그 전 주문은 다시 안 읽으니, 저장소가 다 확인해 준 주문 목록(srv)으로만 계산하고 저장소의 최신 장부 위에 적어요.
@@ -4110,7 +4200,13 @@ const ledAt=o=>o.reserved?Math.max(o.createdAt||0,dayMs(o.day)):(o.createdAt||0)
 const ledIn=(a,o)=>ledCounts(o)&&ledKey({org:o.org,name:o.dept})===a.k&&ledAt(o)>a.startAt;
 const ymOf=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1);};
 const monLbl=m=>Number(m.slice(5))+"월";
+// 마감 요약은 줄마다 그 과 잔액을 물어봐요. 한 번 그리는 동안에는 같은 과를 다시 세지 않아요 (그리기가 끝나면 바로 버려요)
+let ledMemo=null;
 function ledCalc(a){
+  if(!ledMemo)return ledCalc0(a);
+  if(!ledMemo.has(a.k))ledMemo.set(a.k,ledCalc0(a)); return ledMemo.get(a.k);
+}
+function ledCalc0(a){
   const got=ledOrd.get(a.k); if(!got)return null;
   const cp0=ledCp(a), cd=ledCpDay(); if(got.from&&(!cp0||got.from!==cd))return null; // 기준일이 바뀌는 중
   const cp=cp0||{ord:0,mon:{}}, os=cp0?got.list.filter(o=>(o.day||"")>=cd):got.list;
