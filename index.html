@@ -1092,6 +1092,7 @@ function fsw(p,ms){return new Promise((res,rej)=>{let done=false; const t=setTim
 const LOCAL_NOTE=" (인터넷이 끊겨 이 컴퓨터에 먼저 저장했어요. 연결되면 태블릿에 떠요)";
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,3500);}
 
+const bkGot={o:false,r:false,d:false}; // 오늘 주문·예약·장부를 다 받았는지 (다 받기 전엔 백업 파일을 덮어쓰지 않아요)
 let bkDepts=[]; // 백업용: depts 모음 문서 전부 (외상 장부 _ledger, 재료 구매 _shopping 포함)
 let mode="counter", orders=[], customDepts=[], col=null, deptCol=null, dbReady=false, unsub=null, subDay=null;
 let firstSnap=true; const newIds=new Map(), lastEdit=new Map(), readyNew=new Map(); let readySet=new Set(); let sound=false;
@@ -1120,7 +1121,10 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
 
 /* ---------- db ---------- */
 /* 인터넷 끊김 알림 (안정성 2026-11-04): 끊겨도 주문은 이 기기에 저장돼요. 안 올라간 주문 수를 보여 줘요. */
-let netUnsub=null, netPend=0, netCache=false, netSince=0;
+let netUnsub=null, netPend=0, netCache=false, netSince=0, netNoDisk=false;
+// 안 올라간 수: 오늘 주문 + 예약 + 외상 장부·이름·메뉴 (2027-01-02: 예전엔 오늘 주문만 세서, 끊긴 동안 넣은 예약·입금은 안 보였어요)
+const netCnt={}; let netDeptOn=false;
+function netWatch(k,q){return q.onSnapshot({includeMetadataChanges:true},s=>{netCnt[k]=s.docs.filter(d=>d.metadata.hasPendingWrites).length; netPend=Object.values(netCnt).reduce((a,b)=>a+b,0); if(k==="day")netCache=!!s.metadata.fromCache; netCheck();},()=>{});}
 function netCheck(){
   const w=$("netWarn"); if(!w)return;
   const off=!navigator.onLine||(dbReady&&netCache);
@@ -1129,7 +1133,7 @@ function netCheck(){
   w.hidden=!(show||pend); if(w.hidden)return;
   w.replaceChildren();
   if(show){w.append("⚠️ 인터넷이 끊겼어요"+(netPend?" · 안 올라간 주문·변경 "+netPend+"건":""),
-    el("div","s","주문은 계속 넣어도 돼요. 이 컴퓨터에 저장해 두고, 연결되면 저절로 올라가요. 그동안 태블릿에는 새 주문이 안 떠요. 바에는 종이 전표로 알려 주세요."));}
+    el("div","s","주문은 계속 넣어도 돼요. 이 컴퓨터에 저장해 두고, 연결되면 저절로 올라가요. 그동안 태블릿에는 새 주문이 안 떠요. 바에는 종이 전표로 알려 주세요."+(netNoDisk?" ❗ 이 창은 저장을 못 하는 상태라, 연결될 때까지 닫거나 새로고침하지 마세요.":"")));}
   else w.append("⏳ 저장소에 올리는 중 · "+netPend+"건");
 }
 window.addEventListener("online",netCheck); window.addEventListener("offline",netCheck); setInterval(netCheck,5000);
@@ -1137,15 +1141,16 @@ function showConn(t){const c=$("conn");c.hidden=!t;c.textContent=t||"";}
 function subscribe(){
   if(!col)return;
   if(unsub)unsub();
-  subDay=today(); firstSnap=true;
+  subDay=today(); firstSnap=true; bkGot.o=bkGot.r=false;
   // 예약 주문: 내일부터의 주문 (그날이 되면 위 '오늘 주문'에 자동으로 들어와요)
   if(resUnsub)resUnsub();
   resUnsub=col.where("day",">",subDay).onSnapshot(snap=>{
-    resOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>o.reserved);
+    resOrders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>o.reserved); bkGot.r=true;
     renderResList(); checkRemind();
   },()=>{});
   if(netUnsub)netUnsub();
-  netUnsub=col.where("day","==",subDay).onSnapshot({includeMetadataChanges:true},s=>{netPend=s.docs.filter(d=>d.metadata.hasPendingWrites).length; netCache=!!s.metadata.fromCache; netCheck();},()=>{});
+  const nu=[netWatch("day",col.where("day","==",subDay)),netWatch("res",col.where("day",">",subDay))]; netUnsub=()=>nu.forEach(f=>f());
+  if(deptCol&&!netDeptOn){netDeptOn=true; netWatch("dept",deptCol);}
   unsub=col.where("day","==",subDay).onSnapshot(snap=>{
     const now=Date.now(); let ring=false, say="";
     // the first snapshots can come from cache; only ring for changes after the server's full list arrived
@@ -1155,7 +1160,7 @@ function subscribe(){
       if(ch.type==="added"&&!d.late){newIds.set(ch.doc.id,now);ring=true;say="주문이요";}  // new order from another screen: every screen rings
       if(ch.type==="modified"&&d.editedAt&&d.editedAt!==lastEdit.get(ch.doc.id)){newIds.set(ch.doc.id,now);if(mode!=="counter"){ring=true;if(!say)say="주문 바뀌었어요";}}
     });
-    orders=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    orders=snap.docs.map(d=>Object.assign({id:d.id},d.data())); bkGot.o=true;
     const nowReady=new Set(orders.filter(isReady).map(o=>o.id));
     if(!firstSnap)nowReady.forEach(id=>{if(!readySet.has(id)){readyNew.set(id,now);if(mode==="counter")ring=true;}});
     readySet=nowReady; orders.forEach(o=>lastEdit.set(o.id,o.editedAt||0));
@@ -1171,7 +1176,9 @@ let fbAuth=null;
   if(!window.firebase||!cfg||!cfg.apiKey){showConn("저장 공간 설정(config.js)이 아직 없어요.");return;}
   firebase.initializeApp(cfg); fbAuth=firebase.auth(); const fs=firebase.firestore(); try{fs.settings({ignoreUndefinedProperties:true});}catch(e){}
   // 인터넷이 끊겨도 주문을 이 기기에 먼저 저장하고, 연결되면 저절로 올려요 (안정성 2026-11-04). 새로고침해도 안 사라져요.
-  try{fs.enablePersistence({synchronizeTabs:true}).catch(e=>console.warn("[오프라인 저장]",e&&e.code));}catch(e){}
+  try{fs.enablePersistence({synchronizeTabs:true}).catch(e=>{netNoDisk=true; console.warn("[오프라인 저장]",e&&e.code);});}catch(e){netNoDisk=true;}
+  // 컴퓨터 저장 공간이 모자랄 때 크롬이 안 올라간 주문을 지우지 않게 부탁해요 (2027-01-02)
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){}
   let started=false;
   $("loginBtn").onclick=async()=>{
     const pv=new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({prompt:"select_account"});
@@ -1182,13 +1189,13 @@ let fbAuth=null;
     if(!u||started)return; started=true;
     col=fs.collection("orders"); deptCol=fs.collection("depts"); dbReady=true; subscribe();
     shopSubscribe(); meSubscribe();
-    deptCol.onSnapshot(s=>{bkDepts=s.docs.map(d=>({id:d.id,data:d.data()})); customDepts=s.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(d=>d&&d.name); ledFromSnap(s);},()=>{});
+    deptCol.onSnapshot(s=>{bkDepts=s.docs.map(d=>({id:d.id,data:d.data()})); bkGot.d=true; customDepts=s.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(d=>d&&d.name); ledFromSnap(s);},()=>{});
   });
 })();
 function renderWho(u){
   let w=$("whoami"); if(!w){w=el("div","whoami");w.id="whoami";document.body.append(w);}
   if(!u){w.replaceChildren();return;}
-  const b=el("button",null,"로그아웃"); b.type="button"; b.onclick=()=>{if(confirm("이 기기에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요."))fbAuth.signOut().then(()=>location.reload());};
+  const b=el("button",null,"로그아웃"); b.type="button"; b.onclick=()=>{if(confirm((netPend?"⚠️ 아직 안 올라간 주문·변경이 "+netPend+"건 있어요. 인터넷이 연결되고 다 올라간 뒤에 로그아웃하는 게 좋아요.\n\n":"")+"이 기기에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요."))fbAuth.signOut().then(()=>location.reload());};
   w.replaceChildren(document.createTextNode((u.email||"")+" 로 로그인됨 · "),b);
 }
 setInterval(()=>{$("clock").textContent=nowHM(); if(col&&subDay!==today())subscribe(); render(); if(dueAuto&&!editing)$("due").value=nowHM(); renderDueChips(); checkRemind(); checkPeak();},30000);
@@ -2793,7 +2800,7 @@ function slipBytes(o){
   const ymd=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
   const hms=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());};
   const raw=(...b)=>out.push(...b);
-  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x80)out.push(k); else{const m=map.get(c)||(c==="‑"||c==="–"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
+  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x20&&k!==0x0a||k===0x7f)continue; if(k<0x80)out.push(k); else{const m=map.get(c)||(c==="‑"||c==="–"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
   const ln=(s="")=>{txt(s);raw(0x0a);};
   const dash=()=>ln("-".repeat(W));
   const wrapLn=(s,ind="")=>wrapW(s,W-cw(ind)).forEach((t,i)=>ln((i?ind:"")+t));
@@ -3512,16 +3519,17 @@ async function appOrderIn(p){
   else toast("🛵 "+p.src+" 주문이 주문판에 들어왔어요.");
 }
 // 손님 주소·전화번호·전표 글자는 하루만: 지난 날 배달앱 주문에서 지워요
-let relayCleaned=false;
+// 2027-01-02: 인터넷이 끊겼을 때 '다 지웠다'고 적고 넘어가던 것 고침 (저장소에서 직접 받았을 때만 적어요). 주문판을 며칠 켜 둬도 날마다 한 번 해요.
+let relayCleaned="";
 function relayClean(){
-  if(relayCleaned||!col||!window.firebase)return; relayCleaned=true;
+  if(relayCleaned===today()||!col||!window.firebase)return; relayCleaned=today();
   const del=firebase.firestore.FieldValue.delete();
-  // 저장소 읽기 줄이기 (2026-11-04): 예전엔 배달앱 주문을 처음부터 다 읽었어요. 이제 지난번 지운 날부터 어제까지만 (최대 7일).
-  let from=""; try{from=localStorage.getItem("bn_relayclean")||"";}catch(e){}
-  if(!from||from<daysAgo(7))from=daysAgo(7); const td=today(); if(from>=td)return;
-  col.where("day",">=",from).where("day","<",td).get().then(s=>{s.docs.forEach(d=>{const o=d.data()||{};
+  // 저장소 읽기 줄이기 (2026-11-04): 예전엔 배달앱 주문을 처음부터 다 읽었어요. 이제 지난번 지운 날부터 어제까지만 (최대 31일, 길게 쉰 뒤에도 빠지지 않게).
+  let from=""; try{from=localStorage.getItem("bn_relayclean2")||"";}catch(e){}
+  if(!from||from<daysAgo(31))from=daysAgo(31); const td=today(); if(from>=td)return;
+  col.where("day",">=",from).where("day","<",td).get({source:"server"}).then(s=>{s.docs.forEach(d=>{const o=d.data()||{};
     if(o.from==="relay"&&(o.addr||o.phone||o.raw))d.ref.update({addr:del,phone:del,raw:del}).catch(()=>{});});
-    try{localStorage.setItem("bn_relayclean",td);}catch(e){}}).catch(()=>{});
+    try{localStorage.setItem("bn_relayclean2",td);}catch(e){}}).catch(()=>{relayCleaned="";});
 }
 $("relayBtn").onclick=()=>{
   if(!relay.on){startRelay(true);return;}
@@ -3937,7 +3945,7 @@ $("shopDone").onclick=()=>{
 function shopBytes(){
   const W=slipW==="58"?32:42, map=ksMap(), out=[], now=new Date();
   const raw=(...b)=>out.push(...b);
-  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x80)out.push(k); else{const m=map.get(c); out.push(...(m||[0x3f]));}}};
+  const txt=s=>{for(const c of s){const k=c.charCodeAt(0); if(k<0x20&&k!==0x0a||k===0x7f)continue; if(k<0x80)out.push(k); else{const m=map.get(c); out.push(...(m||[0x3f]));}}};
   const ln=(s="")=>{txt(s);raw(0x0a);};
   const wrapLn=(s,ind)=>wrapW(s,W-cw(ind)).forEach((t,i)=>ln((i?ind:"")+t));
   raw(0x1b,0x40, 0x1c,0x26);
@@ -4435,7 +4443,7 @@ function wrapSp(s,w){
 function ledRcptBytes(L){
   const W=slipW==="58"?32:42, map=ksMap(), out=[];
   const raw=(...b)=>out.push(...b);
-  const txt=s=>{for(const ch of s){const k=ch.charCodeAt(0); if(k<0x80)out.push(k); else{const m=map.get(ch)||(ch==="‑"||ch==="–"||ch==="−"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
+  const txt=s=>{for(const ch of s){const k=ch.charCodeAt(0); if(k<0x20&&k!==0x0a||k===0x7f)continue; if(k<0x80)out.push(k); else{const m=map.get(ch)||(ch==="‑"||ch==="–"||ch==="−"?[0x2d]:null); if(m)out.push(...m); else out.push(0x3f);}}};
   const ln=s=>{txt(s);raw(0x0a);};
   raw(0x1b,0x40, 0x1c,0x26);
   L.forEach(x=>{
@@ -4475,12 +4483,35 @@ const BK_KEEP_DAYS=30, BK_KEEP_FULL=2, BK_KEEP_MON=12; // 포스 저장 공간 �
 async function bkPrune(){
   if(bkPerm!=="ok"||!bkDir||!bkDir.entries)return 0;
   const cut=new Date(Date.now()-BK_KEEP_DAYS*864e5), cutDay=cut.getFullYear()+"-"+pad(cut.getMonth()+1)+"-"+pad(cut.getDate());
-  const day=[], full=[], mon=[]; let n=0;
-  try{for await (const [name,h] of bkDir.entries()){ if(h.kind!=="file")continue; let m=name.match(/^주문판_백업_(\d{4}-\d{2}-\d{2})\.json$/); if(m){day.push([m[1],name]);continue;} m=name.match(/^주문판_전체백업_(\d{4}-\d{2}-\d{2})\.json$/); if(m){full.push([m[1],name]);continue;} m=name.match(/^주문판_월백업_(\d{4}-\d{2})\.json$/); if(m)mon.push([m[1],name]); }}catch(e){return 0;}
+  const day=[], full=[], mon=[], old=[]; let n=0;
+  try{for await (const [name,h] of bkDir.entries()){ if(h.kind!=="file")continue; let m=name.match(/^주문판_(?:백업|지키기)_(\d{4}-\d{2}-\d{2})(?:_\d{4})?\.json$/); if(m){day.push([m[1],name]); if(m[1]>=cutDay&&m[1]<today())old.push([m[1],name]); continue;} m=name.match(/^주문판_전체백업_(\d{4}-\d{2}-\d{2})\.json$/); if(m){full.push([m[1],name]);continue;} m=name.match(/^주문판_월백업_(\d{4}-\d{2})\.json$/); if(m)mon.push([m[1],name]); }}catch(e){return 0;}
   const del=day.filter(([d])=>d<cutDay).map(x=>x[1]).concat(full.sort((a,b)=>b[0].localeCompare(a[0])).slice(BK_KEEP_FULL).map(x=>x[1]))
     .concat(mon.sort((a,b)=>b[0].localeCompare(a[0])).slice(BK_KEEP_MON).map(x=>x[1]));
   for(const name of del){try{await bkDir.removeEntry(name); n++;}catch(e){}}
-  return n;
+  await bkScrub(old); return n;
+}
+// 배달앱 손님 주소·전화번호·전표 글자는 저장소에서 다음 날 지우니, 백업 파일에서도 지난 날 것은 지워요 (2027-01-02)
+const bkTrim=o=>{if(o.from!=="relay"||(o.day||"")>=today()||!(o.addr||o.phone||o.raw))return o; const {addr,phone,raw,...k}=o; return k;};
+async function bkScrub(files){
+  const done=bkLS("bn_bkscrub")||""; let all=true;
+  for(const [d,name] of files)if(d>=done)try{
+    const v=JSON.parse(await bkRead(name)), os=(v.orders||[]).map(bkTrim);
+    if(os.some((o,i)=>o!==v.orders[i])&&!await bkWrite(name,Object.assign(v,{orders:os})))all=false;
+  }catch(e){all=false;}
+  if(all)bkLS("bn_bkscrub",today());
+}
+async function bkRead(name){const h=await bkDir.getFileHandle(name); return (await h.getFile()).text();}
+/* 오늘 파일을 덮어쓰기 전에: 저장소에서 주문이 한꺼번에 없어졌거나 외상 장부·메뉴 문서가 없어졌으면, 없어지기 전 파일을 '주문판_지키기_날짜_시각.json' 으로 따로 남겨요.
+   (예전엔 저장소가 비면 5분 뒤 백업 파일도 같이 비었어요, 2027-01-02) 손으로 취소하는 몇 건은 보통 일이라 안 남겨요. */
+const BK_LOST=5;
+async function bkGuard(name,d){
+  let t; try{t=await bkRead(name);}catch(e){return !e||e.name==="NotFoundError";} // 아직 오늘 파일이 없어요
+  let v; try{v=JSON.parse(t);}catch(e){return true;} // 깨진 파일은 새로 써요
+  const ids=new Set(d.orders.map(o=>o.id)), dep=new Set(d.depts.map(x=>x.id)), was=v.orders||[], gone=was.filter(o=>!ids.has(o.id)).length, docs=(v.depts||[]).filter(x=>x.id[0]==="_"&&!dep.has(x.id)).length;
+  if(!docs&&gone<BK_LOST&&!(gone&&!d.orders.length))return true;
+  const nm="주문판_지키기_"+d.day+"_"+nowHM().replace(":","")+".json"; if(!await bkWrite(nm,v))return false;
+  bellAdd({id:"bk:"+nm,kind:"backup",text:"저장소에서 "+[gone?"주문 "+gone+"건":"",docs?"외상 장부·메뉴 같은 문서 "+docs+"개":""].filter(Boolean).join(", ")+"이(가) 한꺼번에 없어졌어요. 없어지기 전 백업을 '"+nm+"' 로 남겨 뒀어요. 일부러 지운 게 아니면 💾 백업 > 되살리기에서 그 파일을 골라 주세요."}); renderBell();
+  return true;
 }
 let bkDir=null, bkPerm="none", bkLastSig="", bkBusy=false, bkFile=null;
 const bkLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}};
@@ -4513,26 +4544,28 @@ function bkDownload(name,obj){
 }
 // 5분마다: 바뀐 게 있으면 오늘 파일을 덮어써요
 async function bkTick(){
-  if(mode!=="counter"||!col||bkBusy||bkPerm!=="ok"||!dbReady)return;
+  if(mode!=="counter"||!col||bkBusy||bkPerm!=="ok"||!dbReady||!bkGot.o||!bkGot.r||!bkGot.d||subDay!==today())return;
   bkBusy=true;
   try{
     const d=bkDayData(), sig=JSON.stringify([d.orders,d.depts]);
-    if(sig!==bkLastSig&&(d.orders.length||d.depts.length)){ if(await bkWrite("주문판_백업_"+d.day+".json",d)){bkLastSig=sig; bkLS("bn_bklast",String(Date.now()));} }
+    if(sig!==bkLastSig&&(d.orders.length||d.depts.length)){ const nm="주문판_백업_"+d.day+".json"; if(await bkGuard(nm,d)&&await bkWrite(nm,d)){bkLastSig=sig; bkLS("bn_bklast",String(Date.now()));} }
     const h=new Date().getHours(), pm=monStart(1).slice(0,7);
-    if(bkPerm==="ok"&&(h<16||h>=19)&&bkLS("bn_bkmon")!==pm)await bkMonth(pm);
+    if(bkPerm==="ok"&&(h<16||h>=19)&&bkLS("bn_bkmon")!==pm)await bkMonth(pm).catch(e=>console.warn("[달 백업] 다음에 다시",e&&e.code));
     if(bkPerm==="ok"&&bkLS("bn_bkprune")!==today()&&(h<16||h>=19)){await bkPrune(); bkLS("bn_bkprune",today());}
   }finally{bkBusy=false; bkBtnDraw(); if(!$("bkOverlay").hidden)renderBk();}
 }
+// 저장소에서 직접 받은 것만 써요: 그냥 get() 은 인터넷이 끊기면 이 컴퓨터에 남은 일부만 주는데, 그걸 '전체 백업'으로 저장했어요 (2027-01-02 고침)
+const BK_SRV={source:"server"};
 // 달 백업: 그 달 주문만 (한 달에 한 번, 그 달 주문 수만큼만 읽어요)
 async function bkMonth(ym){
-  const s=await col.where("day",">=",ym+"-01").where("day","<=",ym+"-31").get(), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example);
+  const s=await col.where("day",">=",ym+"-01").where("day","<=",ym+"-31").get(BK_SRV), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example).map(bkTrim);
   const obj={app:"복남이샌드 주문판",v:1,kind:"month",day:ym,at:Date.now(),orders:ords,depts:bkDepts};
   if(await bkWrite("주문판_월백업_"+ym+".json",obj)){bkLS("bn_bkmon",ym); bkLS("bn_bkfull",String(Date.now())); await bkPrune();}
 }
 // 전체 백업: 모든 주문 (버튼을 누를 때만. 저장소를 한 번 다 읽어요)
 async function bkFull(manual){
   if(!col){toast("먼저 가게 구글 계정으로 로그인해 주세요.");return;}
-  const s=await col.get(), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example);
+  const s=await col.get(BK_SRV), ords=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(o=>!o.example).map(bkTrim);
   const obj={app:"복남이샌드 주문판",v:1,kind:"full",day:today(),at:Date.now(),orders:ords,depts:bkDepts};
   const name="주문판_전체백업_"+today()+".json";
   const where=await bkWrite(name,obj);
@@ -4553,29 +4586,37 @@ function bkReadFile(f){
   r.onload=async()=>{
     let v=null; try{v=JSON.parse(r.result);}catch(e){}
     if(!v||v.app!=="복남이샌드 주문판"||!Array.isArray(v.orders)){toast("주문판 백업 파일이 아니에요.");return;}
-    bkFile={name:f.name,v,missing:null}; renderBk();
-    // 저장소에 없는 주문 찾기
-    const ids=v.orders.map(o=>o.id).filter(Boolean), miss=[];
-    for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50); const got=await Promise.all(part.map(id=>col.doc(id).get().then(d=>d.exists).catch(()=>true))); part.forEach((id,k)=>{if(!got[k])miss.push(id);});}
-    bkFile.missing=miss; renderBk();
+    bkFile={name:f.name,v,missing:null,skip:new Set()}; renderBk(); await bkCompare();
   };
   r.readAsText(f);
 }
+// 저장소에 없는 주문 찾기. 저장소에 못 물어봤으면 '모두 있어요' 라고 하지 않고 fail 로 알려요.
+async function bkCompare(){
+  const F=bkFile, ids=F.v.orders.map(o=>o.id).filter(Boolean), miss=[]; F.missing=null; F.fail=false; renderBk();
+  try{for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50), got=await Promise.all(part.map(id=>col.doc(id).get(BK_SRV).then(d=>d.exists))); part.forEach((id,k)=>{if(!got[k])miss.push(id);});}}
+  catch(e){F.fail=true;}
+  if(!F.fail)F.missing=miss; if(bkFile===F)renderBk();
+}
 async function bkRestoreOrders(){
-  const v=bkFile.v, set=new Set(bkFile.missing||[]); const list=v.orders.filter(o=>set.has(o.id));
+  const v=bkFile.v, set=new Set(bkFile.missing||[]), skip=bkFile.skip||new Set(); const list=v.orders.filter(o=>set.has(o.id)&&!skip.has(o.id));
   if(!list.length||!confirm("없어진 주문 "+list.length+"건을 다시 넣을까요? (있는 주문은 건드리지 않아요)"))return;
-  let n=0; for(const o of list){const {id,...body}=o; try{await col.doc(id).set(body); n++;}catch(e){}}
+  const back=new Set(); let local=false;
+  for(const o of list){const {id,...body}=o; try{if(await fsw(col.doc(id).set(body),local?50:0)==="local")local=true; back.add(id);}catch(e){}}
   // 과 목록에서 없어진 이름도 다시
-  const have=new Set(bkDepts.map(d=>d.id)); for(const d of (v.depts||[]))if(d.id&&d.id[0]!=="_"&&!have.has(d.id)){try{await deptCol.doc(d.id).set(d.data);}catch(e){}}
-  toast(n+"건을 되살렸어요."); bkFile.missing=(bkFile.missing||[]).filter(id=>!list.some(o=>o.id===id)); renderBk();
+  const have=new Set(bkDepts.map(d=>d.id)); for(const d of (v.depts||[]))if(d.id&&d.id[0]!=="_"&&!have.has(d.id)){try{await fsw(deptCol.doc(d.id).set(d.data),local?50:0);}catch(e){}}
+  const bad=list.length-back.size; toast(back.size+"건을 되살렸어요."+(bad?" ⚠️ "+bad+"건은 못 넣었어요. 다시 눌러 주세요.":"")+(local?LOCAL_NOTE:"")); bkFile.missing=(bkFile.missing||[]).filter(id=>!back.has(id)); renderBk();
 }
-async function bkRestoreLedger(){
-  const L=(bkFile.v.depts||[]).find(d=>d.id==="_ledger"); if(!L)return;
-  if(!confirm("외상 장부를 이 파일 때 ("+bkStamp(bkFile.v.at)+") 상태로 되돌릴까요?\n그 뒤에 적은 입금·잔액 맞추기는 사라져요. (주문은 그대로)"))return;
-  const cur=bkDepts.find(d=>d.id==="_ledger");
-  if(cur)bkDownload("주문판_되돌리기전_외상장부_"+today()+".json",{app:"복남이샌드 주문판",v:1,kind:"ledger",at:Date.now(),orders:[],depts:[cur]});
-  try{await deptCol.doc("_ledger").set(L.data); toast("외상 장부를 되돌렸어요. 되돌리기 전 장부는 다운로드 폴더에 남겨 뒀어요.");}catch(e){toast("되돌리지 못했어요. 다시 해 주세요.");}
+// 문서 하나를 통째로 되돌리기 (외상 장부, 메뉴·가격, 재료 구매). 지금 것은 먼저 다운로드 폴더에 남겨요.
+async function bkRestoreDoc(id,what,ask,file){
+  const L=(bkFile.v.depts||[]).find(d=>d.id===id); if(!L)return;
+  if(!confirm(what+" 이 파일 때 ("+bkStamp(bkFile.v.at)+") 상태로 되돌릴까요?\n"+ask))return;
+  const cur=bkDepts.find(d=>d.id===id);
+  if(cur)bkDownload("주문판_되돌리기전_"+file+"_"+today()+".json",{app:"복남이샌드 주문판",v:1,kind:"doc",at:Date.now(),orders:[],depts:[cur]});
+  try{const h=await fsw(deptCol.doc(id).set(L.data)); toast(what+" 되돌렸어요."+(cur?" 되돌리기 전 것은 다운로드 폴더에 남겨 뒀어요.":"")+(h==="local"?LOCAL_NOTE:""));}catch(e){toast("되돌리지 못했어요. 다시 해 주세요.");}
 }
+const bkRestoreLedger=()=>bkRestoreDoc("_ledger","외상 장부를","그 뒤에 적은 입금·잔액 맞추기는 사라져요. (주문은 그대로)","외상장부");
+const bkRestoreMenu=()=>bkRestoreDoc("_menu","메뉴·가격을","그 뒤에 고친 메뉴·가격은 사라져요. (지난 주문은 그대로)","메뉴가격");
+const bkRestoreShop=()=>bkRestoreDoc("_shopping","재료 구매 목록을","그 뒤에 고친 재료 목록은 사라져요.","재료구매");
 function renderBk(){
   const body=$("bkBody"); body.replaceChildren();
   const last=+bkLS("bn_bklast")||0, full=+bkLS("bn_bkfull")||0;
@@ -4597,10 +4638,16 @@ function renderBk(){
   rs.append(el("div","s","백업 폴더의 파일을 고르면, 저장소에 없는 주문만 다시 넣어요. 지금 있는 주문은 건드리지 않아요."),inp);
   if(bkFile){
     const v=bkFile.v; rs.append(el("div","s","📄 "+bkFile.name+" · "+bkStamp(v.at)+" · 주문 "+v.orders.length+"건"));
-    if(bkFile.missing==null)rs.append(el("div","s","저장소와 맞춰 보는 중…"));
+    if(bkFile.fail){const b=el("button","linkbtn strong","다시 맞춰 보기"); b.type="button"; b.style.justifySelf="start"; b.onclick=bkCompare; rs.append(el("div","s","⚠️ 인터넷이 안 돼서 저장소와 맞춰 보지 못했어요. 연결된 뒤에 다시 눌러 주세요."),b);}
+    else if(bkFile.missing==null)rs.append(el("div","s","저장소와 맞춰 보는 중…"));
     else if(!bkFile.missing.length)rs.append(el("div","s","✓ 이 파일의 주문은 모두 저장소에 있어요."));
-    else{const b=el("button","submit","없어진 주문 "+bkFile.missing.length+"건 되살리기"); b.type="button"; b.onclick=bkRestoreOrders; rs.append(b);}
-    if((v.depts||[]).some(d=>d.id==="_ledger")){const b=el("button","linkbtn danger","외상 장부를 이 파일 때로 되돌리기"); b.type="button"; b.style.justifySelf="start"; b.onclick=bkRestoreLedger; rs.append(b);}
+    else{ // 일부러 취소한 주문까지 되살아나지 않게 한 건씩 뺄 수 있어요 (되살리면 외상 잔액에도 다시 들어가요)
+      const skip=bkFile.skip, b=el("button","submit"), draw=()=>{const n=bkFile.missing.filter(id=>!skip.has(id)).length; b.textContent="없어진 주문 "+n+"건 되살리기"; b.disabled=!n;}; b.type="button"; b.onclick=bkRestoreOrders;
+      const ls=el("div"); ls.style.cssText="display:grid;gap:4px;max-height:260px;overflow:auto"; const miss=new Set(bkFile.missing);
+      v.orders.filter(o=>miss.has(o.id)).forEach(o=>{const l=el("label","s"), c=el("input"); c.type="checkbox"; c.checked=!skip.has(o.id); c.onchange=()=>{c.checked?skip.delete(o.id):skip.add(o.id); draw();};
+        l.append(c," "+dayMD(o.day)+" "+(o.createdAt?hm(o.createdAt):"")+" · "+(deptLabel(o)||o.dept||"")+" · "+won(o.total)+" · "+itemsText(o)); ls.append(l);});
+      draw(); rs.append(el("div","s","일부러 취소한 주문은 체크를 꺼 주세요."),ls,b);}
+    [["_ledger","외상 장부를",bkRestoreLedger],["_menu","메뉴·가격을",bkRestoreMenu],["_shopping","재료 구매 목록을",bkRestoreShop]].forEach(([id,t,f])=>{if(!(v.depts||[]).some(d=>d.id===id))return; const b=el("button","linkbtn danger",t+" 이 파일 때로 되돌리기"); b.type="button"; b.style.justifySelf="start"; b.onclick=f; rs.append(b);});
   }
   body.append(rs);
 }

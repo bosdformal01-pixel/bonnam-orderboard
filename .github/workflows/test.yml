@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# 시험은 저장소를 읽기만 하면 돼요 (보안 2027-01-02)
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,6 +24,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: 세 화면 열기 + 인터넷 끊김
         run: node tests/smoke.js .
+      - name: 백업·되살리기 (끊김·빈 저장소)
+        run: node tests/backup.js .
       - name: 배달앱 전표 끝까지 (배민·쿠팡이츠·요기요)
         run: node tests/relay-e2e.js . out 30
       - name: 쿠팡이츠·요기요 모든 조합
